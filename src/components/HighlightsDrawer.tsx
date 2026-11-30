@@ -25,6 +25,9 @@ const STAGGER_PER_ITEM = 35;
 // A folder's name label sticks to the top of the list: 16 top padding + 20 line + 4 bottom (see .folderLabel)
 const FOLDER_LABEL_HEIGHT = 40;
 const UNFILED_LABEL = 'Unfiled';
+// Key of a section in collapsedSections: pages in no folder share one
+const UNFILED_KEY = 'no-folder';
+const sectionKeyOf = (folderId: string | null) => folderId ?? UNFILED_KEY;
 
 // ─── Page grouping types ───
 interface PageGroup {
@@ -412,8 +415,9 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
       setFoldersMode(false);
       setExpandedGroupUrl(url);
       // The page may already be the expanded one inside a collapsed section
-      const key = pageGroups.find((g) => g.url === url)?.folderId;
-      if (key) {
+      const group = pageGroups.find((g) => g.url === url);
+      if (group) {
+        const key = sectionKeyOf(group.folderId);
         setCollapsedSections((prev) => {
           if (!prev.has(key)) return prev;
           const next = new Set(prev);
@@ -448,8 +452,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
   useEffect(() => {
     const group = pageGroups.find((g) => g.url === expandedGroupUrl);
     if (!group) return;
-    const key = group.folderId;
-    if (!key) return;
+    const key = sectionKeyOf(group.folderId);
     setCollapsedSections((prev) => {
       if (!prev.has(key)) return prev;
       const next = new Set(prev);
@@ -680,12 +683,13 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
   useLayoutEffect(() => {
     if (!pendingScrollHighlightId) return;
     const url = allHighlights.find((h) => h.id === pendingScrollHighlightId)?.url;
-    const folderId = pageGroups.find((g) => g.url === url)?.folderId;
-    if (!folderId) return;
+    const group = pageGroups.find((g) => g.url === url);
+    if (!group) return;
+    const key = sectionKeyOf(group.folderId);
     setCollapsedSections((prev) => {
-      if (!prev.has(folderId)) return prev;
+      if (!prev.has(key)) return prev;
       const next = new Set(prev);
-      next.delete(folderId);
+      next.delete(key);
       return next;
     });
   }, [pendingScrollHighlightId, allHighlights, pageGroups]);
@@ -1103,18 +1107,17 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                       const hasFolderSection = sections.some((s) => s.folderId);
                       return sections.map((section) => {
                         const label = section.name ?? (hasFolderSection ? UNFILED_LABEL : null);
-                        const sectionKey = section.folderId ?? 'no-folder';
-                        const { folderId } = section;
-                        // Folders collapse; "Unfiled" is a plain label and always open
-                        const isSectionCollapsed = folderId !== null && collapsedSections.has(folderId);
+                        const sectionKey = sectionKeyOf(section.folderId);
+                        // Only labelled sections can collapse; without a label there is nothing to reopen it
+                        const isSectionCollapsed = label !== null && collapsedSections.has(sectionKey);
                         return (
                           <div key={sectionKey} data-folder-section={label !== null ? '' : undefined}>
-                            {folderId !== null && label !== null ? (
+                            {label !== null && (
                               <div
                                 role="button"
                                 aria-expanded={!isSectionCollapsed}
                                 className={`${styles.folderLabel} text-text-secondary hover:text-text-main cursor-pointer text-sm transition-colors`}
-                                onClick={() => toggleSectionCollapsed(folderId)}
+                                onClick={() => toggleSectionCollapsed(sectionKey)}
                               >
                                 <ChevronDownIcon
                                   size={16}
@@ -1122,12 +1125,6 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                 />
                                 {label}
                               </div>
-                            ) : (
-                              label !== null && (
-                                <div className={`${styles.folderLabel} text-text-secondary text-sm`}>
-                                  {label}
-                                </div>
-                              )
                             )}
                             {!isSectionCollapsed &&
                               section.groups.map((group, i) => renderGroup(group, section.groups[i - 1]))}
