@@ -52,6 +52,7 @@ const CURVE_TILT_PX = 2; // a line droops or climbs by up to this much across it
 const CURVE_SLANT_PX = 2.4; // the two ends of a line are cut at an angle of up to this much
 const CURVE_CAP = 0.1; // roundness of a line's ends: 0 straight cut, 1 as round as the padding allows
 const CURVE_ROOM_PX = CURVE_EDGE_PX + CURVE_TILT_PX / 2; // extra padding above and below for the outline to wander in
+const CLIP_BLEED_PX = 2; // see outlinePath: clips reach this far past a box where marks join
 const GROW_MS = 450; // one line drawing in
 const EXIT_MS = 180; // every line leaving at once
 // The last line starts this long after the first when a highlight has two lines; each extra line adds
@@ -503,15 +504,52 @@ function lineEnds(look: MarkLook): { left: boolean; right: boolean } {
   };
 }
 
+/** The fill's random choices, made once per line so every mark on it draws the same ramp */
+function lineFill(look: MarkLook) {
+  const rand = mulberry32(hashSeed(`${look.id}@${look.lineOffset}#fill`));
+  const angle1 = clamp(173 + rand() * 4, 173, 177);
+  const angle2 = clamp(81 + rand() * 5, 81, 86);
+  const lead = Math.round(clamp(25 + (rand() * 6 - 3), 22, 28));
+  const trail = Math.round(clamp(40 + (rand() * 6 - 3), 37, 43));
+  const mid1 = Math.round(clamp(88 + clamp(rand() * 4 - 2, -2, 2), 86, 92));
+  const mid2 = Math.round(clamp(72 + clamp(rand() * 4 - 2, -2, 2), 70, 76));
+  // The ramp's strong ends: the lead end is the line's start, so the right end in right-to-left text
+  return { angle1, angle2, left: look.rtl ? trail : lead, right: look.rtl ? lead : trail, mid1, mid2 };
+}
+
+/** Where a mark sits on its line, for a fill that runs unbroken across the marks of one line */
+interface LineSlice {
+  markX: number; // px from the line's left edge to the mark's
+  lineWidth: number;
+  height: number; // the marks' (shared) height
+}
+
+/**
+ * The two fill gradients (a soft band across the height, and a ramp along the line). A lone mark lays
+ * them out in percentages of its own box. A mark that is one of several on a line (a highlight crossing
+ * <em>, <a>…) gets the same stops in px for the whole line instead: a stop at fraction f of the line's
+ * gradient length L sits at f * L - markX * sin(angle) in the mark's own gradient (the box-size terms
+ * cancel), so the ramp does not restart in every mark. In px the fill wipes in as it grows instead of
+ * scaling in.
+ */
+function fillImage(look: MarkLook, slice?: LineSlice): string {
+  const fill = lineFill(look);
+  const stop = (fraction: number, angle: number) => {
+    if (!slice) return `${fraction * 100}%`;
+    const rad = (angle * Math.PI) / 180;
+    const length = slice.lineWidth * Math.abs(Math.sin(rad)) + slice.height * Math.abs(Math.cos(rad));
+    return `${(fraction * length - slice.markX * Math.sin(rad)).toFixed(1)}px`;
+  };
+  const a1 = fill.angle1.toFixed(1);
+  const a2 = fill.angle2.toFixed(1);
+  const band = `linear-gradient(${a1}deg, transparent ${stop(0.2, fill.angle1)}, ${tint(15)} ${stop(0.5, fill.angle1)}, transparent ${stop(0.8, fill.angle1)})`;
+  const ramp = `linear-gradient(${a2}deg, ${tint(100 - fill.left)} ${stop(0, fill.angle2)}, ${tint(100 - fill.mid1)} ${stop(0.04, fill.angle2)}, ${tint(100 - fill.mid2)} ${stop(0.96, fill.angle2)}, ${tint(100 - fill.right)} ${stop(1, fill.angle2)})`;
+  return `${band}, ${ramp}`;
+}
+
 /** The mark's whole inline style. `size` is its background-size, `transition` the full transition list. */
 function markCss(look: MarkLook, color: string, size: string, transition: string): string {
   const rand = mulberry32(hashSeed(`${look.id}@${look.offset}`));
-  const angle1 = clamp(173 + rand() * 4, 173, 177).toFixed(1);
-  const angle2 = clamp(81 + rand() * 5, 81, 86).toFixed(1);
-  const leadRaw = clamp(25 + (rand() * 6 - 3), 22, 28);
-  const trailRaw = clamp(40 + (rand() * 6 - 3), 37, 43);
-  const startOpacity = look.rtl ? trailRaw : leadRaw;
-  const endOpacity = look.rtl ? leadRaw : trailRaw;
 
   // One line's height, wobble and strength, shared by every mark on that line so they meet cleanly
   const lineRand = mulberry32(hashSeed(`${look.id}@${look.lineOffset}#line`));
@@ -538,10 +576,6 @@ function markCss(look: MarkLook, color: string, size: string, transition: string
     clamp(0.4 + rWobble, 0.04, 0.58).toFixed(2),
     clamp(0.15 + rWobble, 0.04, 0.58).toFixed(2),
   ];
-  const midDrift1 = clamp(rand() * 4 - 2, -2, 2);
-  const midDrift2 = clamp(rand() * 4 - 2, -2, 2);
-  const mid1 = clamp(88 + midDrift1, 86, 92).toFixed(0);
-  const mid2 = clamp(72 + midDrift2, 70, 76).toFixed(0);
 
   // How far the stroke reaches past the text at each end: the line's own luck, per end
   const endRand = mulberry32(hashSeed(`${look.id}@${look.offset}#ends`));
@@ -550,15 +584,13 @@ function markCss(look: MarkLook, color: string, size: string, transition: string
   const pRight = applyRightEdge ? (0.16 + endRand() * OVERSHOOT_SPREAD_EM).toFixed(3) : '0';
 
   const radius = `${applyLeftEdge ? br[0] : '0'}em ${applyRightEdge ? br[1] : '0'}em ${applyRightEdge ? br[2] : '0'}em ${applyLeftEdge ? br[3] : '0'}em / ${applyLeftEdge ? br[4] : '0'}em ${applyRightEdge ? br[5] : '0'}em ${applyRightEdge ? br[6] : '0'}em ${applyLeftEdge ? br[7] : '0'}em`;
-  const gradient1 = `linear-gradient(${angle1}deg, transparent 20%, ${tint(15)} 50%, transparent 80%)`;
-  const gradient2 = `linear-gradient(${angle2}deg, ${tint(100 - Number(startOpacity.toFixed(0)))}, ${tint(100 - Number(mid1))} 4%, ${tint(100 - Number(mid2))} 96%, ${tint(100 - Number(endOpacity.toFixed(0)))})`;
   const position = `left calc(50% + ${wobble.toFixed(2)}px)`; // the offset moves only the paint, never the text
 
   return `
        ${COLOR_VAR}: ${color};
        ${TONE_VAR}: ${tone.toFixed(3)};
        background-color: transparent !important;
-       background-image: ${gradient1}, ${gradient2} !important;
+       background-image: ${fillImage(look)} !important;
        border-radius: ${radius} !important;
        margin: calc(-1 * (${padTop}em + ${CURVE_ROOM_PX}px)) -${pRight}em calc(-1 * (${padBot}em + ${CURVE_ROOM_PX}px)) -${pLeft}em !important;
        padding: calc(${padTop}em + ${CURVE_ROOM_PX}px) ${pRight}em calc(${padBot}em + ${CURVE_ROOM_PX}px) ${pLeft}em !important;
@@ -757,10 +789,11 @@ function outlinePath(mark: HTMLElement, look: MarkLook, box: DOMRect, line: Line
   const ends = lineEnds(look);
   const rand = mulberry32(hashSeed(`${look.id}@${look.offset}#caps`));
   // An end of the line: how far its curve bulges outward, and where its top and bottom corners sit.
-  // A side where the mark meets another one on the same line stays a straight, flush cut.
+  // A side where the mark meets another one on the same line is a straight cut that reaches past the
+  // box: the clip's antialiased edge would otherwise thin the paint to a pale hairline at every join.
   const end = (isEnd: boolean, pad: number) => {
     const slant = (rand() * 2 - 1) * CURVE_SLANT_PX;
-    if (!isEnd) return { bulge: 0, a: 0, b: 0 };
+    if (!isEnd) return { bulge: 0, a: -CLIP_BLEED_PX, b: -CLIP_BLEED_PX };
     const bulge = CURVE_CAP * clamp(pad * 1.15, 0, 40);
     const inset = bulge * 0.75 + 0.5;
     const room = Math.max(pad - inset, 0);
@@ -797,25 +830,33 @@ function outlinePath(mark: HTMLElement, look: MarkLook, box: DOMRect, line: Line
   return `M ${f(top[0][0])} ${f(top[0][1])}${throughPoints(top)} ${rightCap}${throughPoints(bottom.slice().reverse())} ${leftCap} Z`;
 }
 
-/** Clips every mark to its curved outline */
-function clipToOutlines(marks: HTMLElement[], looks: MarkLook[]): void {
+/**
+ * Finishes a highlight's marks once they are laid out: clips each to its curved outline, and where
+ * several marks share a line, lays their fill out for the whole line so it runs unbroken.
+ */
+function shapeMarks(marks: HTMLElement[], looks: MarkLook[]): void {
   const boxes = marks.map((m) => m.getBoundingClientRect());
-  const extent = new Map<number, { left: number; right: number }>();
+  const extent = new Map<number, { left: number; right: number; count: number }>();
   looks.forEach((look, i) => {
     const e = extent.get(look.line);
-    if (!e) extent.set(look.line, { left: boxes[i].left, right: boxes[i].right });
+    if (!e) extent.set(look.line, { left: boxes[i].left, right: boxes[i].right, count: 1 });
     else {
       e.left = Math.min(e.left, boxes[i].left);
       e.right = Math.max(e.right, boxes[i].right);
+      e.count++;
     }
   });
   const shapes = new Map<number, LineShape>();
   marks.forEach((mark, i) => {
     const look = looks[i];
+    const e = extent.get(look.line)!;
+    if (e.count > 1) {
+      const slice = { markX: boxes[i].left - e.left, lineWidth: e.right - e.left, height: boxes[i].height };
+      mark.style.setProperty('background-image', fillImage(look, slice), 'important');
+    }
     if (visibleBoxes(mark).length !== 1) return;
     let shape = shapes.get(look.line);
     if (!shape) {
-      const e = extent.get(look.line)!;
       const seed = `${look.id}@${look.lineOffset}#curve`;
       const rand = mulberry32(hashSeed(`${seed}#shape`));
       shape = {
@@ -890,7 +931,7 @@ function layoutHighlight(id: string, animate: boolean): void {
       : MARK_TRANSITION;
     mark.style.cssText = markCss(looks[i], color, animate ? '0% 100%' : '100% 100%', transition);
   });
-  clipToOutlines(marks, looks);
+  shapeMarks(marks, looks);
 
   if (animate) {
     // Commit the 0% start style now, then grow to 100% so the transition always runs.
