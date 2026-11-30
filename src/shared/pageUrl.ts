@@ -40,6 +40,9 @@ const HOST_ALIASES: Record<string, string> = {
 const onHost = (hostname: string, site: string) =>
   hostname === site || hostname.endsWith(`.${site}`);
 
+/** Only http(s) pages can be opened from the drawer; a saved file: or about: URL is not a link to follow */
+export const isWebUrl = (url: string) => /^https?:\/\//i.test(url);
+
 export function pageUrl(href: string = window.location.href): string {
   let url: URL;
   try {

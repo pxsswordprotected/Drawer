@@ -34,7 +34,7 @@ export const isExtensionContext = (): boolean => {
 
 // Dynamic import: webextension-polyfill throws when loaded outside an extension (the dev
 // page), so it is only imported once extension context is confirmed
-const extensionApi = async () => (await import('webextension-polyfill')).default;
+export const extensionApi = async () => (await import('webextension-polyfill')).default;
 
 type Items = Record<string, unknown>;
 

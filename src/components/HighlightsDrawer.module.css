@@ -554,3 +554,10 @@
     transition: none;
   }
 }
+
+/* Holding the link modifier (Cmd on a Mac, Ctrl elsewhere) over a page title underlines it: a click
+   opens that page. Only headers marked data-linkable (not the page you are on, not while exporting). */
+.highlightList[data-link-mod] [data-page-header][data-linkable]:hover > p {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

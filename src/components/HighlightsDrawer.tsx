@@ -12,7 +12,8 @@ import { generateMarkdown, downloadMarkdown, copyMarkdown } from '@/shared/expor
 import { DrawerSettings } from './DrawerSettings';
 import { PageTitle } from './PageTitle';
 import { FolderList } from './FolderList';
-import { pageUrl } from '@/shared/pageUrl';
+import { isWebUrl, pageUrl } from '@/shared/pageUrl';
+import { isLinkModifier, openSavedPage } from '@/shared/openPage';
 import { ChevronDownIcon } from '@/shared/ChevronDownIcon';
 
 const EDGE_MARGIN = DRAWER_CONFIG.EDGE_MARGIN;
@@ -161,6 +162,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const currentPageSectionRef = useRef<HTMLDivElement | null>(null);
   const exportSelectRef = useRef<HTMLDivElement>(null);
@@ -530,6 +532,26 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
     }
   }, [isOpen, isLoading]);
 
+  // While the link modifier is held, mark the list so page titles that can be opened underline on hover
+  // (see .highlightList[data-link-mod] in the CSS); released, or the window loses focus, it clears.
+  useEffect(() => {
+    if (!isOpen) return;
+    const sync = (e: KeyboardEvent | PointerEvent) =>
+      listRef.current?.toggleAttribute('data-link-mod', isLinkModifier(e));
+    const clear = () => listRef.current?.removeAttribute('data-link-mod');
+    window.addEventListener('keydown', sync, true);
+    window.addEventListener('keyup', sync, true);
+    window.addEventListener('pointermove', sync, true);
+    window.addEventListener('blur', clear);
+    return () => {
+      window.removeEventListener('keydown', sync, true);
+      window.removeEventListener('keyup', sync, true);
+      window.removeEventListener('pointermove', sync, true);
+      window.removeEventListener('blur', clear);
+      clear();
+    };
+  }, [isOpen]);
+
   // ESC key handler
   useEffect(() => {
     if (!isOpen) return;
@@ -834,6 +856,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
               {/* Single scroll container with expandable items */}
               <div ref={scrollContainerRef} className={`${styles.scrollContainer} h-full`}>
                 <div
+                  ref={listRef}
                   className={`px-[38px] py-2 ${exportMode ? 'pb-16' : ''} ${allHighlights.length === 0 && !isLoading ? 'h-full' : ''} ${styles.highlightList}`}
                   data-has-expanded={selectedHighlightId ? '' : undefined}
                   data-group-expanded={expandedGroupUrl ? '' : undefined}
@@ -869,6 +892,8 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                       let hiddenHighlightsBefore = 0;
                       const renderGroup = (group: PageGroup, prevGroup: PageGroup | undefined) => {
                         const isCollapsed = expandedGroupUrl !== group.url;
+                        // The page can be opened from here: a web page, not the one you are on, not while exporting
+                        const linkable = !exportMode && !group.isCurrentPage && isWebUrl(group.url);
                         const rawGlobalIndex =
                           highlightGlobalIndices.map.get(group.highlights[0]?.id) ?? 0;
                         const effectiveIndex = Math.max(0, rawGlobalIndex - hiddenHighlightsBefore);
@@ -914,8 +939,14 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                   <div
                                     data-page-header
                                     data-page-url={group.url}
+                                    data-linkable={linkable ? '' : undefined}
                                     className={styles.pageHeader}
                                     onClick={(e) => {
+                                      // Cmd/Ctrl-click on a title opens that page instead of toggling the group
+                                      if (linkable && isLinkModifier(e)) {
+                                        void openSavedPage(group.url);
+                                        return;
+                                      }
                                       // Always clear selected highlight when switching pages
                                       if (selectedHighlightId) {
                                         clearSelectedHighlight();
@@ -979,6 +1010,25 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                       </div>
                                     )}
                                   </div>
+                                  {/* The way back to the page: switches to its tab if it is open, else opens
+                                      it in a new tab. Not for the page you are on. Modified clicks keep the
+                                      browser's own behaviour (background tab, new window). */}
+                                  {!isCollapsed && linkable && (
+                                    <a
+                                      href={group.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      aria-label={`Open ${group.pageTitle || group.url}`}
+                                      onClick={(e) => {
+                                        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                                        e.preventDefault();
+                                        void openSavedPage(group.url);
+                                      }}
+                                      className="mt-3 block w-fit text-xs text-text-secondary underline underline-offset-2 transition-colors hover:text-text-main"
+                                    >
+                                      Page
+                                    </a>
+                                  )}
                                 </div>
 
                               {/* Highlights within this group */}

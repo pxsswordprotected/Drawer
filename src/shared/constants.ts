@@ -14,6 +14,10 @@ export const STORAGE_KEYS = {
 // Message a tab sends the background script to change stored data: { type, op: WriteOp }
 export const WRITE_MESSAGE = 'STORAGE_WRITE';
 
+// Message a tab sends the background script to open a saved page: { type, url }. A tab can't see
+// other tabs, so the background switches to the tab already showing it, or opens a new one.
+export const OPEN_PAGE_MESSAGE = 'OPEN_PAGE';
+
 export const DEFAULT_SETTINGS: Settings = {
   defaultColor: '#ffff02', // Yellow highlight
 };
