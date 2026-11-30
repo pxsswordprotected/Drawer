@@ -42,7 +42,8 @@ const TONE_VAR = '--drawer-mark-tone';
 const WOBBLE_PX = 1.2; // each line's paint sits up to this far above or below centre
 const OVERSHOOT_SPREAD_EM = 0.12; // a line's ends reach up to this much past the base 0.34em / 0.16em
 const THICKNESS_SPREAD = 0.15; // each line's height varies by up to this share
-const TONE_SPREAD = 0.15; // each line's strength varies by up to this share
+const TONE_SPREAD = 0.2; // each line's strength varies by up to this share
+const BASE_STRENGTH = 1.15; // every stroke's opacity is multiplied by this (values past 100% just saturate)
 const GROW_MS = 450; // one line drawing in
 const EXIT_MS = 180; // every line leaving at once
 // The last line starts this long after the first when a highlight has two lines; each extra line adds
@@ -62,9 +63,9 @@ const MARK_TRANSITION = `${GROW_TRANSITION}, ${DIM_TRANSITION}, ${COLOR_TRANSITI
 const EXIT_MARK_TRANSITION = `${EXIT_TRANSITION}, ${DIM_TRANSITION}, ${COLOR_TRANSITION}`;
 const MARK_SELECTOR = 'mark[data-highlight-id]';
 
-/** The mark's colour at `alpha`% opacity, scaled by the focus dimming and the line's own strength */
+/** The mark's colour at `alpha`% opacity, scaled by the base strength, the focus dimming and the line's own strength */
 const tint = (alpha: number) =>
-  `color-mix(in srgb, var(${COLOR_VAR}) calc(${alpha}% * var(${DIM_VAR}, 1) * var(${TONE_VAR}, 1)), transparent)`;
+  `color-mix(in srgb, var(${COLOR_VAR}) calc(${alpha}% * ${BASE_STRENGTH} * var(${DIM_VAR}, 1) * var(${TONE_VAR}, 1)), transparent)`;
 
 /**
  * Attaches pointer and click handlers directly to a <mark> element.
