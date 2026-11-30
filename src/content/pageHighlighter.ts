@@ -39,11 +39,19 @@ const DIM_LEVEL = 0.4; // colour factor for unfocused marks (text keeps full con
 const TONE_VAR = '--drawer-mark-tone';
 
 // Per-line strokes (see "Per-line strokes" below)
-const WOBBLE_PX = 1.2; // each line's paint sits up to this far above or below centre
-const OVERSHOOT_SPREAD_EM = 0.12; // a line's ends reach up to this much past the base 0.34em / 0.16em
+const WOBBLE_PX = 2.6; // each line's paint sits up to this far above or below centre
+const OVERSHOOT_SPREAD_EM = 0.06; // a line's ends reach up to this much past the base 0.34em / 0.16em
 const THICKNESS_SPREAD = 0.15; // each line's height varies by up to this share
 const TONE_SPREAD = 0.2; // each line's strength varies by up to this share
 const BASE_STRENGTH = 1.15; // every stroke's opacity is multiplied by this (values past 100% just saturate)
+// Curved outline: each line's mark is clipped to a hand-drawn shape (see outlinePath)
+const CURVE_EDGE_PX = 3.2; // how far a top or bottom edge wanders from straight
+const CURVE_SPACING_PX = 115; // distance between the bumps along an edge
+const CURVE_RANDOMNESS = 0.5; // 0: each edge a single smooth bow; 1: only random bumps
+const CURVE_TILT_PX = 2; // a line droops or climbs by up to this much across its length
+const CURVE_SLANT_PX = 2.4; // the two ends of a line are cut at an angle of up to this much
+const CURVE_CAP = 0.1; // roundness of a line's ends: 0 straight cut, 1 as round as the padding allows
+const CURVE_ROOM_PX = CURVE_EDGE_PX + CURVE_TILT_PX / 2; // extra padding above and below for the outline to wander in
 const GROW_MS = 450; // one line drawing in
 const EXIT_MS = 180; // every line leaving at once
 // The last line starts this long after the first when a highlight has two lines; each extra line adds
@@ -473,16 +481,26 @@ export function applyHighlightToRange(range: Range, highlightId: string, color: 
 // line gets its own small variation (reach past the text at its ends, height, wobble, strength) and
 // the lines draw in one after another. The variation is seeded from where a mark's text starts inside
 // the highlight, not from its line number, so a re-wrap leaves unchanged lines looking the same.
-// Padding only ever grows past the old 0.34em / 0.16em, so click targets never get smaller.
+// Padding only ever grows past the old 0.34em / 0.16em, so the click boxes never get smaller; the
+// curved outline (see "Curved outlines") then clips what can be clicked to the drawn shape.
 
 interface MarkLook {
   id: string;
   offset: number; // characters of the highlight before this mark
   lineOffset: number; // same, for the first mark on this mark's line (vertical look is shared per line)
   totalLen: number; // characters in the whole highlight
+  line: number; // which visual line of the highlight the mark is on (marks on one line share a shape)
   startsLine: boolean; // the mark begins a visual line: it gets the rounded, padded start
   endsLine: boolean; // ...or ends one: the rounded, padded end (marks inside a line meet flat)
   rtl: boolean;
+}
+
+/** Which physical sides of a mark are line ends (rounded, padded); marks inside a line meet flat there */
+function lineEnds(look: MarkLook): { left: boolean; right: boolean } {
+  return {
+    left: look.rtl ? look.endsLine : look.startsLine,
+    right: look.rtl ? look.startsLine : look.endsLine,
+  };
 }
 
 /** The mark's whole inline style. `size` is its background-size, `transition` the full transition list. */
@@ -527,34 +545,30 @@ function markCss(look: MarkLook, color: string, size: string, transition: string
 
   // How far the stroke reaches past the text at each end: the line's own luck, per end
   const endRand = mulberry32(hashSeed(`${look.id}@${look.offset}#ends`));
-  const applyLeftEdge = look.rtl ? look.endsLine : look.startsLine;
-  const applyRightEdge = look.rtl ? look.startsLine : look.endsLine;
+  const { left: applyLeftEdge, right: applyRightEdge } = lineEnds(look);
   const pLeft = applyLeftEdge ? (0.34 + endRand() * OVERSHOOT_SPREAD_EM).toFixed(3) : '0';
   const pRight = applyRightEdge ? (0.16 + endRand() * OVERSHOOT_SPREAD_EM).toFixed(3) : '0';
 
   const radius = `${applyLeftEdge ? br[0] : '0'}em ${applyRightEdge ? br[1] : '0'}em ${applyRightEdge ? br[2] : '0'}em ${applyLeftEdge ? br[3] : '0'}em / ${applyLeftEdge ? br[4] : '0'}em ${applyRightEdge ? br[5] : '0'}em ${applyRightEdge ? br[6] : '0'}em ${applyLeftEdge ? br[7] : '0'}em`;
   const gradient1 = `linear-gradient(${angle1}deg, transparent 20%, ${tint(15)} 50%, transparent 80%)`;
   const gradient2 = `linear-gradient(${angle2}deg, ${tint(100 - Number(startOpacity.toFixed(0)))}, ${tint(100 - Number(mid1))} 4%, ${tint(100 - Number(mid2))} 96%, ${tint(100 - Number(endOpacity.toFixed(0)))})`;
-  // The soft lift along the bottom edge is part of the drawn paint (not a box-shadow), so it grows and
-  // shrinks with the stroke instead of showing as an empty outline before the line is drawn
-  const lift = `linear-gradient(to top, ${tint(10)}, transparent 3px)`;
   const position = `left calc(50% + ${wobble.toFixed(2)}px)`; // the offset moves only the paint, never the text
 
   return `
        ${COLOR_VAR}: ${color};
        ${TONE_VAR}: ${tone.toFixed(3)};
        background-color: transparent !important;
-       background-image: ${gradient1}, ${gradient2}, ${lift} !important;
+       background-image: ${gradient1}, ${gradient2} !important;
        border-radius: ${radius} !important;
-       margin: -${padTop}em -${pRight}em -${padBot}em -${pLeft}em !important;
-       padding: ${padTop}em ${pRight}em ${padBot}em ${pLeft}em !important;
+       margin: calc(-1 * (${padTop}em + ${CURVE_ROOM_PX}px)) -${pRight}em calc(-1 * (${padBot}em + ${CURVE_ROOM_PX}px)) -${pLeft}em !important;
+       padding: calc(${padTop}em + ${CURVE_ROOM_PX}px) ${pRight}em calc(${padBot}em + ${CURVE_ROOM_PX}px) ${pLeft}em !important;
        box-shadow: none !important;
        -webkit-box-decoration-break: clone !important;
        box-decoration-break: clone !important;
        color: inherit !important;
        cursor: pointer !important;
        display: inline !important;
-       background-position: ${position}, ${position}, ${position} !important;
+       background-position: ${position}, ${position} !important;
        background-repeat: no-repeat !important;
        background-size: ${size} !important;
        transition: ${transition} !important;
@@ -650,7 +664,12 @@ interface MarkLines {
 }
 
 function measureLines(marks: HTMLElement[]): MarkLines {
-  const boxes = marks.map((m) => visibleBoxes(m)[0] ?? null);
+  const range = document.createRange();
+  // Text boxes, not the marks' padded boxes: the padding grows with the curve and must not decide what is a line
+  const boxes = marks.map((m) => {
+    range.selectNodeContents(m);
+    return visibleBoxes(range)[0] ?? null;
+  });
   const joined = (i: number) => {
     const a = boxes[i];
     const b = boxes[i + 1];
@@ -676,6 +695,142 @@ function staggerStep(lineCount: number): number {
   if (lineCount < 2) return 0; // a single line just draws
   const span = Math.min(STAGGER_CAP_MS, STAGGER_PAIR_MS + STAGGER_GROWTH_MS * (lineCount - 2));
   return span / (lineCount - 1);
+}
+
+// ─── Curved outlines ───
+//
+// Every mark is clipped to a smooth closed curve: points jittered along its top and bottom edges, with
+// slanted, rounded ends. The wobble is a function of the position along the *line*, not the mark, so
+// marks that meet inside a line (a highlight crossing a bold word) join without a step. The marks'
+// real sizes are measured here, so this runs once they are styled and laid out. Where it cannot run
+// (the mark still wraps, or has no box) the mark keeps its rounded rectangle.
+
+type Point = [number, number];
+
+interface LineShape {
+  seed: string;
+  left: number; // x of the line's left edge on screen
+  width: number;
+  bowTop: number; // -1..1: which way, and how much, each edge bows over the whole line
+  bowBottom: number;
+  droop: number; // px the line sinks (+) or climbs (-) from its left end to its right
+}
+
+/** Smooth noise in [-1, 1] along a line: a random value every CURVE_SPACING_PX, eased between them */
+function edgeNoise(seed: string, x: number): number {
+  const knot = Math.floor(x / CURVE_SPACING_PX);
+  const t = x / CURVE_SPACING_PX - knot;
+  const value = (k: number) => mulberry32(hashSeed(`${seed}#${k}`))() * 2 - 1;
+  const eased = t * t * (3 - 2 * t);
+  return value(knot) * (1 - eased) + value(knot + 1) * eased;
+}
+
+/** How far an edge sits from straight, `x` px along its line (+ is down) */
+function edgeOffset(line: LineShape, side: 'top' | 'bottom', x: number): number {
+  const t = clamp(x / line.width, 0, 1);
+  const bow = (side === 'top' ? line.bowTop : line.bowBottom) * Math.sin(Math.PI * t);
+  const noise = edgeNoise(`${line.seed}#${side}`, x);
+  const s = clamp((1 - CURVE_RANDOMNESS) * bow + CURVE_RANDOMNESS * noise, -1, 1);
+  return CURVE_EDGE_PX * s + line.droop * (t - 0.5);
+}
+
+/** Cubic Bézier segments through `pts` (Catmull-Rom), continuing from the path's current point */
+function throughPoints(pts: Point[]): string {
+  const f = (v: number) => v.toFixed(1);
+  let d = '';
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(i - 1, 0)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(i + 2, pts.length - 1)];
+    d += ` C ${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)}`;
+    d += ` ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+  }
+  return d;
+}
+
+/** The outline of a mark (`box` is its border box) as an SVG path for `clip-path: path()`, or null */
+function outlinePath(mark: HTMLElement, look: MarkLook, box: DOMRect, line: LineShape): string | null {
+  const w = box.width;
+  const h = box.height;
+  const style = getComputedStyle(mark);
+  const ends = lineEnds(look);
+  const rand = mulberry32(hashSeed(`${look.id}@${look.offset}#caps`));
+  // An end of the line: how far its curve bulges outward, and where its top and bottom corners sit.
+  // A side where the mark meets another one on the same line stays a straight, flush cut.
+  const end = (isEnd: boolean, pad: number) => {
+    const slant = (rand() * 2 - 1) * CURVE_SLANT_PX;
+    if (!isEnd) return { bulge: 0, a: 0, b: 0 };
+    const bulge = CURVE_CAP * clamp(pad * 1.15, 0, 40);
+    const inset = bulge * 0.75 + 0.5;
+    const room = Math.max(pad - inset, 0);
+    const s = clamp(slant, -room, room);
+    return { bulge, a: inset + Math.max(s, 0), b: inset + Math.max(-s, 0) };
+  };
+  const left = end(ends.left, parseFloat(style.paddingLeft));
+  const right = end(ends.right, parseFloat(style.paddingRight));
+  const xTopL = left.a;
+  const xBotL = left.b;
+  const xTopR = w - right.b;
+  const xBotR = w - right.a;
+  const span = Math.max(xTopR, xBotR) - Math.min(xTopL, xBotL);
+  if (span < 8) return null;
+
+  const n = Math.max(1, Math.round(span / CURVE_SPACING_PX));
+  const alongLine = box.left - line.left; // where this mark starts along its line
+  const top: Point[] = [];
+  const bottom: Point[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const xt = xTopL + (xTopR - xTopL) * t;
+    const xb = xBotL + (xBotR - xBotL) * t;
+    const yt = CURVE_ROOM_PX + edgeOffset(line, 'top', alongLine + xt);
+    const yb = h - CURVE_ROOM_PX + edgeOffset(line, 'bottom', alongLine + xb);
+    top.push([xt, yt]);
+    bottom.push([xb, Math.max(yb, yt + 8)]); // the stroke never thins out of existence
+  }
+
+  const f = (v: number) => v.toFixed(1);
+  const last = n;
+  const rightCap = `C ${f(xTopR + right.bulge)} ${f(top[last][1])} ${f(xBotR + right.bulge)} ${f(bottom[last][1])} ${f(bottom[last][0])} ${f(bottom[last][1])}`;
+  const leftCap = `C ${f(xBotL - left.bulge)} ${f(bottom[0][1])} ${f(xTopL - left.bulge)} ${f(top[0][1])} ${f(top[0][0])} ${f(top[0][1])}`;
+  return `M ${f(top[0][0])} ${f(top[0][1])}${throughPoints(top)} ${rightCap}${throughPoints(bottom.slice().reverse())} ${leftCap} Z`;
+}
+
+/** Clips every mark to its curved outline */
+function clipToOutlines(marks: HTMLElement[], looks: MarkLook[]): void {
+  const boxes = marks.map((m) => m.getBoundingClientRect());
+  const extent = new Map<number, { left: number; right: number }>();
+  looks.forEach((look, i) => {
+    const e = extent.get(look.line);
+    if (!e) extent.set(look.line, { left: boxes[i].left, right: boxes[i].right });
+    else {
+      e.left = Math.min(e.left, boxes[i].left);
+      e.right = Math.max(e.right, boxes[i].right);
+    }
+  });
+  const shapes = new Map<number, LineShape>();
+  marks.forEach((mark, i) => {
+    const look = looks[i];
+    if (visibleBoxes(mark).length !== 1) return;
+    let shape = shapes.get(look.line);
+    if (!shape) {
+      const e = extent.get(look.line)!;
+      const seed = `${look.id}@${look.lineOffset}#curve`;
+      const rand = mulberry32(hashSeed(`${seed}#shape`));
+      shape = {
+        seed,
+        left: e.left,
+        width: Math.max(e.right - e.left, 1),
+        bowTop: rand() * 2 - 1,
+        bowBottom: rand() * 2 - 1,
+        droop: (rand() < 0.5 ? -1 : 1) * CURVE_TILT_PX,
+      };
+      shapes.set(look.line, shape);
+    }
+    const d = outlinePath(mark, look, boxes[i], shape);
+    if (d) mark.style.setProperty('clip-path', `path('${d}')`, 'important');
+  });
 }
 
 /**
@@ -720,21 +875,22 @@ function layoutHighlight(id: string, animate: boolean): void {
   const lineCount = line + 1;
   const step = staggerStep(lineCount);
 
+  const looks: MarkLook[] = marks.map((mark, i) => ({
+    id,
+    ...placed[i],
+    totalLen: offset,
+    startsLine: lines.startsLine[i],
+    endsLine: lines.endsLine[i],
+    rtl: getComputedStyle(mark.parentElement ?? document.body).direction === 'rtl',
+  }));
   marks.forEach((mark, i) => {
-    const look: MarkLook = {
-      id,
-      ...placed[i],
-      totalLen: offset,
-      startsLine: lines.startsLine[i],
-      endsLine: lines.endsLine[i],
-      rtl: getComputedStyle(mark.parentElement ?? document.body).direction === 'rtl',
-    };
     const delay = Math.round(placed[i].line * step);
     const transition = animate
       ? `background-size ${GROW_MS}ms ${EASE} ${delay}ms, ${DIM_TRANSITION}, ${COLOR_TRANSITION}`
       : MARK_TRANSITION;
-    mark.style.cssText = markCss(look, color, animate ? '0% 100%' : '100% 100%', transition);
+    mark.style.cssText = markCss(looks[i], color, animate ? '0% 100%' : '100% 100%', transition);
   });
+  clipToOutlines(marks, looks);
 
   if (animate) {
     // Commit the 0% start style now, then grow to 100% so the transition always runs.
