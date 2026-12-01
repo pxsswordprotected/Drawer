@@ -29,7 +29,11 @@ export const HIGHLIGHT_COLORS = {
   blue: '#1780fd',
   pink: '#E91E63',
   purple: '#7c4bf5',
+  metal: '#D1C1C1', // brushed grey: the page paints it with its own layers (see metalImage), this is its base
 } as const;
+
+/** Whether `color` is the metal highlight, which has a brushed fill of its own instead of a tint */
+export const isMetalColor = (color: string): boolean => color.toLowerCase() === HIGHLIGHT_COLORS.metal.toLowerCase();
 
 export const DRAWER_CONFIG = {
   SHADOW_DOM_ID: 'drawer-extension-root',

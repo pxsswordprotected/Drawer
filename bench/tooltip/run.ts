@@ -1015,19 +1015,19 @@ try {
     expect('picker collapsed: trigger sits at the content right edge', near(s1.trigger.right, tip1.rect.right - 38, 1), { trigger: s1.trigger, tip: tip1.rect });
     expect('picker collapsed: swatch and label share a center line', Math.abs(center(s1.trigger).y - center(s1.label).y) <= 1, { trigger: s1.trigger, label: s1.label });
     expect('picker collapsed: current color outlined', s1.outline.includes('rgb(245, 245, 245)') && s1.outline.includes('2px'), s1.outline);
-    expect('picker collapsed: no other swatch visible, aria-expanded false', s1.others.length === 5 && s1.others.every((o) => !o.visible) && s1.expanded === 'false', s1);
+    expect('picker collapsed: no other swatch visible, aria-expanded false', s1.others.length === 6 && s1.others.every((o) => !o.visible) && s1.expanded === 'false', s1);
     expect('picker: header keeps the empty tooltip height, text starts with Notes', tip1.height >= 60 && tip1.height <= TOOLTIP_MIN_HEIGHT && tip1.text.startsWith('Notes'), tip1);
 
-    // 2. hovering the swatch reveals the other five to its left, palette order
+    // 2. hovering the swatch reveals the other six to its left, palette order
     await moveSteps(page, center(s1.trigger), 6, 150);
     await pause(300);
     const s2 = await pickerState(page);
     const byLeft = [...s2.others].sort((a, b) => a.left - b.left);
-    expect('picker open: aria-expanded true, five others visible', s2.expanded === 'true' && s2.others.length === 5 && s2.others.every((o) => o.visible), s2);
+    expect('picker open: aria-expanded true, six others visible', s2.expanded === 'true' && s2.others.length === 6 && s2.others.every((o) => o.visible), s2);
     expect('picker open: all left of the trigger and inside the tooltip', s2.others.every((o) => o.right <= s2.trigger.left + 0.5 && o.left >= tip1.rect.left), { s2, tip: tip1.rect });
     expect(
       'picker open: palette order minus the current color',
-      byLeft.map((o) => o.label).join('|') === ['Green', 'Orange', 'Blue', 'Pink', 'Purple'].map((n) => `${n} highlight color`).join('|'),
+      byLeft.map((o) => o.label).join('|') === ['Green', 'Orange', 'Blue', 'Pink', 'Purple', 'Metal'].map((n) => `${n} highlight color`).join('|'),
       byLeft.map((o) => o.label)
     );
     expect(

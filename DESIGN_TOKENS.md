@@ -91,6 +91,9 @@ The palette users pick from in Settings is `HIGHLIGHT_COLORS` in `src/shared/con
 | Blue | #1780FD |
 | Pink | #E91E63 |
 | Purple | #7C4BF5 |
+| Metal | #D1C1C1 |
+
+Metal is not a flat tint. The page draws it with its own layers (`metalImage` in `src/content/pageHighlighter.ts`): a grey base, faint horizontal grain, wide diagonal light and shadow bands, and a top-to-bottom lift and shade. `#D1C1C1` is its base grey (`hsl(0 15% 79%)`) and what its swatch is built from.
 
 ---
 

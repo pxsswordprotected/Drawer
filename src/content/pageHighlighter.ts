@@ -3,6 +3,7 @@ import type { Highlight } from '@/shared/types';
 import { debugLog, excerpt, pageTextIncludes, snippetOf } from '@/shared/debugLog';
 import { nodeAtXPath, resolveHighlight } from './anchoring';
 import { pageUrl } from '@/shared/pageUrl';
+import { isMetalColor } from '@/shared/constants';
 
 // --- Seeded PRNG utilities ---
 
@@ -494,6 +495,7 @@ interface MarkLook {
   startsLine: boolean; // the mark begins a visual line: it gets the rounded, padded start
   endsLine: boolean; // ...or ends one: the rounded, padded end (marks inside a line meet flat)
   rtl: boolean;
+  metal: boolean; // the grey metal colour: a brushed fill (metalImage) instead of a tinted ramp
 }
 
 /** Which physical sides of a mark are line ends (rounded, padded); marks inside a line meet flat there */
@@ -547,6 +549,81 @@ function fillImage(look: MarkLook, slice?: LineSlice): string {
   return `${band}, ${ramp}`;
 }
 
+// ─── Metal ───
+//
+// A brushed grey instead of a flat tint: a soft grey base, faint grain in long horizontal streaks,
+// broad diagonal light and shadow bands, and a lift at the top and a shade at the bottom. The base
+// takes its colour from the mark's colour variable (the palette's grey); the rest is neutral. Every
+// layer fades with the focus dimming like the colours do.
+const METAL_ALPHA = 0.54; // the base grey's opacity (the line's own strength still varies it)
+const METAL_GRAIN_ALPHA = 0.2; // opacity of the grain
+const METAL_GRAIN_STREAK_PX = 600; // how long the grain's streaks run
+const METAL_GRAIN_FINENESS = 0.1; // how quickly the grain changes down the line (higher is finer)
+const METAL_GRAIN_VARIANTS = 4; // each line picks one of these noise patterns
+const METAL_LIGHT_PERCENT = 8; // light bands, as a share of white
+const METAL_SHADE_PERCENT = 7.2; // shadow bands, as a share of black
+const METAL_BAND_PERIOD_PX = 260; // distance from one light band to the next
+const METAL_BAND_ANGLE_DEG = 69;
+const METAL_BAND_HARDNESS = 0.12; // 0: bands melt into the base; 1: sharp edges
+const METAL_LIFT_PERCENT = 4; // white at the top of the stroke
+const METAL_DROP_PERCENT = 16; // black at the bottom of the stroke
+// The grain is stretched over the whole mark, so its streaks scale with the line's length. Fading it
+// with the dimming needs cross-fade (Chromium); elsewhere it just stays at full strength.
+const CROSS_FADE = typeof CSS !== 'undefined' && CSS.supports('background-image', '-webkit-cross-fade(linear-gradient(red, red), linear-gradient(blue, blue), 50%)');
+const grains = new Map<number, string>();
+
+/** One of the noise patterns as a CSS image: SVG turbulence, long streaks along x, stretched to the mark's box */
+function metalGrain(variant: number): string {
+  let image = grains.get(variant);
+  if (!image) {
+    const frequency = `${(1 / METAL_GRAIN_STREAK_PX).toFixed(5)} ${METAL_GRAIN_FINENESS}`;
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="48" viewBox="0 0 600 48" preserveAspectRatio="none">` +
+      `<filter id="f" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
+      `<feTurbulence type="fractalNoise" baseFrequency="${frequency}" numOctaves="3" seed="${variant + 1}"/>` +
+      `<feColorMatrix type="matrix" values="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 ${METAL_GRAIN_ALPHA}"/>` +
+      `</filter><rect width="100%" height="100%" filter="url(#f)"/></svg>`;
+    image = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    grains.set(variant, image);
+  }
+  return CROSS_FADE
+    ? `-webkit-cross-fade(${image}, linear-gradient(transparent, transparent), calc((1 - var(${DIM_VAR}, 1)) * 100%))`
+    : image;
+}
+
+/**
+ * The four metal layers, top first: grain, bands, top-to-bottom shading, base grey. The bands are laid
+ * out in px along their gradient, so every line catches the same light; for a mark that is one of several
+ * on a line their phase is shifted by where the mark starts (see fillImage) and they run on across it.
+ */
+function metalImage(look: MarkLook, slice?: LineSlice): string {
+  const rand = mulberry32(hashSeed(`${look.id}@${look.lineOffset}#metal`));
+  const phase = rand() * METAL_BAND_PERIOD_PX;
+  const grain = metalGrain(Math.floor(rand() * METAL_GRAIN_VARIANTS));
+  const rad = (METAL_BAND_ANGLE_DEG * Math.PI) / 180;
+  const shift = phase - (slice ? slice.markX * Math.sin(rad) : 0);
+  const at = (offset: number) => `${(shift + offset).toFixed(1)}px`;
+  const fade = (colour: string, percent: number) =>
+    `color-mix(in srgb, ${colour} calc(${percent}% * var(${DIM_VAR}, 1)), transparent)`;
+
+  const period = METAL_BAND_PERIOD_PX;
+  const soft = (1 - METAL_BAND_HARDNESS) * 0.12 * period + 1; // width of a band's soft edge
+  const lightHalf = 0.08 * period;
+  const shadeHalf = 0.12 * period;
+  const lightAt = 0.25 * period;
+  const shadeAt = 0.7 * period;
+  const light = fade('white', METAL_LIGHT_PERCENT);
+  const shade = fade('black', METAL_SHADE_PERCENT);
+  const bands =
+    `repeating-linear-gradient(${METAL_BAND_ANGLE_DEG}deg, transparent ${at(0)}, transparent ${at(lightAt - lightHalf - soft)}, ` +
+    `${light} ${at(lightAt - lightHalf)}, ${light} ${at(lightAt + lightHalf)}, transparent ${at(lightAt + lightHalf + soft)}, ` +
+    `transparent ${at(shadeAt - shadeHalf - soft)}, ${shade} ${at(shadeAt - shadeHalf)}, ${shade} ${at(shadeAt + shadeHalf)}, ` +
+    `transparent ${at(shadeAt + shadeHalf + soft)}, transparent ${at(period)})`;
+  const vertical = `linear-gradient(180deg, ${fade('white', METAL_LIFT_PERCENT)} 0%, transparent 42%, transparent 58%, ${fade('black', METAL_DROP_PERCENT)} 100%)`;
+  const base = `color-mix(in srgb, var(${COLOR_VAR}) calc(${METAL_ALPHA * 100}% * var(${DIM_VAR}, 1) * var(${TONE_VAR}, 1)), transparent)`;
+  return `${grain}, ${bands}, ${vertical}, linear-gradient(${base}, ${base})`;
+}
+
 /** The mark's whole inline style. `size` is its background-size, `transition` the full transition list. */
 function markCss(look: MarkLook, color: string, size: string, transition: string): string {
   const rand = mulberry32(hashSeed(`${look.id}@${look.offset}`));
@@ -590,7 +667,7 @@ function markCss(look: MarkLook, color: string, size: string, transition: string
        ${COLOR_VAR}: ${color};
        ${TONE_VAR}: ${tone.toFixed(3)};
        background-color: transparent !important;
-       background-image: ${fillImage(look)} !important;
+       background-image: ${look.metal ? metalImage(look) : fillImage(look)} !important;
        border-radius: ${radius} !important;
        margin: calc(-1 * (${padTop}em + ${CURVE_ROOM_PX}px)) -${pRight}em calc(-1 * (${padBot}em + ${CURVE_ROOM_PX}px)) -${pLeft}em !important;
        padding: calc(${padTop}em + ${CURVE_ROOM_PX}px) ${pRight}em calc(${padBot}em + ${CURVE_ROOM_PX}px) ${pLeft}em !important;
@@ -600,7 +677,7 @@ function markCss(look: MarkLook, color: string, size: string, transition: string
        color: inherit !important;
        cursor: pointer !important;
        display: inline !important;
-       background-position: ${position}, ${position} !important;
+       background-position: ${Array(look.metal ? 4 : 2).fill(position).join(', ')} !important;
        background-repeat: no-repeat !important;
        background-size: ${size} !important;
        transition: ${transition} !important;
@@ -852,7 +929,8 @@ function shapeMarks(marks: HTMLElement[], looks: MarkLook[]): void {
     const e = extent.get(look.line)!;
     if (e.count > 1) {
       const slice = { markX: boxes[i].left - e.left, lineWidth: e.right - e.left, height: boxes[i].height };
-      mark.style.setProperty('background-image', fillImage(look, slice), 'important');
+      const image = look.metal ? metalImage(look, slice) : fillImage(look, slice);
+      mark.style.setProperty('background-image', image, 'important');
     }
     if (visibleBoxes(mark).length !== 1) return;
     let shape = shapes.get(look.line);
@@ -916,6 +994,7 @@ function layoutHighlight(id: string, animate: boolean): void {
   const lineCount = line + 1;
   const step = staggerStep(lineCount);
 
+  const metal = isMetalColor(color);
   const looks: MarkLook[] = marks.map((mark, i) => ({
     id,
     ...placed[i],
@@ -923,6 +1002,7 @@ function layoutHighlight(id: string, animate: boolean): void {
     startsLine: lines.startsLine[i],
     endsLine: lines.endsLine[i],
     rtl: getComputedStyle(mark.parentElement ?? document.body).direction === 'rtl',
+    metal,
   }));
   marks.forEach((mark, i) => {
     const delay = Math.round(placed[i].line * step);
@@ -1016,11 +1096,16 @@ export function removeHighlightMarks(
   });
 }
 
-/** Recolors a highlight's marks in place; the crossfade is the colour variable's transition. */
+/**
+ * Recolors a highlight's marks in place. Between plain colours the crossfade is the colour variable's
+ * transition; metal has layers of its own, so a change to or from it redraws the highlight instead.
+ */
 export function recolorHighlightMarks(highlightId: string, color: string): void {
-  document
-    .querySelectorAll<HTMLElement>(`mark[data-highlight-id="${highlightId}"]`)
-    .forEach((mark) => mark.style.setProperty(COLOR_VAR, color));
+  const marks = document.querySelectorAll<HTMLElement>(`mark[data-highlight-id="${highlightId}"]`);
+  if (marks.length === 0) return;
+  const wasMetal = isMetalColor(marks[0].style.getPropertyValue(COLOR_VAR));
+  marks.forEach((mark) => mark.style.setProperty(COLOR_VAR, color));
+  if (wasMetal !== isMetalColor(color)) layoutHighlight(highlightId, false);
 }
 
 /**
