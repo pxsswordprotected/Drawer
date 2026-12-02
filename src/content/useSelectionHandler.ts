@@ -3,7 +3,13 @@ import { selectionTouchesExtensionUi } from './shadowRoot';
 import { Highlight } from '@/shared/types';
 import { debugLog, describeRangeEnds, errorInfo, excerpt, snippetOf } from '@/shared/debugLog';
 import { useDrawerStore } from '@/store/drawerStore';
-import { applyHighlightToRange, trackHighlight } from './pageHighlighter';
+import {
+  applyHighlightToRange,
+  claimSelectionPreview,
+  discardSelectionPreview,
+  prepareSelectionPreview,
+  trackHighlight,
+} from './pageHighlighter';
 import { describeRange, domTextOf, trimRangeToText } from './anchoring';
 import { pageUrl } from '@/shared/pageUrl';
 
@@ -38,6 +44,8 @@ export function useSelectionHandler() {
   const [isSaving, setIsSaving] = useState(false);
   // Click count (1 drag/click, 2 double, 3 triple) of the press that made the selection
   const clickCountRef = useRef(0);
+  const defaultColorRef = useRef(defaultColor);
+  defaultColorRef.current = defaultColor;
 
   // Handle mouse up - fires once when selection is done
   const handleMouseUp = useCallback((event: MouseEvent) => {
@@ -126,6 +134,9 @@ export function useSelectionHandler() {
         y,
         selectedText,
       });
+      // Lay the highlight-to-be out now, while the icon is up, so the click has nothing left to compute
+      const previewRange = selRange.cloneRange();
+      setTimeout(() => prepareSelectionPreview(previewRange, defaultColorRef.current), 0);
     }, 10); // 10ms delay to let selection stabilize
   }, []);
 
@@ -161,7 +172,8 @@ export function useSelectionHandler() {
         rawRange.endOffset !== range.endOffset);
 
     const highlight: Highlight = {
-      id: crypto.randomUUID(),
+      // The preview's id when it is still for this selection, so the marks match what was previewed
+      id: (range && claimSelectionPreview(range, defaultColor)) || crypto.randomUUID(),
       // The page's own text, not the browser's rendered selection text: they differ under
       // text-transform and hidden text, and restoring a highlight matches against the DOM
       text: (range && domTextOf(range, document.body)) || selectionState.selectedText,
@@ -230,7 +242,7 @@ export function useSelectionHandler() {
       setSelectionState(HIDDEN_SELECTION);
       setIsSaving(false);
     }
-  }, [selectionState.selectedText, isSaving]);
+  }, [selectionState.selectedText, isSaving, defaultColor]);
 
   // Set up mouseup listener (fires once when selection is done)
   useEffect(() => {
@@ -249,6 +261,16 @@ export function useSelectionHandler() {
       window.removeEventListener('scroll', handleScroll, true);
     };
   }, [handleScroll]);
+
+  // The preview of the highlight-to-be lives as long as the icon; a resize invalidates its geometry
+  useEffect(() => {
+    if (!selectionState.visible) {
+      discardSelectionPreview();
+      return;
+    }
+    window.addEventListener('resize', discardSelectionPreview);
+    return () => window.removeEventListener('resize', discardSelectionPreview);
+  }, [selectionState.visible]);
 
   return {
     selectionState,

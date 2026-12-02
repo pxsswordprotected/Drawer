@@ -3,7 +3,7 @@ import type { Highlight } from '@/shared/types';
 import { debugLog, excerpt, pageTextIncludes, snippetOf } from '@/shared/debugLog';
 import { nodeAtXPath, resolveHighlight } from './anchoring';
 import { pageUrl } from '@/shared/pageUrl';
-import { isMetalColor } from '@/shared/constants';
+import { DRAWER_CONFIG, isMetalColor } from '@/shared/constants';
 
 // --- Seeded PRNG utilities ---
 
@@ -473,6 +473,8 @@ export function applyHighlightToRange(range: Range, highlightId: string, color: 
     chunk[0].parentNode!.insertBefore(mark, chunk[0]);
     chunk.forEach((node) => mark.appendChild(node));
   }
+  // The preview, if one was showing, fades out while the lines draw in over it
+  releaseSelectionPreview(highlightId);
   layoutHighlight(highlightId, true);
   return skippedWhitespaceNodes;
 }
@@ -624,10 +626,16 @@ function metalImage(look: MarkLook, slice?: LineSlice): string {
   return `${grain}, ${bands}, ${vertical}, linear-gradient(${base}, ${base})`;
 }
 
-/** The mark's whole inline style. `size` is its background-size, `transition` the full transition list. */
-function markCss(look: MarkLook, color: string, size: string, transition: string): string {
-  const rand = mulberry32(hashSeed(`${look.id}@${look.offset}`));
+/** The mark's fill: the grey metal's layers, or the colour's tinted ramp (`slice`: see fillImage) */
+const strokeImage = (look: MarkLook, slice?: LineSlice): string =>
+  look.metal ? metalImage(look, slice) : fillImage(look, slice);
 
+/**
+ * What sizes and places a mark's paint, from its look: padding in em (the overshoot where a line ends,
+ * 0 elsewhere), the paint's vertical wobble in px, and the line's own strength. The padding strings go
+ * straight into CSS.
+ */
+function strokeMetrics(look: MarkLook) {
   // One line's height, wobble and strength, shared by every mark on that line so they meet cleanly
   const lineRand = mulberry32(hashSeed(`${look.id}@${look.lineOffset}#line`));
   const lengthFactor = look.totalLen < 15 ? 1.08 : look.totalLen > 80 ? 0.93 : 1.0;
@@ -639,6 +647,19 @@ function markCss(look: MarkLook, color: string, size: string, transition: string
 
   const padTop = (0.27 * finalThickness).toFixed(3);
   const padBot = (0.03 * finalThickness).toFixed(3);
+
+  // How far the stroke reaches past the text at each end: the line's own luck, per end
+  const endRand = mulberry32(hashSeed(`${look.id}@${look.offset}#ends`));
+  const ends = lineEnds(look);
+  const pLeft = ends.left ? (0.34 + endRand() * OVERSHOOT_SPREAD_EM).toFixed(3) : '0';
+  const pRight = ends.right ? (0.16 + endRand() * OVERSHOOT_SPREAD_EM).toFixed(3) : '0';
+  return { padTop, padBot, pLeft, pRight, wobble, tone };
+}
+
+/** The mark's whole inline style. `size` is its background-size, `transition` the full transition list. */
+function markCss(look: MarkLook, color: string, size: string, transition: string): string {
+  const { padTop, padBot, pLeft, pRight, wobble, tone } = strokeMetrics(look);
+  const rand = mulberry32(hashSeed(`${look.id}@${look.offset}`));
 
   const rLeft = clamp(0.1 + (rand() * 0.12 - 0.06), 0.04, 0.58);
   const rRight = clamp(0.5 + (rand() * 0.12 - 0.06), 0.04, 0.58);
@@ -654,11 +675,7 @@ function markCss(look: MarkLook, color: string, size: string, transition: string
     clamp(0.15 + rWobble, 0.04, 0.58).toFixed(2),
   ];
 
-  // How far the stroke reaches past the text at each end: the line's own luck, per end
-  const endRand = mulberry32(hashSeed(`${look.id}@${look.offset}#ends`));
   const { left: applyLeftEdge, right: applyRightEdge } = lineEnds(look);
-  const pLeft = applyLeftEdge ? (0.34 + endRand() * OVERSHOOT_SPREAD_EM).toFixed(3) : '0';
-  const pRight = applyRightEdge ? (0.16 + endRand() * OVERSHOOT_SPREAD_EM).toFixed(3) : '0';
 
   const radius = `${applyLeftEdge ? br[0] : '0'}em ${applyRightEdge ? br[1] : '0'}em ${applyRightEdge ? br[2] : '0'}em ${applyLeftEdge ? br[3] : '0'}em / ${applyLeftEdge ? br[4] : '0'}em ${applyRightEdge ? br[5] : '0'}em ${applyRightEdge ? br[6] : '0'}em ${applyLeftEdge ? br[7] : '0'}em`;
   const position = `left calc(50% + ${wobble.toFixed(2)}px)`; // the offset moves only the paint, never the text
@@ -667,7 +684,7 @@ function markCss(look: MarkLook, color: string, size: string, transition: string
        ${COLOR_VAR}: ${color};
        ${TONE_VAR}: ${tone.toFixed(3)};
        background-color: transparent !important;
-       background-image: ${look.metal ? metalImage(look) : fillImage(look)} !important;
+       background-image: ${strokeImage(look)} !important;
        border-radius: ${radius} !important;
        margin: calc(-1 * (${padTop}em + ${CURVE_ROOM_PX}px)) -${pRight}em calc(-1 * (${padBot}em + ${CURVE_ROOM_PX}px)) -${pLeft}em !important;
        padding: calc(${padTop}em + ${CURVE_ROOM_PX}px) ${pRight}em calc(${padBot}em + ${CURVE_ROOM_PX}px) ${pLeft}em !important;
@@ -859,10 +876,9 @@ function throughPoints(pts: Point[]): string {
 }
 
 /** The outline of a mark (`box` is its border box) as an SVG path for `clip-path: path()`, or null */
-function outlinePath(mark: HTMLElement, look: MarkLook, box: DOMRect, line: LineShape): string | null {
+function outlinePath(look: MarkLook, box: Box, line: LineShape, padLeft: number, padRight: number): string | null {
   const w = box.width;
   const h = box.height;
-  const style = getComputedStyle(mark);
   const ends = lineEnds(look);
   const rand = mulberry32(hashSeed(`${look.id}@${look.offset}#caps`));
   // An end of the line: how far its curve bulges outward, and where its top and bottom corners sit.
@@ -877,8 +893,8 @@ function outlinePath(mark: HTMLElement, look: MarkLook, box: DOMRect, line: Line
     const s = clamp(slant, -room, room);
     return { bulge, a: inset + Math.max(s, 0), b: inset + Math.max(-s, 0) };
   };
-  const left = end(ends.left, parseFloat(style.paddingLeft));
-  const right = end(ends.right, parseFloat(style.paddingRight));
+  const left = end(ends.left, padLeft);
+  const right = end(ends.right, padRight);
   const xTopL = left.a;
   const xBotL = left.b;
   const xTopR = w - right.b;
@@ -907,12 +923,24 @@ function outlinePath(mark: HTMLElement, look: MarkLook, box: DOMRect, line: Line
   return `M ${f(top[0][0])} ${f(top[0][1])}${throughPoints(top)} ${rightCap}${throughPoints(bottom.slice().reverse())} ${leftCap} Z`;
 }
 
+type Box = Pick<DOMRect, 'left' | 'right' | 'width' | 'height'>;
+
+interface StrokeShape {
+  image: string | null; // the line-wide fill, for a mark that shares its line with others
+  path: string | null; // the curved outline
+}
+
 /**
- * Finishes a highlight's marks once they are laid out: clips each to its curved outline, and where
- * several marks share a line, lays their fill out for the whole line so it runs unbroken.
+ * Lays out the paint of a highlight's marks from their measured border boxes: where several marks share
+ * a line their fill runs on across them (see fillImage), and each gets its curved outline. `padding` is
+ * each box's left and right padding; a mark that is not `drawable` (it still wraps) gets no outline.
  */
-function shapeMarks(marks: HTMLElement[], looks: MarkLook[]): void {
-  const boxes = marks.map((m) => m.getBoundingClientRect());
+function strokeShapes(
+  boxes: Box[],
+  looks: MarkLook[],
+  padding: Array<[number, number]>,
+  drawable: boolean[]
+): StrokeShape[] {
   const extent = new Map<number, { left: number; right: number; count: number }>();
   looks.forEach((look, i) => {
     const e = extent.get(look.line);
@@ -923,17 +951,15 @@ function shapeMarks(marks: HTMLElement[], looks: MarkLook[]): void {
       e.count++;
     }
   });
-  const shapes = new Map<number, LineShape>();
-  marks.forEach((mark, i) => {
-    const look = looks[i];
+  const lineShapes = new Map<number, LineShape>();
+  return looks.map((look, i) => {
     const e = extent.get(look.line)!;
-    if (e.count > 1) {
-      const slice = { markX: boxes[i].left - e.left, lineWidth: e.right - e.left, height: boxes[i].height };
-      const image = look.metal ? metalImage(look, slice) : fillImage(look, slice);
-      mark.style.setProperty('background-image', image, 'important');
-    }
-    if (visibleBoxes(mark).length !== 1) return;
-    let shape = shapes.get(look.line);
+    const image =
+      e.count > 1
+        ? strokeImage(look, { markX: boxes[i].left - e.left, lineWidth: e.right - e.left, height: boxes[i].height })
+        : null;
+    if (!drawable[i]) return { image, path: null };
+    let shape = lineShapes.get(look.line);
     if (!shape) {
       const seed = `${look.id}@${look.lineOffset}#curve`;
       const rand = mulberry32(hashSeed(`${seed}#shape`));
@@ -945,10 +971,32 @@ function shapeMarks(marks: HTMLElement[], looks: MarkLook[]): void {
         bowBottom: rand() * 2 - 1,
         droop: (rand() < 0.5 ? -1 : 1) * CURVE_TILT_PX,
       };
-      shapes.set(look.line, shape);
+      lineShapes.set(look.line, shape);
     }
-    const d = outlinePath(mark, look, boxes[i], shape);
-    if (d) mark.style.setProperty('clip-path', `path('${d}')`, 'important');
+    return { image, path: outlinePath(look, boxes[i], shape, padding[i][0], padding[i][1]) };
+  });
+}
+
+/**
+ * Finishes a highlight's marks once they are laid out: clips each to its curved outline, and where
+ * several marks share a line, lays their fill out for the whole line so it runs unbroken.
+ */
+function shapeMarks(marks: HTMLElement[], looks: MarkLook[]): void {
+  const boxes = marks.map((m) => m.getBoundingClientRect());
+  const padding = marks.map((m): [number, number] => {
+    const style = getComputedStyle(m);
+    return [parseFloat(style.paddingLeft), parseFloat(style.paddingRight)];
+  });
+  const shapes = strokeShapes(
+    boxes,
+    looks,
+    padding,
+    marks.map((m) => visibleBoxes(m).length === 1)
+  );
+  marks.forEach((mark, i) => {
+    const { image, path } = shapes[i];
+    if (image) mark.style.setProperty('background-image', image, 'important');
+    if (path) mark.style.setProperty('clip-path', `path('${path}')`, 'important');
   });
 }
 
@@ -1027,6 +1075,202 @@ function layoutHighlight(id: string, animate: boolean): void {
     attachMarkClickHandler(mark, id);
   }
   laidOut.set(id, lineFlags(measureLines(marks)));
+}
+
+// ─── Selection preview ───
+//
+// While the + icon is up, the highlight-to-be is laid out from the selection's text boxes, with the look
+// the real marks will get, in a layer of the extension's shadow root (the page's DOM is not touched, so
+// the selection and anything the page watches are left alone). The layer fades in faintly while the cursor
+// is over the icon. A click draws the highlight in as usual, line by line; the preview fades out under
+// the strokes as they arrive.
+const PREVIEW_LEVEL = 0.4; // strength of the preview
+const PREVIEW_FADE_MS = 140;
+const PREVIEW_MAX_TEXT_NODES = 300; // bigger selections get no preview
+
+interface Preview {
+  id: string; // the highlight's id: the real marks get the same look seeds
+  color: string;
+  range: Range; // the selection it was made for
+  layer: HTMLElement;
+  shown: boolean;
+}
+let preview: Preview | null = null;
+
+interface PreviewRect {
+  box: DOMRect; // one line of one text node
+  fontPx: number;
+  rtl: boolean;
+  chars: number; // roughly how many characters the line holds
+}
+
+/** The text boxes of a selection: one per line of each text node it covers, in order. Null when there are too many or none. */
+function selectionRects(range: Range): PreviewRect[] | null {
+  const walker = document.createTreeWalker(range.commonAncestorContainer, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) =>
+      range.intersectsNode(node) && !node.parentElement?.closest('mark[data-highlight-id]')
+        ? NodeFilter.FILTER_ACCEPT
+        : NodeFilter.FILTER_REJECT,
+  });
+  const nodes: Text[] = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    nodes.push(n as Text);
+    if (nodes.length > PREVIEW_MAX_TEXT_NODES) return null;
+  }
+  if (nodes.length === 0 && range.commonAncestorContainer.nodeType === Node.TEXT_NODE) {
+    nodes.push(range.commonAncestorContainer as Text);
+  }
+
+  const rects: PreviewRect[] = [];
+  const part = document.createRange();
+  for (const node of nodes) {
+    const start = node === range.startContainer ? range.startOffset : 0;
+    const end = node === range.endContainer ? range.endOffset : node.length;
+    if (start >= end || !node.parentElement || isLayoutWhitespace(node)) continue;
+    part.setStart(node, start);
+    part.setEnd(node, end);
+    const boxes = visibleBoxes(part).filter((b) => b.width > 0.5);
+    if (boxes.length === 0) continue;
+    const style = getComputedStyle(node.parentElement);
+    const totalWidth = boxes.reduce((sum, b) => sum + b.width, 0);
+    for (const box of boxes) {
+      rects.push({
+        box,
+        fontPx: parseFloat(style.fontSize),
+        rtl: style.direction === 'rtl',
+        chars: ((end - start) * box.width) / totalWidth,
+      });
+    }
+  }
+  return rects.length > 0 ? rects : null;
+}
+
+/**
+ * Lays the selection out as the strokes it will become and readies them, hidden, in the shadow root.
+ * Returns the id the highlight should be saved under (so the real marks match the preview), or null when
+ * there is nothing to preview.
+ */
+export function prepareSelectionPreview(range: Range, color: string): string | null {
+  discardSelectionPreview();
+  const host = document.getElementById(DRAWER_CONFIG.SHADOW_DOM_ID)?.shadowRoot;
+  const rects = host ? selectionRects(range) : null;
+  if (!host || !rects) return null;
+
+  const id = crypto.randomUUID();
+  const metal = isMetalColor(color);
+  const totalLen = range.toString().length;
+  const joined = (i: number) => i + 1 < rects.length && sameLine(rects[i].box, rects[i + 1].box);
+  let offset = 0;
+  let lineOffset = 0;
+  let line = -1;
+  const looks: MarkLook[] = rects.map((r, i) => {
+    const startsLine = i === 0 || !joined(i - 1);
+    if (startsLine) {
+      lineOffset = Math.round(offset);
+      line++;
+    }
+    const look: MarkLook = {
+      id,
+      offset: Math.round(offset),
+      lineOffset,
+      totalLen,
+      line,
+      startsLine,
+      endsLine: !joined(i),
+      rtl: r.rtl,
+      metal,
+    };
+    offset += r.chars;
+    return look;
+  });
+
+  // The border boxes the real marks will have: the text box plus the stroke's padding
+  const metrics = looks.map(strokeMetrics);
+  const pad = metrics.map((m, i) => ({
+    left: Number(m.pLeft) * rects[i].fontPx,
+    right: Number(m.pRight) * rects[i].fontPx,
+    top: Number(m.padTop) * rects[i].fontPx + CURVE_ROOM_PX,
+    bottom: Number(m.padBot) * rects[i].fontPx + CURVE_ROOM_PX,
+  }));
+  const boxes: Box[] = rects.map((r, i) => ({
+    left: r.box.left - pad[i].left,
+    right: r.box.right + pad[i].right,
+    width: r.box.width + pad[i].left + pad[i].right,
+    height: r.box.height + pad[i].top + pad[i].bottom,
+  }));
+  const shapes = strokeShapes(
+    boxes,
+    looks,
+    pad.map((p): [number, number] => [p.left, p.right]),
+    looks.map(() => true)
+  );
+
+  const layer = document.createElement('div');
+  layer.style.cssText = `position:fixed;inset:0;pointer-events:none;user-select:none;opacity:0;transition:opacity ${PREVIEW_FADE_MS}ms ease-out;`;
+  looks.forEach((look, i) => {
+    const position = `left calc(50% + ${metrics[i].wobble.toFixed(2)}px)`;
+    const clip = shapes[i].path ? `clip-path:path('${shapes[i].path}');` : '';
+    const stroke = document.createElement('div');
+    stroke.style.cssText =
+      `position:fixed;left:${boxes[i].left}px;top:${rects[i].box.top - pad[i].top}px;width:${boxes[i].width}px;height:${boxes[i].height}px;` +
+      `${COLOR_VAR}:${color};${TONE_VAR}:${metrics[i].tone.toFixed(3)};${DIM_VAR}:${PREVIEW_LEVEL};` +
+      `background-image:${shapes[i].image ?? strokeImage(look)};background-position:${Array(metal ? 4 : 2).fill(position).join(', ')};` +
+      `background-repeat:no-repeat;background-size:100% 100%;${clip}`;
+    layer.appendChild(stroke);
+  });
+  host.insertBefore(layer, host.firstChild); // under the extension's own UI
+  preview = { id, color, range: range.cloneRange(), layer, shown: false };
+  return id;
+}
+
+/** Fades the prepared preview in */
+export function showSelectionPreview(): void {
+  if (!preview || preview.shown) return;
+  preview.shown = true;
+  void preview.layer.offsetWidth; // commit the hidden state so the fade runs even right after preparing
+  preview.layer.style.opacity = '1';
+}
+
+/** Fades the preview out, keeping it ready */
+export function hideSelectionPreview(): void {
+  if (!preview?.shown) return;
+  preview.shown = false;
+  preview.layer.style.opacity = '0';
+}
+
+/** Drops the preview */
+export function discardSelectionPreview(): void {
+  preview?.layer.remove();
+  preview = null;
+}
+
+/** The id the preview was made under if it still matches this selection and colour; otherwise the preview is dropped. */
+export function claimSelectionPreview(range: Range, color: string): string | null {
+  const p = preview;
+  if (!p) return null;
+  const same =
+    p.color === color &&
+    p.range.compareBoundaryPoints(Range.START_TO_START, range) === 0 &&
+    p.range.compareBoundaryPoints(Range.END_TO_END, range) === 0;
+  if (!same) {
+    discardSelectionPreview();
+    return null;
+  }
+  return p.id;
+}
+
+/** Hands the preview of highlight `id` over to its marks: it fades out while they draw in over it */
+function releaseSelectionPreview(id: string): void {
+  if (preview?.id !== id) return;
+  const { layer, shown } = preview;
+  preview = null;
+  if (!shown) {
+    layer.remove();
+    return;
+  }
+  layer.style.transition = `opacity ${GROW_MS}ms ease-out`;
+  layer.style.opacity = '0';
+  setTimeout(() => layer.remove(), GROW_MS + 50);
 }
 
 /** True when the page reflowed since the highlight was drawn: a mark wraps, or lines joined or split. */

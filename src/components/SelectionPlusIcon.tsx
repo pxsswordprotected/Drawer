@@ -6,6 +6,8 @@ interface SelectionPlusIconProps {
   y: number;
   onClick: () => void;
   disabled?: boolean;
+  onHoverStart?: () => void;
+  onHoverEnd?: () => void;
 }
 
 export const SelectionPlusIcon: React.FC<SelectionPlusIconProps> = ({
@@ -14,6 +16,8 @@ export const SelectionPlusIcon: React.FC<SelectionPlusIconProps> = ({
   y,
   onClick,
   disabled = false,
+  onHoverStart,
+  onHoverEnd,
 }) => {
   if (!visible) return null;
 
@@ -22,6 +26,8 @@ export const SelectionPlusIcon: React.FC<SelectionPlusIconProps> = ({
       onClick={onClick}
       disabled={disabled}
       data-selection-plus-icon="true"
+      onPointerEnter={onHoverStart}
+      onPointerLeave={onHoverEnd}
       className="fixed z-[999] rounded-full p-1.5 shadow-lg cursor-pointer border border-white/20 disabled:cursor-default"
       style={{
         left: `${x}px`,

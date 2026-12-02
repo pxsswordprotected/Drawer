@@ -5,7 +5,13 @@ import { HighlightTooltip } from '../components/HighlightTooltip';
 import { SelectionPlusIcon } from '../components/SelectionPlusIcon';
 import { useSelectionHandler } from './useSelectionHandler';
 import { useDrawerStore } from '@/store/drawerStore';
-import { recolorHighlightMarks, removeHighlightMarks, restoreHighlights } from './pageHighlighter';
+import {
+  hideSelectionPreview,
+  recolorHighlightMarks,
+  removeHighlightMarks,
+  restoreHighlights,
+  showSelectionPreview,
+} from './pageHighlighter';
 
 export const ContentApp: React.FC = () => {
   const { selectionState, handleSaveHighlight, isSaving } = useSelectionHandler();
@@ -43,6 +49,8 @@ export const ContentApp: React.FC = () => {
         y={selectionState.y}
         onClick={handleSaveHighlight}
         disabled={isSaving}
+        onHoverStart={showSelectionPreview}
+        onHoverEnd={hideSelectionPreview}
       />
     </>
   );
