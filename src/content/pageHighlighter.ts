@@ -692,6 +692,14 @@ function markCss(look: MarkLook, color: string, size: string, transition: string
        -webkit-box-decoration-break: clone !important;
        box-decoration-break: clone !important;
        color: inherit !important;
+       font: inherit !important;
+       letter-spacing: inherit !important;
+       word-spacing: inherit !important;
+       text-transform: inherit !important;
+       text-shadow: inherit !important;
+       text-decoration: none !important;
+       vertical-align: baseline !important;
+       border: 0 !important;
        cursor: pointer !important;
        display: inline !important;
        background-position: ${Array(look.metal ? 4 : 2).fill(position).join(', ')} !important;
