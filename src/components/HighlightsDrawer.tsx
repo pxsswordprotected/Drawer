@@ -555,14 +555,15 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
     };
   }, [isOpen]);
 
-  // ESC key handler
+  // ESC key handler. Inside the drawer the keydown reaches its own root, where inner fields (a title
+  // being renamed, the folder menu, notes) get to take the key first. Once focus is on the page, e.g.
+  // after clicking it, nothing inside the drawer sees keys, so a window listener in the capture phase
+  // takes Escape from the page: it runs before the page's own handlers and, while the drawer is open,
+  // keeps them from also reacting to the same press.
   useEffect(() => {
     if (!isOpen) return;
 
-    // Shadow roots and documents are both EventTargets; type the handler as Event so one
-    // listener signature fits either root.
-    const handleEscape = (e: Event) => {
-      if ((e as KeyboardEvent).key !== 'Escape') return;
+    const dismiss = () => {
       // In export mode Escape leaves it (and does nothing while it is already leaving);
       // the drawer closes on the next press
       if (exportMode) {
@@ -572,9 +573,29 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
       closeDrawer();
     };
 
+    // Shadow roots and documents are both EventTargets; type the handler as Event so one
+    // listener signature fits either root.
+    const handleEscape = (e: Event) => {
+      if ((e as KeyboardEvent).key !== 'Escape') return;
+      dismiss();
+    };
+
+    const handlePageEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.isComposing) return; // Escape cancels an IME composition
+      const drawer = drawerRef.current;
+      if (!drawer || e.composedPath().includes(drawer)) return; // from inside: handled by its root
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      dismiss();
+    };
+
     const root: EventTarget = drawerRef.current?.getRootNode() ?? document;
     root.addEventListener('keydown', handleEscape);
-    return () => root.removeEventListener('keydown', handleEscape);
+    window.addEventListener('keydown', handlePageEscape, true);
+    return () => {
+      root.removeEventListener('keydown', handleEscape);
+      window.removeEventListener('keydown', handlePageEscape, true);
+    };
   }, [isOpen, closeDrawer, exportMode, exportExiting, exitExportMode]);
 
   // Initialize current index when drawer opens
