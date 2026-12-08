@@ -32,7 +32,7 @@ const { WIDTH, HEIGHT, EDGE_MARGIN } = DRAWER_CONFIG;
  * The side is decided against the max height so it never flips while the tooltip grows or shrinks.
  */
 export function placeTooltip(
-  target: TooltipTarget,
+  target: Pick<TooltipTarget, 'pointerX' | 'line'>,
   viewport: { width: number; height: number }
 ): TooltipPlacement {
   const { line, pointerX } = target;

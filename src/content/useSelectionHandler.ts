@@ -11,6 +11,7 @@ import {
   trackHighlight,
 } from './pageHighlighter';
 import { describeRange, domTextOf, trimRangeToText } from './anchoring';
+import { startAsk } from './askContext';
 import { pageUrl } from '@/shared/pageUrl';
 
 interface SelectionState {
@@ -18,6 +19,8 @@ interface SelectionState {
   x: number;
   y: number;
   selectedText: string;
+  canHighlight: boolean; // false when it is all inside one existing highlight: only Ask is offered
+  askable: boolean; // false for editable text and in incognito windows: Ask is not offered
 }
 
 // Single shared object: setting it while already hidden is an Object.is no-op, so
@@ -27,6 +30,8 @@ const HIDDEN_SELECTION: SelectionState = Object.freeze({
   x: 0,
   y: 0,
   selectedText: '',
+  canHighlight: false,
+  askable: false,
 });
 
 /** True when focus is in a text <input> or <textarea> (looking through open shadow roots) */
@@ -37,6 +42,14 @@ function isTextFieldFocused(): boolean {
   // selectionStart is null for non-text inputs (checkbox, button, range...)
   return active instanceof HTMLInputElement && active.selectionStart !== null;
 }
+
+/** Whether `node` is in text the user edits (a rich-text editor): never sent to a model */
+const isEditable = (node: Node): boolean =>
+  ((node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement) as HTMLElement | null)
+    ?.isContentEditable === true;
+
+// A private window's pages are not sent anywhere
+const inIncognito = (): boolean => typeof chrome !== 'undefined' && !!chrome.extension?.inIncognitoContext;
 
 export function useSelectionHandler() {
   const [selectionState, setSelectionState] = useState<SelectionState>(HIDDEN_SELECTION);
@@ -51,7 +64,7 @@ export function useSelectionHandler() {
   const handleMouseUp = useCallback((event: MouseEvent) => {
     // Ignore if clicking on the plus icon itself (prevents re-showing after save)
     const target = event.target as HTMLElement;
-    if (target.closest('[data-selection-plus-icon]')) {
+    if (target.closest('[data-selection-plus-icon], [data-selection-ask-icon]')) {
       return;
     }
     clickCountRef.current = event.detail;
@@ -86,10 +99,10 @@ export function useSelectionHandler() {
         return;
       }
 
-      // Hide icon if the selection is entirely inside one existing highlight (its marks
-      // cover contiguous text, so matching start and end means nothing new is selected).
+      // The "+" is withheld when the selection is entirely inside one existing highlight (its marks
+      // cover contiguous text, so matching start and end means nothing new is selected); Ask stays.
       // The range is trimmed to its visible text first, so a triple-click's overshoot into
-      // the next block can't misplace the plus icon or defeat this check.
+      // the next block can't misplace the icons or defeat this check.
       const rawRange = selection.getRangeAt(0);
       const selRange = trimRangeToText(rawRange) ?? rawRange;
       const highlightIdAt = (node: Node) =>
@@ -97,7 +110,10 @@ export function useSelectionHandler() {
           ?.closest('mark[data-highlight-id]')
           ?.getAttribute('data-highlight-id');
       const startHighlightId = highlightIdAt(selRange.startContainer);
-      if (startHighlightId && startHighlightId === highlightIdAt(selRange.endContainer)) {
+      const canHighlight = !(startHighlightId && startHighlightId === highlightIdAt(selRange.endContainer));
+      const askable =
+        !isEditable(selRange.startContainer) && !isEditable(selRange.endContainer) && !inIncognito();
+      if (!canHighlight && !askable) {
         setSelectionState(HIDDEN_SELECTION);
         return;
       }
@@ -125,7 +141,7 @@ export function useSelectionHandler() {
       // Position the plus icon at the end of the selection (bottom-right)
       // Add screen edge check to prevent off-screen positioning
       const rawX = rect.right + 8; // 8px offset to the right
-      const x = Math.min(rawX, window.innerWidth - 40); // Keep 40px from edge
+      const x = Math.min(rawX, window.innerWidth - 80); // Keep both icons (30px each, 8px apart) on screen
       const y = rect.bottom - 12; // Slightly above bottom
 
       setSelectionState({
@@ -133,10 +149,16 @@ export function useSelectionHandler() {
         x,
         y,
         selectedText,
+        canHighlight,
+        askable,
       });
-      // Lay the highlight-to-be out now, while the icon is up, so the click has nothing left to compute
-      const previewRange = selRange.cloneRange();
-      setTimeout(() => prepareSelectionPreview(previewRange, defaultColorRef.current), 0);
+      if (canHighlight) {
+        // Lay the highlight-to-be out now, while the icon is up, so the click has nothing left to compute
+        const previewRange = selRange.cloneRange();
+        setTimeout(() => prepareSelectionPreview(previewRange, defaultColorRef.current), 0);
+      } else {
+        discardSelectionPreview();
+      }
     }, 10); // 10ms delay to let selection stabilize
   }, []);
 
@@ -244,6 +266,19 @@ export function useSelectionHandler() {
     }
   }, [selectionState.selectedText, isSaving, defaultColor]);
 
+  // Ask about the selection: opens the panel and clears the native selection (the page keeps showing
+  // it through a custom highlight until the panel closes)
+  const handleAsk = useCallback((pointerX: number) => {
+    const selection = window.getSelection();
+    const raw = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    const range = raw ? trimRangeToText(raw) : null;
+    if (!selection || !range) return;
+    const { target } = startAsk(range, pointerX);
+    useDrawerStore.getState().openAsk(target);
+    selection.removeAllRanges();
+    setSelectionState(HIDDEN_SELECTION);
+  }, []);
+
   // Set up mouseup listener (fires once when selection is done)
   useEffect(() => {
     document.addEventListener('mouseup', handleMouseUp);
@@ -275,6 +310,7 @@ export function useSelectionHandler() {
   return {
     selectionState,
     handleSaveHighlight,
+    handleAsk,
     isSaving,
   };
 }

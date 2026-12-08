@@ -10,6 +10,7 @@ A browser extension for saving and organizing text highlights & notes across the
 - View all your highlights in a floating drawer, grouped by page
 - Add notes to highlights
 - Color-code highlights 
+- Ask a question about selected text with your own Anthropic, OpenAI or Gemini key
 - Export highlights to json or md (soon)
 - +more
 
@@ -68,6 +69,23 @@ the log. Page content is kept only as short excerpts, plus up to 2 KB of surroun
 restore fails or matches inexactly. The dev page (`npm run dev`) logs the same way. The normal
 `build:extension` contains none of this.
 
+### Ask about selected text
+
+Selecting text shows a sparkle icon beside the "+". It opens a panel next to the selection (placed
+like the notes tooltip) that sends the selected text, the paragraphs around it, the page title and
+address (no query string) and your question to the provider whose key you saved, then streams back
+"From the page" (quotes checked against the page, click one to jump to it) and "Beyond the page".
+Nothing is sent until you press Enter or a chip; nothing is stored except the key (no chat history),
+and the key is left out of backups and Delete all. Ask is off in incognito windows and in editable
+text. Calls are made from the background script (`src/background/ask.ts`), so the key never
+reaches a page; the manifest's `connect-src` limits it to the three provider hosts (if the extension
+fails to load, remove `content_security_policy` from `public/manifest.json`).
+
+```bash
+bun bench/ask/run.ts   # stream parsing, requests, privacy of the payload, panel behaviour (providers stubbed)
+```
+
 ## Status
 
 Late development. Not published to any browser extension store yet.
+

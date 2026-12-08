@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   FOLDER_PREFIX: 'f:', // + folder id → Folder
   SITE_FOLDER_PREFIX: 'p:', // + page URL → id of the folder the page is in
   SETTINGS: 'settings',
+  AI: 'ai', // → AiConfig: the user's provider, API key and model. Never part of StoredData, backups or Delete all
 } as const;
 
 // Message a tab sends the background script to change stored data: { type, op: WriteOp }
@@ -17,6 +18,10 @@ export const WRITE_MESSAGE = 'STORAGE_WRITE';
 // Message a tab sends the background script to open a saved page: { type, url }. A tab can't see
 // other tabs, so the background switches to the tab already showing it, or opens a new one.
 export const OPEN_PAGE_MESSAGE = 'OPEN_PAGE';
+
+// Messages between a tab and the background script for AI. The key never travels to a tab.
+export const AI_CONFIG_MESSAGE = 'AI_CONFIG'; // { type, action: 'get' | 'set' | 'clear', config?: AiConfig } → AiStatus
+export const ASK_PORT = 'ASK_STREAM'; // a long-lived port per question
 
 export const DEFAULT_SETTINGS: Settings = {
   defaultColor: '#ffff02', // Yellow highlight

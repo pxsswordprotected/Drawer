@@ -1,0 +1,30 @@
+/* An answer section fades in the first time it appears; the second one starts a beat later */
+@keyframes askFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.fadeIn {
+  animation: askFadeIn 150ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fadeIn {
+    animation: none;
+  }
+}
+
+/* Scrolls without a visible scrollbar, and never hands its scroll to the page */
+.scroll {
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scroll::-webkit-scrollbar {
+  display: none;
+}

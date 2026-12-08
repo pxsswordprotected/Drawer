@@ -106,4 +106,12 @@ export interface TooltipTarget {
   line: { left: number; right: number; top: number; bottom: number }; // the highlight's line box under the cursor
 }
 
+/** Where the Ask panel is anchored, in viewport pixels */
+export interface AskTarget {
+  id: number; // increases with every open; keys the panel's state
+  pointerX: number; // x of the click on the Ask icon
+  line: { left: number; right: number; top: number; bottom: number }; // the selection's box (see askContext.askLine)
+  quote: string; // the selected text, whitespace collapsed, at most 300 chars (ends with "…" when cut)
+}
+
 export type ExportScope = 'current' | 'all' | 'selected';

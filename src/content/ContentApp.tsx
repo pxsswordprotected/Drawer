@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { DraggableLogo } from '../components/DraggableLogo';
 import { HighlightsDrawer } from '../components/HighlightsDrawer';
 import { HighlightTooltip } from '../components/HighlightTooltip';
+import { AskPanel } from '../components/AskPanel';
+import { SelectionAskIcon } from '../components/SelectionAskIcon';
 import { SelectionPlusIcon } from '../components/SelectionPlusIcon';
 import { useSelectionHandler } from './useSelectionHandler';
 import { useDrawerStore } from '@/store/drawerStore';
@@ -14,7 +16,8 @@ import {
 } from './pageHighlighter';
 
 export const ContentApp: React.FC = () => {
-  const { selectionState, handleSaveHighlight, isSaving } = useSelectionHandler();
+  const { selectionState, handleSaveHighlight, handleAsk, isSaving } = useSelectionHandler();
+  const drawerOpen = useDrawerStore((s) => s.isOpen);
 
   // React layer for page marks: restore saved highlights on load, remove marks of deleted ones
   const allHighlights = useDrawerStore((s) => s.allHighlights);
@@ -43,14 +46,21 @@ export const ContentApp: React.FC = () => {
       <DraggableLogo />
       <HighlightsDrawer />
       <HighlightTooltip />
+      <AskPanel />
       <SelectionPlusIcon
-        visible={selectionState.visible}
+        visible={selectionState.visible && selectionState.canHighlight}
         x={selectionState.x}
         y={selectionState.y}
         onClick={handleSaveHighlight}
         disabled={isSaving}
         onHoverStart={showSelectionPreview}
         onHoverEnd={hideSelectionPreview}
+      />
+      <SelectionAskIcon
+        visible={selectionState.visible && selectionState.askable && !drawerOpen}
+        x={selectionState.x + (selectionState.canHighlight ? 38 : 0)} // 30px icon + 8px gap
+        y={selectionState.y}
+        onClick={(e) => handleAsk(e.clientX)}
       />
     </>
   );

@@ -46,4 +46,8 @@ echo "== tooltip"
 bun bench/tooltip/run.ts > "$out" 2>&1 || true
 expect tooltip_failures 0
 
+echo "== ask"
+bun bench/ask/run.ts > "$out" 2>&1 || true
+expect ask_failures 0
+
 exit "$fail"

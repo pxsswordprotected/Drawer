@@ -7,6 +7,7 @@
 import { runWrite } from '@/shared/storage';
 import { OPEN_PAGE_MESSAGE, WRITE_MESSAGE } from '@/shared/constants';
 import { openPage, type TabOpener } from './openPage';
+import { initAsk } from './ask';
 import type { WriteOp } from '@/shared/types';
 
 // Cross-browser extension API (Firefox exposes `browser`, Chrome exposes `chrome`)
@@ -66,3 +67,5 @@ api.runtime.onMessage.addListener(
     return true; // the reply comes after the tab is opened or focused
   }
 );
+
+initAsk(api.runtime);

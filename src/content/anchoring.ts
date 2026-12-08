@@ -5,6 +5,7 @@
 // anchoring benchmark (bench/anchoring) under jsdom.
 
 import type { HighlightPosition } from '../shared/types';
+import { foldText } from '../shared/ai/answer';
 import { XPATH_CONFIG } from '../shared/constants';
 
 const CONTEXT = XPATH_CONFIG.TEXT_CONTEXT_LENGTH;
@@ -70,7 +71,7 @@ const IGNORE_SELECTOR = '[data-drawer]';
 const SKIP_TAGS: Record<string, true> = { SCRIPT: true, STYLE: true, NOSCRIPT: true, TEMPLATE: true };
 
 /** Page Text nodes under `root` in document order, minus script/style and our own UI. */
-function textNodes(root: Node): Text[] {
+export function textNodes(root: Node): Text[] {
   const doc = root.ownerDocument ?? (root as Document);
   const walker = doc.createTreeWalker(root, 1 | 4 /* SHOW_ELEMENT | SHOW_TEXT */, {
     acceptNode: (n) =>
@@ -277,7 +278,7 @@ interface TextIndex {
   offsetOf: Int32Array; // squeezed index -> offset within that node
 }
 
-function buildIndex(root: Node): TextIndex {
+export function buildIndex(root: Node): TextIndex {
   const nodes = textNodes(root);
   let total = 0;
   for (const n of nodes) total += n.length;
@@ -300,7 +301,7 @@ function buildIndex(root: Node): TextIndex {
   return { nodes, text: parts.join(''), nodeOf: nodeOf.subarray(0, k), offsetOf: offsetOf.subarray(0, k) };
 }
 
-function toRange(idx: TextIndex, start: number, end: number, doc: Document): Range {
+export function toRange(idx: TextIndex, start: number, end: number, doc: Document): Range {
   const range = doc.createRange();
   range.setStart(idx.nodes[idx.nodeOf[start]], idx.offsetOf[start]);
   range.setEnd(idx.nodes[idx.nodeOf[end - 1]], idx.offsetOf[end - 1] + 1);
@@ -547,4 +548,20 @@ function locate(text: string, position: HighlightPosition, root: Node): Resolved
  */
 export function resolveHighlight(text: string, position: HighlightPosition, root: Node): Range | null {
   return locate(text, position, root).range;
+}
+
+/**
+ * The range of `needle` in `root`'s text, ignoring whitespace, case and typographic punctuation (a
+ * model quotes “curly” where the page has "straight"). Null when it isn't there or is shorter than
+ * 3 characters once folded.
+ */
+export function findText(root: Node, needle: string): Range | null {
+  const n = foldText(needle);
+  if (n.length < 3) return null;
+  const idx = buildIndex(root);
+  // foldText drops whitespace (idx.text has none) and maps every other character to one character,
+  // so an index in the folded text is an index in idx.text
+  const i = foldText(idx.text).indexOf(n);
+  if (i === -1) return null;
+  return toRange(idx, i, i + n.length, root.ownerDocument ?? (root as Document));
 }

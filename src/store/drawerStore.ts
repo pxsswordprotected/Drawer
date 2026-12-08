@@ -8,6 +8,7 @@ import {
   StoredChange,
   StoredData,
   TooltipTarget,
+  AskTarget,
 } from '@/shared/types';
 import { oldestFirst, storageService } from '@/shared/storage';
 import { DEFAULT_SETTINGS } from '@/shared/constants';
@@ -33,9 +34,13 @@ export interface DrawerState {
   logoResetCount: number;
   defaultColor: string;
   tooltip: TooltipTarget | null; // Hover tooltip over a highlight; never set while the drawer is open
+  ask: AskTarget | null; // The Ask panel; stays until Esc or its close action. Never set while the drawer is open
 
   showTooltip: (target: TooltipTarget) => void;
   hideTooltip: () => void;
+  openAsk: (target: AskTarget) => void;
+  setAskLine: (line: AskTarget['line']) => void;
+  closeAsk: () => void;
   openDrawer: (trigger: DrawerTrigger) => void;
   closeDrawer: () => void;
   toggleDrawer: (trigger?: DrawerTrigger) => void;
@@ -180,8 +185,9 @@ export const useDrawerStore = create<DrawerState>((set, get) => ({
   logoResetCount: 0,
   defaultColor: DEFAULT_SETTINGS.defaultColor,
   tooltip: null,
+  ask: null,
 
-  openDrawer: (trigger: DrawerTrigger) => set({ isOpen: true, drawerTrigger: trigger, tooltip: null }),
+  openDrawer: (trigger: DrawerTrigger) => set({ isOpen: true, drawerTrigger: trigger, tooltip: null, ask: null }),
   // Closing keeps selectedHighlightId so the drawer's contents stay still during the exit
   // animation; HighlightsDrawer clears it once the drawer is hidden.
   closeDrawer: () =>
@@ -194,12 +200,15 @@ export const useDrawerStore = create<DrawerState>((set, get) => ({
     set((state) => ({
       isOpen: !state.isOpen,
       drawerTrigger: !state.isOpen ? trigger : null,
-      ...(!state.isOpen && { tooltip: null }),
+      ...(!state.isOpen && { tooltip: null, ask: null }),
     })),
   // The open drawer always wins: a tooltip never coexists with it
   showTooltip: (target) => {
-    if (!get().isOpen) set({ tooltip: target });
+    if (!get().isOpen && !get().ask) set({ tooltip: target });
   },
+  openAsk: (target) => set({ ask: target, tooltip: null }),
+  setAskLine: (line) => set((state) => (state.ask ? { ask: { ...state.ask, line } } : {})),
+  closeAsk: () => set({ ask: null }),
   hideTooltip: () => {
     if (get().tooltip) set({ tooltip: null });
   },
