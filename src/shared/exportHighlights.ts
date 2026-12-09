@@ -107,3 +107,13 @@ export function downloadJson(
 export function copyMarkdown(md: string): Promise<void> {
   return navigator.clipboard.writeText(md);
 }
+
+/** What the tooltip's copy button puts on the clipboard: the highlight as a quote, then its notes, nothing else */
+export function formatHighlightForCopy(highlight: Highlight): string {
+  const quote = highlight.text
+    .split('\n')
+    .map((line) => `> ${line}`)
+    .join('\n');
+  const notes = [...highlight.notes].sort((a, b) => a.timestamp - b.timestamp).map((note) => note.text);
+  return notes.length > 0 ? `${quote}\n\n${notes.join('\n')}` : quote;
+}

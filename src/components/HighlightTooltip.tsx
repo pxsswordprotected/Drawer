@@ -4,6 +4,8 @@ import { DRAWER_CONFIG, PANEL_SURFACE_CLASS } from '@/shared/constants';
 import type { TooltipTarget } from '@/shared/types';
 import { placeTooltip, TOOLTIP_GAP } from '@/content/tooltipGeometry';
 import type { Highlight } from '@/shared/types';
+import { Check, Copy } from 'lucide-react';
+import { copyMarkdown, formatHighlightForCopy } from '@/shared/exportHighlights';
 import { AddNoteRow, NoteRows, newestFirst } from './Notes';
 import { HighlightColorPicker } from './HighlightColorPicker';
 import styles from './HighlightsDrawer.module.css';
@@ -77,6 +79,36 @@ export const HighlightTooltip: React.FC = () => {
   );
 };
 
+/** Copies the highlight and its notes; shows a check for a moment */
+const CopyButton: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const copy = async () => {
+    try {
+      await copyMarkdown(formatHighlightForCopy(highlight));
+    } catch {
+      return; // no clipboard access on this page
+    }
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <button
+      type="button"
+      data-tooltip-copy
+      aria-label="Copy highlight and notes"
+      onClick={() => void copy()}
+      className="relative flex items-center cursor-pointer text-text-secondary hover:text-text-main after:absolute after:-inset-[2px] after:content-['']"
+    >
+      {copied ? <Check size={12} /> : <Copy size={12} />}
+    </button>
+  );
+};
+
 /**
  * Notes label pinned top-left, the add-note input at the end nearest the highlight, notes
  * stacked away from it (newest next to the input). State lives here so it resets with the panel `key`.
@@ -119,7 +151,10 @@ const TooltipBody: React.FC<{ highlight: Highlight; above: boolean }> = ({ highl
   const header = (
     <div className="shrink-0 px-[38px] pt-4 pb-1">
       <div className="flex h-5 items-center justify-between">
-        <p className="text-text-secondary text-xs">Notes</p>
+        <div className="flex items-center gap-2">
+          <p className="text-text-secondary text-xs">Notes</p>
+          <CopyButton highlight={highlight} />
+        </div>
         <HighlightColorPicker highlightId={highlight.id} color={highlight.color} />
       </div>
     </div>
