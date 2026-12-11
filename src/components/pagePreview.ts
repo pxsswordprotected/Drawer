@@ -21,7 +21,7 @@ function display(bitmap: ImageBitmap, title: DOMRect): HTMLElement {
   const gap = 8;
   const above = title.top - gap * 2;
   const below = innerHeight - title.bottom - gap * 2;
-  const scale = Math.min(264 / bitmap.width, (innerWidth - gap * 2) / bitmap.width,
+  const scale = Math.min(312 / bitmap.width, (innerWidth - gap * 2) / bitmap.width,
     Math.max(above, below) / bitmap.height);
   const width = Math.round(bitmap.width * scale);
   const height = Math.round(bitmap.height * scale);

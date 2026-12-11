@@ -76,7 +76,7 @@ Temporary preview misses or slower previews are acceptable in isolated developme
 
 ## 11. Implementation hints
 
-- R§4–5: decoded memory scales with pixels. Compare 320px-wide WebP at quality 0.55 against JPEG at 264px display width. [Firefox supports native scaling](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/extensionTypes/ImageDetails); [Chromium captures the active tab](https://developer.chrome.com/docs/extensions/reference/api/tabs#method-captureVisibleTab) and limits calls to two per second.
+- R§4–5: decoded memory scales with pixels. Compare 320px-wide WebP at quality 0.55 against JPEG at 312px display width. [Firefox supports native scaling](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/extensionTypes/ImageDetails); [Chromium captures the active tab](https://developer.chrome.com/docs/extensions/reference/api/tabs#method-captureVisibleTab) and limits calls to two per second.
 - R§8: Cmd already signals intent. Trial 180 ms initial dwell, 80 ms between titles and a 100 ms fade, not hard timing gates. [Baymard's longer delay](https://baymard.com/blog/dropdown-menu-flickering-issue) studied unmodified menu hover.
 
 ## 12. Open questions
