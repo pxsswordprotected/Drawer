@@ -124,6 +124,24 @@ async function ourBackground(): Promise<Target | null> {
   return null;
 }
 
+async function cachedSize(url: string): Promise<number> {
+  const background = await (await ourBackground())?.page();
+  if (!background) return 0;
+  return background.evaluate(async (key) => {
+    if (!(await indexedDB.databases()).some((db) => db.name === 'drawer-previews')) return 0;
+    const { promise, resolve, reject } = Promise.withResolvers<number>();
+    const open = indexedDB.open('drawer-previews');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const read = open.result.transaction('images').objectStore('images').get(key);
+      read.onsuccess = () => resolve(read.result?.size ?? 0);
+      read.onerror = () => reject(read.error);
+      open.result.close();
+    };
+    return promise;
+  }, url);
+}
+
 try {
   await Bun.sleep(3000); // Helium's first-launch setup
   const a = await open(urlA);
@@ -149,12 +167,50 @@ try {
   await clickUi(a, '[data-selection-plus-icon]');
   expect('A: highlight saved and marked', (await until(async () => (await marks(a)) > 0)) !== null);
   const passage = await a.evaluate(() => document.querySelector('mark[data-highlight-id]')!.textContent!.slice(0, 20));
+  // Capture is asynchronous; don't activate another tab before it finishes.
+  const captured = await until(async () => (await cachedSize(urlA)) > 0);
+  const bytes = await cachedSize(urlA);
+  expect('A: saved viewport thumbnail within budget', captured !== null && bytes <= 24_000, { bytes });
 
   // Tab B, another site: open the drawer and A's page group; leave it open from here on
   const b = await open(urlB);
   await clickUi(b, '.react-draggable');
   await Bun.sleep(900);
   expect("B: drawer lists A's page", (await drawerText(b)).includes('Plain article fixture'));
+  const title = await ui(b, (root) => {
+    const { x, y } = root.querySelector('[data-linkable]')!.getBoundingClientRect();
+    return { x: x + 50, y: y + 10 };
+  });
+  const preview = () => ui(b, (root) => {
+    const panel = root.querySelector('[data-page-preview]');
+    if (!panel) return null;
+    const rect = panel.getBoundingClientRect();
+    return {
+      x: rect.x + rect.width / 2, y: rect.y + rect.height / 2,
+      isolated: !panel.querySelector('canvas, img, [src]') && !panel.firstElementChild?.shadowRoot,
+    };
+  });
+  const modifier = await b.evaluate(() => /Mac/.test(navigator.platform)) ? 'Meta' : 'Control';
+  await b.mouse.move(title.x, title.y);
+  await Bun.sleep(250);
+  expect('B: ordinary hover has no preview', !(await preview()));
+  await b.keyboard.down(modifier);
+  await until(async () => !!(await preview()));
+  const panel = await preview();
+  expect('B: modifier over stationary title shows isolated preview above', !!panel?.isolated && panel.y < title.y);
+  if (panel) {
+    await b.mouse.move(panel.x, panel.y, { steps: 12 });
+    expect('B: can hover the picture', !!(await preview()));
+  }
+  await b.keyboard.up(modifier);
+  expect('B: release dismisses preview', (await until(async () => !(await preview()))) !== null);
+  await b.mouse.move(10, 10);
+  await b.keyboard.down(modifier);
+  await b.mouse.move(title.x, title.y);
+  expect('B: modifier-first hover shows preview', (await until(async () => !!(await preview()))) !== null);
+  await b.mouse.move(10, 10);
+  expect('B: leaving dismisses preview', (await until(async () => !(await preview()))) !== null);
+  await b.keyboard.up(modifier);
   await clickUi(b, '[data-page-header]');
   await Bun.sleep(600);
   await clickUi(b, '[data-expanded]', passage); // select the highlight, so its notes show
@@ -228,6 +284,7 @@ try {
   await a.bringToFront(); // the mark animates out, which needs a visible tab
   const markGone = await until(async () => (await marks(a)) === 0, 4000);
   expect("A: page mark removed after B's delete", markGone !== null, { marks: await marks(a) });
+  expect('last highlight deletion removes thumbnail', (await until(async () => !(await cachedSize(urlA)))) !== null);
 
   console.log(`cross-tab note sync: ${crossMs} ms (includes polling)`);
 } finally {

@@ -232,8 +232,11 @@ async function updateHighlight(id: string, change: (highlight: Highlight) => Hig
   if (next !== highlight) await backend.set({ [key]: next });
 }
 
-/** Applies one write. Each case ends in a single set or remove, so it lands whole or not at all. */
-async function applyWrite(op: WriteOp): Promise<void> {
+// A successful deletion reports its emptied page (null for all) to the background.
+// The writer never waits for thumbnail cleanup.
+type WriteResult = string | null | void;
+
+async function applyWrite(op: WriteOp): Promise<WriteResult> {
   switch (op.type) {
     case 'saveHighlight':
       return backend.set({ [highlightKey(op.highlight.id)]: op.highlight });
@@ -245,12 +248,15 @@ async function applyWrite(op: WriteOp): Promise<void> {
       const pageEmptied =
         url !== undefined && !Object.values(highlights).some((h) => h && h.id !== op.id && h.url === url);
       const pointer = pageEmptied && siteFolderKey(url) in items ? [siteFolderKey(url)] : [];
-      return backend.remove([highlightKey(op.id), ...pointer]);
+      await backend.remove([highlightKey(op.id), ...pointer]);
+      if (pageEmptied) return url;
+      return;
     }
     case 'deletePage': {
       const { highlights } = toChange(await backend.get(null));
       const ids = Object.keys(highlights).filter((id) => highlights[id]?.url === op.url);
-      return backend.remove([...ids.map(highlightKey), pageTitleKey(op.url), siteFolderKey(op.url)]);
+      await backend.remove([...ids.map(highlightKey), pageTitleKey(op.url), siteFolderKey(op.url)]);
+      return op.url;
     }
     case 'addNote':
       return updateHighlight(op.highlightId, (h) => ({ ...h, notes: [...h.notes, op.note] }));
@@ -316,7 +322,8 @@ async function applyWrite(op: WriteOp): Promise<void> {
       return;
     }
     case 'deleteAll':
-      return backend.remove(Object.keys(await backend.get(null)).filter(isDataKey));
+      await backend.remove(Object.keys(await backend.get(null)).filter(isDataKey));
+      return null;
     case 'updateSettings': {
       const { settings = DEFAULT_SETTINGS } = toChange(await backend.get([STORAGE_KEYS.SETTINGS]));
       return backend.set({ [STORAGE_KEYS.SETTINGS]: { ...settings, ...op.updates } });
@@ -328,7 +335,7 @@ async function applyWrite(op: WriteOp): Promise<void> {
 let lastWrite: Promise<unknown> = Promise.resolve();
 
 /** Applies `op` after every write already queued. Only the writer calls this. */
-export function runWrite(op: WriteOp): Promise<void> {
+export function runWrite(op: WriteOp): Promise<WriteResult> {
   const result = lastWrite.then(() => applyWrite(op));
   lastWrite = result.catch(() => undefined); // a failed write must not block the next one
   return result;
@@ -356,7 +363,10 @@ export const storageService = {
 
   /** Resolves once the change is in storage; rejects when it could not be written */
   async write(op: WriteOp): Promise<void> {
-    if (!isExtensionContext()) return runWrite(op);
+    if (!isExtensionContext()) {
+      await runWrite(op);
+      return;
+    }
     const api = await extensionApi();
     const reply: unknown = await api.runtime.sendMessage({ type: WRITE_MESSAGE, op });
     if (reply && typeof reply === 'object' && 'error' in reply) throw new Error(String(reply.error));

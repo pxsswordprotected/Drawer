@@ -8,6 +8,10 @@ import { runWrite } from '@/shared/storage';
 import { OPEN_PAGE_MESSAGE, WRITE_MESSAGE } from '@/shared/constants';
 import { openPage, type TabOpener } from './openPage';
 import type { WriteOp } from '@/shared/types';
+import { cancelCapture, capturePreview } from './capturePreview';
+import { deletePreview, readPreview } from './previewCache';
+import type { Runtime } from 'webextension-polyfill';
+import { isWebUrl, pageUrl } from '@/shared/pageUrl';
 
 // Cross-browser extension API (Firefox exposes `browser`, Chrome exposes `chrome`)
 const api = typeof browser !== 'undefined' ? browser : chrome;
@@ -26,7 +30,13 @@ api.runtime.onMessage.addListener(
   (message: unknown, _sender: unknown, sendResponse: (reply: { error?: string }) => void) => {
     if (!isWrite(message)) return;
     runWrite(message.op).then(
-      () => sendResponse({}),
+      (removed) => {
+        sendResponse({});
+        if (removed !== undefined) {
+          cancelCapture(removed);
+          void deletePreview(removed).catch(() => console.warn('Drawer: preview cleanup failed'));
+        }
+      },
       (error: unknown) => sendResponse({ error: error instanceof Error ? error.message : String(error) })
     );
     return true; // the reply comes after the write; the open reply also keeps the page loaded
@@ -64,5 +74,41 @@ api.runtime.onMessage.addListener(
       (error: unknown) => sendResponse({ error: error instanceof Error ? error.message : String(error) })
     );
     return true; // the reply comes after the tab is opened or focused
+  }
+);
+
+// MV2 Chromium messages use JSON. Only the requested small thumbnail crosses
+// into the isolated content script; no URL is published to the page.
+async function previewData(url: string): Promise<string | null> {
+  const image = await readPreview(url);
+  if (!image) return null;
+  // Bounded to 24 KB by the cache; avoid creating even a temporary image URL.
+  return btoa(String.fromCharCode(...new Uint8Array(await image.arrayBuffer())));
+}
+
+api.runtime.onMessage.addListener(
+  (
+    message: { type: string; url: string; id: string; width: number; height: number },
+    sender: Runtime.MessageSender,
+    reply: (data: string | null) => void
+  ) => {
+    if (!sender.tab || sender.frameId !== 0 || sender.tab.incognito || !sender.url) return;
+    const { type, url } = message;
+    if (typeof url !== 'string' || !isWebUrl(url)) return;
+    if (type === 'cancelPreviewCapture') {
+      cancelCapture(url);
+      return;
+    }
+    if (type !== 'capturePreview' && type !== 'readPreview') return;
+    if (type === 'readPreview' && pageUrl(sender.url) === url) return;
+    const work = type === 'capturePreview' ? capturePreview(message, sender) : previewData(url);
+    work.then(
+      (data) => reply(typeof data === 'string' ? data : null),
+      () => {
+        console.warn('Drawer: page preview unavailable');
+        reply(null);
+      }
+    );
+    return true;
   }
 );

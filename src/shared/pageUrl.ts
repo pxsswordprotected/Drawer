@@ -57,15 +57,18 @@ export function pageUrl(href: string = window.location.href): string {
     ([, params]) => params
   );
 
-  const kept = [...url.searchParams.entries()]
-    .filter(
-      ([key]) =>
-        !TRACKING_PARAMS[key] &&
-        !siteParams.includes(key) &&
-        !TRACKING_PARAM_PREFIXES.some((prefix) => key.startsWith(prefix))
-    )
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  url.search = new URLSearchParams(kept).toString();
+  // Firefox content-script Xrays don't expose an iterable entries() result.
+  // Keep the cache key identical to the background's, including duplicate order.
+  const kept = new URLSearchParams();
+  url.searchParams.forEach((value, key) => {
+    if (
+      !TRACKING_PARAMS[key] &&
+      !siteParams.includes(key) &&
+      !TRACKING_PARAM_PREFIXES.some((prefix) => key.startsWith(prefix))
+    ) kept.append(key, value);
+  });
+  kept.sort();
+  url.search = kept.toString();
 
   // In-page anchors point into the same page; hash routes (#/path, #!/path) are pages
   if (!url.hash.startsWith('#/') && !url.hash.startsWith('#!')) url.hash = '';

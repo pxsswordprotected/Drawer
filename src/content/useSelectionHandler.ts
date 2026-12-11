@@ -12,6 +12,7 @@ import {
 } from './pageHighlighter';
 import { describeRange, domTextOf, trimRangeToText } from './anchoring';
 import { pageUrl } from '@/shared/pageUrl';
+import { requestPageCapture } from './requestPageCapture';
 
 interface SelectionState {
   visible: boolean;
@@ -149,8 +150,10 @@ export function useSelectionHandler() {
   }, [selectionState.visible]);
 
   // Save highlight when plus icon is clicked
-  const handleSaveHighlight = useCallback(async () => {
+  const handleSaveHighlight = useCallback(async (event: React.MouseEvent<HTMLButtonElement>) => {
     if (!selectionState.selectedText || isSaving) return;
+    const ui = event.currentTarget.getRootNode();
+    const canCapture = event.isTrusted && !useDrawerStore.getState().isOpen;
 
     // Disable button immediately to prevent rapid clicks
     setIsSaving(true);
@@ -234,6 +237,9 @@ export function useSelectionHandler() {
       window.getSelection()?.removeAllRanges();
       setSelectionState(HIDDEN_SELECTION);
       setIsSaving(false);
+      if (canCapture && ui instanceof ShadowRoot) {
+        void requestPageCapture(ui, highlight);
+      }
     } catch (error) {
       console.error('Failed to save highlight:', error);
       if (__DRAWER_DEBUG__) {

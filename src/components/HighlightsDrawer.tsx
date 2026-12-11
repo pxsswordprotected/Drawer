@@ -15,6 +15,7 @@ import { FolderList } from './FolderList';
 import { isWebUrl, pageUrl } from '@/shared/pageUrl';
 import { isLinkModifier, openSavedPage } from '@/shared/openPage';
 import { ChevronDownIcon } from '@/shared/ChevronDownIcon';
+import { previewTargets, watchPageTitles } from './pagePreview';
 
 const EDGE_MARGIN = DRAWER_CONFIG.EDGE_MARGIN;
 
@@ -537,25 +538,11 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
     }
   }, [isOpen, isLoading]);
 
-  // While the link modifier is held, mark the list so page titles that can be opened underline on hover
-  // (see .highlightList[data-link-mod] in the CSS); released, or the window loses focus, it clears.
   useEffect(() => {
-    if (!isOpen) return;
-    const sync = (e: KeyboardEvent | PointerEvent) =>
-      listRef.current?.toggleAttribute('data-link-mod', isLinkModifier(e));
-    const clear = () => listRef.current?.removeAttribute('data-link-mod');
-    window.addEventListener('keydown', sync, true);
-    window.addEventListener('keyup', sync, true);
-    window.addEventListener('pointermove', sync, true);
-    window.addEventListener('blur', clear);
-    return () => {
-      window.removeEventListener('keydown', sync, true);
-      window.removeEventListener('keyup', sync, true);
-      window.removeEventListener('pointermove', sync, true);
-      window.removeEventListener('blur', clear);
-      clear();
-    };
-  }, [isOpen]);
+    if (isOpen && !exportMode && !settingsMode && !foldersMode && listRef.current) {
+      return watchPageTitles(listRef.current);
+    }
+  }, [isOpen, exportMode, settingsMode, foldersMode]);
 
   // ESC key handler. Inside the drawer the keydown reaches its own root, where inner fields (a title
   // being renamed, the folder menu, notes) get to take the key first. Once focus is on the page, e.g.
@@ -859,6 +846,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
           setDrawerElement(el);
         }}
         data-drawer
+        data-drawer-visible={isVisible ? '' : undefined}
         className="fixed top-0 left-0"
         style={{
           width: `${DRAWER_CONFIG.WIDTH}px`,
@@ -968,6 +956,9 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                 >
                                   <div
                                     data-page-header
+                                    ref={(header) => {
+                                      if (header && linkable) previewTargets.set(header, group.url);
+                                    }}
                                     data-page-url={group.url}
                                     data-linkable={linkable ? '' : undefined}
                                     className={styles.pageHeader}

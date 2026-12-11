@@ -4,7 +4,7 @@ interface SelectionPlusIconProps {
   visible: boolean;
   x: number;
   y: number;
-  onClick: () => void;
+  onClick: React.MouseEventHandler<HTMLButtonElement>;
   disabled?: boolean;
   onHoverStart?: () => void;
   onHoverEnd?: () => void;
