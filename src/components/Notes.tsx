@@ -12,6 +12,14 @@ export const NoteInput: React.FC<NoteInputProps> = ({ highlightId, hasNotes }) =
   const [isFocused, setIsFocused] = useState(false);
   const addNote = useDrawerStore((s) => s.addNote);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // A mark click on the page asks for this input; it is on screen by the time the request is set
+  const wantsFocus = useDrawerStore((s) => s.noteFocusId === highlightId);
+
+  useEffect(() => {
+    if (!wantsFocus) return;
+    textareaRef.current?.focus({ preventScroll: true });
+    useDrawerStore.getState().clearNoteFocus();
+  }, [wantsFocus]);
 
   const handleSubmit = useCallback(async () => {
     const trimmed = value.trim();

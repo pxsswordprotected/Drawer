@@ -28,6 +28,7 @@ export interface DrawerState {
   selectedHighlightId: string | null;
   lastAddedHighlightId: string | null;
   pendingScrollHighlightId: string | null;
+  noteFocusId: string | null; // Highlight whose add-note input should take focus once it is on screen
   expandedGroupUrl: string | null;
   drawerTrigger: DrawerTrigger;
   logoResetCount: number;
@@ -47,6 +48,8 @@ export interface DrawerState {
   clearLastAdded: () => void;
   setPendingScrollHighlight: (id: string) => void;
   clearPendingScrollHighlight: () => void;
+  requestNoteFocus: (id: string) => void;
+  clearNoteFocus: () => void;
   toggleGroupExpanded: (url: string) => void;
   setExpandedGroupUrl: (url: string | null) => void;
   deleteHighlight: (id: string) => Promise<void>;
@@ -175,6 +178,7 @@ export const useDrawerStore = create<DrawerState>((set, get) => ({
   selectedHighlightId: null,
   lastAddedHighlightId: null,
   pendingScrollHighlightId: null,
+  noteFocusId: null,
   expandedGroupUrl: typeof window !== 'undefined' ? pageUrl() : null,
   drawerTrigger: null,
   logoResetCount: 0,
@@ -188,6 +192,7 @@ export const useDrawerStore = create<DrawerState>((set, get) => ({
     set({
       isOpen: false,
       pendingScrollHighlightId: null,
+      noteFocusId: null,
       drawerTrigger: null,
     }),
   toggleDrawer: (trigger: DrawerTrigger = 'logo') =>
@@ -216,6 +221,8 @@ export const useDrawerStore = create<DrawerState>((set, get) => ({
   clearLastAdded: () => set({ lastAddedHighlightId: null }),
   setPendingScrollHighlight: (id: string) => set({ pendingScrollHighlightId: id }),
   clearPendingScrollHighlight: () => set({ pendingScrollHighlightId: null }),
+  requestNoteFocus: (id: string) => set({ noteFocusId: id }),
+  clearNoteFocus: () => set({ noteFocusId: null }),
 
   toggleGroupExpanded: (url: string) =>
     set((state) => ({

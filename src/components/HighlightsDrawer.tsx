@@ -59,6 +59,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
     setExpandedGroupUrl,
     clearSelectedHighlight,
     selectHighlight,
+    requestNoteFocus,
     pendingScrollHighlightId,
     clearPendingScrollHighlight,
     deletePageGroup,
@@ -82,6 +83,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
       setExpandedGroupUrl: s.setExpandedGroupUrl,
       clearSelectedHighlight: s.clearSelectedHighlight,
       selectHighlight: s.selectHighlight,
+      requestNoteFocus: s.requestNoteFocus,
       pendingScrollHighlightId: s.pendingScrollHighlightId,
       clearPendingScrollHighlight: s.clearPendingScrollHighlight,
       deletePageGroup: s.deletePageGroup,
@@ -729,6 +731,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
     if (index === undefined) return;
 
     selectHighlight(pendingScrollHighlightId);
+    const focusId = pendingScrollHighlightId;
 
     if (pendingScrollInstantRef.current) {
       // Expand its notes without animation so the jump is measured on the final layout
@@ -741,6 +744,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
       // Later expands animate again; the notes are already fully open, so nothing moves
       setInstantExpandId(null);
       clearPendingScrollHighlight();
+      requestNoteFocus(focusId);
       return;
     }
 
@@ -749,10 +753,11 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
       const el = itemRefs.current[index];
       if (el) scrollTo(el);
       clearPendingScrollHighlight();
+      requestNoteFocus(focusId);
     }, 50);
 
     return () => clearTimeout(timeoutId);
-  }, [pendingScrollHighlightId, isLoading, highlightGlobalIndices, isVisible, scrollTo, collapsedSections]);
+  }, [pendingScrollHighlightId, isLoading, highlightGlobalIndices, isVisible, scrollTo, collapsedSections, selectHighlight, requestNoteFocus, clearPendingScrollHighlight]);
 
   // Put the current page's group at the list's top edge each time the drawer opens, instead of
   // keeping wherever the list was last scrolled. Runs before the first painted frame, and only
