@@ -82,8 +82,11 @@ api.runtime.onMessage.addListener(
 async function previewData(url: string): Promise<string | null> {
   const image = await readPreview(url);
   if (!image) return null;
-  // Bounded to 24 KB by the cache; avoid creating even a temporary image URL.
-  return btoa(String.fromCharCode(...new Uint8Array(await image.arrayBuffer())));
+  // Bounded to 64 KB by the cache. Chunked: one huge spread overflows the argument limit in some engines.
+  const bytes = new Uint8Array(await image.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(binary);
 }
 
 api.runtime.onMessage.addListener(

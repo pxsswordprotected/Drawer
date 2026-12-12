@@ -1,5 +1,5 @@
-const MAX_IMAGE_BYTES = 24_000;
-const MAX_CACHE_BYTES = 10_000_000;
+const MAX_IMAGE_BYTES = 64_000;
+const MAX_CACHE_BYTES = 20_000_000;
 
 // Page keys are strings. The numeric key holds the running total and a monotonic
 // access counter, so even simultaneous hits have a strict order across restarts.

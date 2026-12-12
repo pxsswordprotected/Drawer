@@ -170,7 +170,7 @@ try {
   // Capture is asynchronous; don't activate another tab before it finishes.
   const captured = await until(async () => (await cachedSize(urlA)) > 0);
   const bytes = await cachedSize(urlA);
-  expect('A: saved viewport thumbnail within budget', captured !== null && bytes <= 24_000, { bytes });
+  expect('A: saved viewport thumbnail within budget', captured !== null && bytes <= 64_000, { bytes });
 
   // Tab B, another site: open the drawer and A's page group; leave it open from here on
   const b = await open(urlB);

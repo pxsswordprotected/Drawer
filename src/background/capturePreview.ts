@@ -15,7 +15,9 @@ export function cancelCapture(url: string | null): void {
   else pending.delete(url);
 }
 
-const scaleToFit = (width: number, height: number) => Math.min(1, 320 / width, 240 / height);
+// 2x the 312px display width, so previews stay sharp on high-density screens
+const scaleToFit = (width: number, height: number) => Math.min(1, 624 / width, 480 / height);
+const TARGET_BYTES = 56_000;
 
 function resize(source: ImageBitmap | OffscreenCanvas, scale: number): OffscreenCanvas {
   const width = Math.max(1, Math.round(source.width * scale));
@@ -39,12 +41,14 @@ async function thumbnail(dataUrl: string): Promise<Blob> {
     image.close();
   }
 
-  // Bound even a cache made entirely of high-detail pages by the average byte budget.
+  // Spend quality before pixels: lower the encoder quality first, shrink only when that isn't enough.
   for (;;) {
-    const blob = await canvas.convertToBlob({ type: 'image/webp', quality: 0.55 });
-    if (blob.size <= 15_000) return blob;
+    for (const quality of [0.6, 0.5, 0.4]) {
+      const blob = await canvas.convertToBlob({ type: 'image/webp', quality });
+      if (blob.size <= TARGET_BYTES) return blob;
+    }
     if (Math.max(canvas.width, canvas.height) <= 80) throw new Error('Preview exceeds byte budget');
-    canvas = resize(canvas, 0.75);
+    canvas = resize(canvas, 0.85);
   }
 }
 

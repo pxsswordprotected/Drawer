@@ -15,9 +15,23 @@ async function thumbnail(url: string): Promise<ImageBitmap | null> {
   return createImageBitmap(new Blob([bytes]));
 }
 
+// Horizontal travel is limited to the drawer's own width: the image shifts toward the
+// pointer but never leaves the column the titles are in, so it can't cover other UI.
+function leftFor(pointerX: number, width: number, bounds: DOMRect): number {
+  const gap = 8;
+  const lo = Math.max(gap, bounds.left);
+  const hi = Math.max(lo, Math.min(innerWidth - gap, bounds.right) - width);
+  return Math.min(Math.max(pointerX - width / 2, lo), hi);
+}
+
 // The drawer's open shadow tree isolates styles, not data. Paint a bitmap in a
 // separate closed tree: no image src, object URL or readable canvas in the page.
-function display(bitmap: ImageBitmap, title: DOMRect): HTMLElement {
+function display(
+  bitmap: ImageBitmap,
+  title: DOMRect,
+  pointerX: number,
+  bounds: DOMRect
+): { panel: HTMLElement; width: number } {
   const gap = 8;
   const above = title.top - gap * 2;
   const below = innerHeight - title.bottom - gap * 2;
@@ -30,7 +44,7 @@ function display(bitmap: ImageBitmap, title: DOMRect): HTMLElement {
   // Transparent padding bridges the gap so users can move into the picture.
   panel.className = `fixed pointer-events-auto z-[1001] ${onTop ? 'pb-2' : 'pt-2'}`;
   panel.dataset.pagePreview = '';
-  panel.style.left = `${Math.max(gap, Math.min(title.left, innerWidth - width - gap))}px`;
+  panel.style.left = `${leftFor(pointerX, width, bounds)}px`;
   panel.style.top = `${onTop ? title.top - height - gap : title.bottom}px`;
   const frame = document.createElement('div');
   frame.className = 'rounded-lg overflow-hidden shadow-card ring-1 ring-edge';
@@ -44,7 +58,7 @@ function display(bitmap: ImageBitmap, title: DOMRect): HTMLElement {
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
   frame.attachShadow({ mode: 'closed' }).append(canvas);
   panel.append(frame);
-  return panel;
+  return { panel, width };
 }
 
 /** Share the drawer's link modifier with previews without rendering on pointer movement. */
@@ -53,6 +67,8 @@ export function watchPageTitles(list: HTMLElement): () => void {
   const enabled = root instanceof ShadowRoot && isExtensionContext();
   let active: HTMLElement | null = null;
   let panel: HTMLElement | null = null;
+  let panelWidth = 0;
+  let pointerX = 0;
   let timer: number | undefined;
   let generation = 0;
   let lastShown = 0;
@@ -83,7 +99,12 @@ export function watchPageTitles(list: HTMLElement): () => void {
         if (!bitmap) return;
         try {
           if (request !== generation || !header.isConnected) return;
-          panel = display(bitmap, header.getBoundingClientRect());
+          ({ panel, width: panelWidth } = display(
+            bitmap,
+            header.getBoundingClientRect(),
+            pointerX,
+            list.getBoundingClientRect()
+          ));
           root.appendChild(panel);
         } finally {
           bitmap.close();
@@ -96,6 +117,13 @@ export function watchPageTitles(list: HTMLElement): () => void {
 
   const sync = (e: KeyboardEvent | PointerEvent) => {
     if (!e.isTrusted) return;
+    if (e instanceof PointerEvent) {
+      pointerX = e.clientX;
+      // Once the pointer is on the image it stays put, or the image would run from the pointer
+      if (panel && !e.composedPath().includes(panel)) {
+        panel.style.left = `${leftFor(pointerX, panelWidth, list.getBoundingClientRect())}px`;
+      }
+    }
     const held = isLinkModifier(e);
     if (held === list.hasAttribute('data-link-mod')) return;
     list.toggleAttribute('data-link-mod', held);
