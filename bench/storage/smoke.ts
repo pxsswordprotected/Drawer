@@ -201,6 +201,12 @@ try {
   if (panel) {
     await b.mouse.move(panel.x, panel.y, { steps: 12 });
     expect('B: can hover the picture', !!(await preview()));
+    // A click on the picture must open the page it shows (tab A already has it, so A comes forward)
+    expect('A starts in the background', (await a.evaluate(() => document.visibilityState)) === 'hidden');
+    await b.mouse.click(panel.x, panel.y);
+    expect('B: click on the preview brings that page forward', (await until(async () => (await a.evaluate(() => document.visibilityState)) === 'visible')) !== null);
+    expect('B: preview is gone after opening', !(await preview()));
+    await b.bringToFront(); // the rest of the run drives B
   }
   await b.keyboard.up(modifier);
   expect('B: release dismisses preview', (await until(async () => !(await preview()))) !== null);

@@ -1,4 +1,4 @@
-import { isLinkModifier } from '@/shared/openPage';
+import { isLinkModifier, openSavedPage } from '@/shared/openPage';
 import { extensionApi, isExtensionContext } from '@/shared/storage';
 
 // Only React's own headers can request a thumbnail. The page can modify DOM
@@ -105,6 +105,16 @@ export function watchPageTitles(list: HTMLElement): () => void {
             pointerX,
             list.getBoundingClientRect()
           ));
+          // Clicking the picture opens the page it shows, like Cmd-click on the title. The URL
+          // comes from this closure, not the DOM, and only a real click counts: page scripts can
+          // reach the open shadow tree and call .click() on the panel.
+          panel.style.cursor = 'pointer';
+          panel.addEventListener('click', (e) => {
+            if (!e.isTrusted) return;
+            e.preventDefault();
+            void openSavedPage(url);
+            dismiss();
+          });
           root.appendChild(panel);
         } finally {
           bitmap.close();
@@ -152,11 +162,20 @@ export function watchPageTitles(list: HTMLElement): () => void {
   window.addEventListener('keydown', sync, options);
   window.addEventListener('keyup', sync, options);
   window.addEventListener('pointermove', sync, options);
-  window.addEventListener('blur', clear, options);
+  // Capture also delivers blur from every element inside the page (the drawer losing focus to
+  // the picture being pressed), so only the window's own blur counts
+  window.addEventListener('blur', (e) => e.target === window && clear(), options);
   if (enabled) {
     root.addEventListener('pointerover', over, options);
     root.addEventListener('pointerout', out, options);
-    root.addEventListener('pointerdown', dismiss, options);
+    // A press on the picture is the start of a click on it, so it must not dismiss it
+    root.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (!panel || !e.composedPath().includes(panel)) dismiss();
+      },
+      options
+    );
     root.addEventListener('scroll', dismiss, options);
     window.addEventListener('resize', dismiss, options);
   }
