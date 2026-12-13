@@ -72,10 +72,19 @@ export function watchPageTitles(list: HTMLElement): () => void {
   let timer: number | undefined;
   let generation = 0;
   let lastShown = 0;
+  // Releasing the modifier is not "leave": the natural way to click the picture is to look at it,
+  // let go of Cmd and then click. So the picture outlives the key while the pointer is on it or
+  // pressing it, and for a short grace while the pointer travels from the title to it.
+  const RELEASE_GRACE_MS = 700;
+  let overPanel = false;
+  let pressed = false;
+  let grace: number | undefined;
 
   const dismiss = () => {
     generation++;
     clearTimeout(timer);
+    clearTimeout(grace);
+    overPanel = pressed = false;
     if (panel) lastShown = performance.now();
     panel?.remove();
     panel = active = null;
@@ -115,6 +124,25 @@ export function watchPageTitles(list: HTMLElement): () => void {
             void openSavedPage(url);
             dismiss();
           });
+          panel.addEventListener('pointerenter', () => {
+            overPanel = true;
+            clearTimeout(grace);
+          });
+          panel.addEventListener('pointerleave', () => {
+            overPanel = false;
+            if (!list.hasAttribute('data-link-mod')) startGrace();
+          });
+          panel.addEventListener('pointerdown', (e) => {
+            if (!e.isTrusted) return;
+            pressed = true;
+            clearTimeout(grace);
+            const done = () => {
+              pressed = false;
+              if (panel && !overPanel && !list.hasAttribute('data-link-mod')) startGrace();
+            };
+            window.addEventListener('pointerup', done, { once: true, capture: true });
+            window.addEventListener('pointercancel', done, { once: true, capture: true });
+          });
           root.appendChild(panel);
         } finally {
           bitmap.close();
@@ -124,6 +152,17 @@ export function watchPageTitles(list: HTMLElement): () => void {
       }
     }, lastShown && performance.now() - lastShown < 500 ? 80 : 180);
   }
+
+  function startGrace() {
+    clearTimeout(grace);
+    grace = window.setTimeout(() => {
+      if (!overPanel && !pressed && !list.hasAttribute('data-link-mod')) dismiss();
+    }, RELEASE_GRACE_MS);
+  }
+  const releaseModifier = () => {
+    if (!panel) dismiss(); // nothing to click yet: cancel the pending request
+    else if (!overPanel && !pressed) startGrace();
+  };
 
   const sync = (e: KeyboardEvent | PointerEvent) => {
     if (!e.isTrusted) return;
@@ -137,8 +176,11 @@ export function watchPageTitles(list: HTMLElement): () => void {
     const held = isLinkModifier(e);
     if (held === list.hasAttribute('data-link-mod')) return;
     list.toggleAttribute('data-link-mod', held);
-    if (!held) dismiss();
-    else if (enabled) select(list.querySelector('[data-linkable]:hover'));
+    if (!held) releaseModifier();
+    else {
+      clearTimeout(grace);
+      if (enabled) select(list.querySelector('[data-linkable]:hover'));
+    }
   };
   const over = (e: Event) => {
     if (!e.isTrusted || !(e instanceof PointerEvent) || !isLinkModifier(e)) return;

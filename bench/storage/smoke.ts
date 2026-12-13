@@ -207,6 +207,22 @@ try {
     expect('B: click on the preview brings that page forward', (await until(async () => (await a.evaluate(() => document.visibilityState)) === 'visible')) !== null);
     expect('B: preview is gone after opening', !(await preview()));
     await b.bringToFront(); // the rest of the run drives B
+    // The usual way to click the picture: see it, let go of the modifier, then click. That used to
+    // dismiss it (the click then did nothing), so it has to stay while the pointer is on it.
+    await b.mouse.move(10, 10);
+    await b.mouse.move(title.x, title.y);
+    await until(async () => !!(await preview()));
+    const again = await preview();
+    if (again) {
+      await b.mouse.move(again.x, again.y, { steps: 8 });
+      await b.keyboard.up(modifier);
+      await Bun.sleep(900); // longer than the grace period that follows a release
+      expect('B: picture survives releasing the modifier while the pointer is on it', !!(await preview()));
+      await b.mouse.click(again.x, again.y);
+      expect('B: click after releasing the modifier still opens the page', (await until(async () => (await a.evaluate(() => document.visibilityState)) === 'visible')) !== null);
+      await b.bringToFront();
+      await b.keyboard.down(modifier);
+    }
   }
   await b.keyboard.up(modifier);
   expect('B: release dismisses preview', (await until(async () => !(await preview()))) !== null);
