@@ -103,7 +103,8 @@ api.runtime.onMessage.addListener(
       return;
     }
     if (type !== 'capturePreview' && type !== 'readPreview') return;
-    if (type === 'readPreview' && pageUrl(sender.url) === url) return;
+    // sender.url goes stale on in-page navigation; the tab's URL is current
+    if (type === 'readPreview' && pageUrl(sender.tab.url ?? sender.url) === url) return;
     const work = type === 'capturePreview' ? capturePreview(message, sender) : previewData(url);
     work.then(
       (data) => reply(typeof data === 'string' ? data : null),

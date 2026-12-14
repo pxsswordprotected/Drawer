@@ -105,7 +105,11 @@ export async function capturePreview(
   sender: Runtime.MessageSender
 ): Promise<void> {
   const { url, id, width, height } = request;
-  const { tab, url: href } = sender;
+  // The tab's own URL, not sender.url: that is the URL the page had when its script started, so
+  // after an in-page navigation (X, YouTube and every other single-page app) it names the old page
+  // and the capture was silently skipped.
+  const { tab } = sender;
+  const href = tab?.url;
   if (
     pending.has(url) || sender.frameId !== 0 || !sender.id ||
     ('documentLifecycle' in sender && sender.documentLifecycle !== 'active') ||
