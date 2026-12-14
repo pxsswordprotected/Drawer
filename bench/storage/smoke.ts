@@ -216,16 +216,27 @@ try {
     if (again) {
       await b.mouse.move(again.x, again.y, { steps: 8 });
       await b.keyboard.up(modifier);
-      await Bun.sleep(900); // longer than the grace period that follows a release
+      await Bun.sleep(900); // no timer may close it while the pointer is on it
       expect('B: picture survives releasing the modifier while the pointer is on it', !!(await preview()));
       await b.mouse.click(again.x, again.y);
       expect('B: click after releasing the modifier still opens the page', (await until(async () => (await a.evaluate(() => document.visibilityState)) === 'visible')) !== null);
       await b.bringToFront();
       await b.keyboard.down(modifier);
     }
+    // Once the modifier is up, leaving the picture drops it at once: no grace period
+    await b.mouse.move(10, 10);
+    await b.mouse.move(title.x, title.y);
+    await until(async () => !!(await preview()));
+    const third = await preview();
+    if (third) {
+      await b.mouse.move(third.x, third.y, { steps: 8 });
+      await b.keyboard.up(modifier);
+      await b.mouse.move(10, 10);
+      expect('B: leaving the picture after releasing the modifier drops it at once', (await until(async () => !(await preview()), 250)) !== null);
+    }
   }
   await b.keyboard.up(modifier);
-  expect('B: release dismisses preview', (await until(async () => !(await preview()))) !== null);
+  expect('B: nothing left on screen once the modifier is up and the pointer is away', (await until(async () => !(await preview()))) !== null);
   await b.mouse.move(10, 10);
   await b.keyboard.down(modifier);
   await b.mouse.move(title.x, title.y);

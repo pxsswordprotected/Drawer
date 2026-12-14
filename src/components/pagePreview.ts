@@ -72,18 +72,15 @@ export function watchPageTitles(list: HTMLElement): () => void {
   let timer: number | undefined;
   let generation = 0;
   let lastShown = 0;
-  // Releasing the modifier is not "leave": the natural way to click the picture is to look at it,
-  // let go of Cmd and then click. So the picture outlives the key while the pointer is on it or
-  // pressing it, and for a short grace while the pointer travels from the title to it.
-  const RELEASE_GRACE_MS = 700;
+  // Letting go of Cmd does not close the picture by itself: the natural way to click it is to look
+  // at it, release Cmd and then click. It lives while the pointer is on the title or on the
+  // picture, and drops the moment the pointer leaves the picture or both of them. No timers.
   let overPanel = false;
   let pressed = false;
-  let grace: number | undefined;
 
   const dismiss = () => {
     generation++;
     clearTimeout(timer);
-    clearTimeout(grace);
     overPanel = pressed = false;
     if (panel) lastShown = performance.now();
     panel?.remove();
@@ -126,19 +123,17 @@ export function watchPageTitles(list: HTMLElement): () => void {
           });
           panel.addEventListener('pointerenter', () => {
             overPanel = true;
-            clearTimeout(grace);
           });
           panel.addEventListener('pointerleave', () => {
             overPanel = false;
-            if (!list.hasAttribute('data-link-mod')) startGrace();
+            if (!pressed && !list.hasAttribute('data-link-mod')) dismiss();
           });
           panel.addEventListener('pointerdown', (e) => {
             if (!e.isTrusted) return;
             pressed = true;
-            clearTimeout(grace);
             const done = () => {
               pressed = false;
-              if (panel && !overPanel && !list.hasAttribute('data-link-mod')) startGrace();
+              if (panel && !overPanel && !list.hasAttribute('data-link-mod')) dismiss();
             };
             window.addEventListener('pointerup', done, { once: true, capture: true });
             window.addEventListener('pointercancel', done, { once: true, capture: true });
@@ -153,15 +148,9 @@ export function watchPageTitles(list: HTMLElement): () => void {
     }, lastShown && performance.now() - lastShown < 500 ? 80 : 180);
   }
 
-  function startGrace() {
-    clearTimeout(grace);
-    grace = window.setTimeout(() => {
-      if (!overPanel && !pressed && !list.hasAttribute('data-link-mod')) dismiss();
-    }, RELEASE_GRACE_MS);
-  }
+  // Released before the picture appeared: nothing to click, cancel the pending request
   const releaseModifier = () => {
-    if (!panel) dismiss(); // nothing to click yet: cancel the pending request
-    else if (!overPanel && !pressed) startGrace();
+    if (!panel) dismiss();
   };
 
   const sync = (e: KeyboardEvent | PointerEvent) => {
@@ -177,10 +166,7 @@ export function watchPageTitles(list: HTMLElement): () => void {
     if (held === list.hasAttribute('data-link-mod')) return;
     list.toggleAttribute('data-link-mod', held);
     if (!held) releaseModifier();
-    else {
-      clearTimeout(grace);
-      if (enabled) select(list.querySelector('[data-linkable]:hover'));
-    }
+    else if (enabled) select(list.querySelector('[data-linkable]:hover'));
   };
   const over = (e: Event) => {
     if (!e.isTrusted || !(e instanceof PointerEvent) || !isLinkModifier(e)) return;
