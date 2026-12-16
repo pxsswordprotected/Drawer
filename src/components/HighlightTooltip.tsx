@@ -4,7 +4,7 @@ import { DRAWER_CONFIG, PANEL_SURFACE_CLASS } from '@/shared/constants';
 import type { TooltipTarget } from '@/shared/types';
 import { placeTooltip, TOOLTIP_GAP } from '@/content/tooltipGeometry';
 import type { Highlight } from '@/shared/types';
-import { Check, Copy, Pin } from 'lucide-react';
+import { Check, Copy, PinOff } from 'lucide-react';
 import { copyMarkdown, formatHighlightForCopy } from '@/shared/exportHighlights';
 import { AddNoteRow, NoteRows, newestFirst } from './Notes';
 import { HighlightColorPicker } from './HighlightColorPicker';
@@ -148,9 +148,9 @@ export const HighlightTooltip: React.FC = () => {
             aria-label="Unpin notes"
             title="Unpin"
             onClick={() => useDrawerStore.getState().hideTooltip()}
-            className="absolute top-5 left-4 z-10 flex items-center cursor-pointer text-text-secondary hover:text-text-main after:absolute after:-inset-[4px] after:content-['']"
+            className="absolute top-5 left-4 z-10 flex items-center cursor-pointer text-error opacity-80 transition-opacity hover:opacity-100 after:absolute after:-inset-[4px] after:content-['']"
           >
-            <Pin size={12} className="fill-current" />
+            <PinOff size={12} />
           </button>
         )}
         <TooltipBody highlight={highlight} above={above} />
