@@ -53,7 +53,11 @@ export function generateMarkdown(
         md += `### ${date}\n\n`;
       }
 
-      md += escapeMd(h.text).split('\n').map((line) => `> ${line}`).join('\n') + '\n\n';
+      md +=
+        escapeMd(h.text)
+          .split('\n')
+          .map((line) => `> ${line}`)
+          .join('\n') + '\n\n';
 
       if (options.includeNotes && h.notes.length > 0) {
         for (const note of h.notes) {
@@ -114,6 +118,22 @@ export function formatHighlightForCopy(highlight: Highlight): string {
     .split('\n')
     .map((line) => `> ${line}`)
     .join('\n');
-  const notes = [...highlight.notes].sort((a, b) => a.timestamp - b.timestamp).map((note) => note.text);
+  const notes = [...highlight.notes]
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .map((note) => note.text);
   return notes.length > 0 ? `${quote}\n\n${notes.join('\n')}` : quote;
+}
+
+/**
+ * What a page's copy button puts on the clipboard: "# title", the bare URL under it, then every
+ * highlight of the page (oldest first) as `formatHighlightForCopy` writes it, blank-line separated.
+ * A page with no title of its own (the header shows the URL) gets just the URL.
+ */
+export function formatPageForCopy(title: string, url: string, highlights: Highlight[]): string {
+  const name = title.replace(/\s+/g, ' ').trim();
+  const head = name && name !== url ? `# ${name}\n${url}` : url;
+  const body = [...highlights]
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .map(formatHighlightForCopy);
+  return [head, ...body].join('\n\n');
 }

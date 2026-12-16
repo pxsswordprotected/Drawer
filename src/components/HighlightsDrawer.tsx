@@ -6,11 +6,10 @@ import { DRAWER_CONFIG, PANEL_SURFACE_CLASS } from '@/shared/constants';
 import styles from './HighlightsDrawer.module.css';
 import { setDrawerElement, setDrawerLayout } from '@/shared/drawerDom';
 import { HighlightItemExpandable } from './HighlightItemExpandable';
-import { TrashIcon } from '@/shared/TrashIcon';
 import { DrawerToolbar } from './DrawerToolbar';
 import { generateMarkdown, downloadMarkdown, copyMarkdown } from '@/shared/exportHighlights';
 import { DrawerSettings } from './DrawerSettings';
-import { PageTitle } from './PageTitle';
+import { PageOptions } from './PageOptions';
 import { FolderList } from './FolderList';
 import { isWebUrl, pageUrl } from '@/shared/pageUrl';
 import { isLinkModifier, openSavedPage } from '@/shared/openPage';
@@ -63,7 +62,6 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
     requestNoteFocus,
     pendingScrollHighlightId,
     clearPendingScrollHighlight,
-    deletePageGroup,
     pageTitles,
     folders,
     siteFolders,
@@ -87,7 +85,6 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
       requestNoteFocus: s.requestNoteFocus,
       pendingScrollHighlightId: s.pendingScrollHighlightId,
       clearPendingScrollHighlight: s.clearPendingScrollHighlight,
-      deletePageGroup: s.deletePageGroup,
       pageTitles: s.pageTitles,
       folders: s.folders,
       siteFolders: s.siteFolders,
@@ -1013,23 +1010,13 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                           />
                                         );
                                       })()}
-                                    <PageTitle
+                                    <PageOptions
                                       url={group.url}
                                       title={group.pageTitle || group.url}
+                                      highlights={group.highlights}
                                       isCollapsed={isCollapsed}
-                                      editable={!exportMode}
+                                      actionsShown={!exportMode}
                                     />
-                                    {!exportMode && (
-                                      <div
-                                        className={styles.pageTrashIcon}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          deletePageGroup(group.url);
-                                        }}
-                                      >
-                                        <TrashIcon size={14} />
-                                      </div>
-                                    )}
                                   </div>
                                   {/* The way back to the page: switches to its tab if it is open, else opens
                                       it in a new tab. Not for the page you are on. Modified clicks keep the

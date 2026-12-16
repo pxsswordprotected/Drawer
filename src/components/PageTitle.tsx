@@ -1,21 +1,33 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import {
+  forwardRef,
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+  useImperativeHandle,
+} from 'react';
 import { useDrawerStore } from '@/store/drawerStore';
-import { EditIcon } from '@/shared/EditIcon';
 import styles from './HighlightsDrawer.module.css';
 
 interface PageTitleProps {
   url: string;
   title: string; // What the header shows now (custom title, else the saved one)
   isCollapsed: boolean;
-  editable: boolean;
+}
+
+export interface PageTitleHandle {
+  /** Turns the title into a text field */
+  rename: () => void;
 }
 
 /**
- * A page group's title. Hovering the header shows an edit icon in the left margin; clicking it
- * turns the title into a text field. Enter or blur saves, Escape cancels, and an empty title
- * goes back to the title saved with the page.
+ * A page group's title. `rename()` (the page's options menu) turns it into a text field.
+ * Enter or blur saves, Escape cancels, and an empty title goes back to the title saved with the page.
  */
-export const PageTitle: React.FC<PageTitleProps> = ({ url, title, isCollapsed, editable }) => {
+export const PageTitle = forwardRef<PageTitleHandle, PageTitleProps>(function PageTitle(
+  { url, title, isCollapsed },
+  ref
+) {
   const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState(title);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -35,12 +47,13 @@ export const PageTitle: React.FC<PageTitleProps> = ({ url, title, isCollapsed, e
     [value, title, url, setPageTitle]
   );
 
-  const startEditing = (e: React.MouseEvent) => {
-    e.stopPropagation(); // the header toggles its group on click
-    editActiveRef.current = true;
-    setValue(title);
-    setIsEditing(true);
-  };
+  useImperativeHandle(ref, () => ({
+    rename: () => {
+      editActiveRef.current = true;
+      setValue(title);
+      setIsEditing(true);
+    },
+  }));
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -60,11 +73,6 @@ export const PageTitle: React.FC<PageTitleProps> = ({ url, title, isCollapsed, e
 
   return (
     <>
-      {editable && !isEditing && (
-        <div className={styles.pageEditIcon} onClick={startEditing}>
-          <EditIcon size={14} className="text-text-main" />
-        </div>
-      )}
       {isEditing ? (
         <textarea
           ref={textareaRef}
@@ -98,4 +106,4 @@ export const PageTitle: React.FC<PageTitleProps> = ({ url, title, isCollapsed, e
       )}
     </>
   );
-};
+});

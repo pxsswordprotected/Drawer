@@ -264,7 +264,7 @@ export const FolderList: React.FC<FolderListProps> = ({ pages, onOpenPage }) => 
                   <button
                     type="button"
                     aria-label={`Delete folder ${folder.name}`}
-                    className={styles.pageTrashIcon}
+                    className={styles.pageRightAction}
                     onClick={(e) => {
                       e.stopPropagation();
                       void deleteFolder(folder.id);
@@ -293,7 +293,7 @@ export const FolderList: React.FC<FolderListProps> = ({ pages, onOpenPage }) => 
                           <button
                             type="button"
                             aria-label={`Remove ${page.title} from ${folder.name}`}
-                            className={styles.pageTrashIcon}
+                            className={styles.pageRightAction}
                             onClick={(e) => {
                               e.stopPropagation();
                               void setSiteFolder(page.url, null);

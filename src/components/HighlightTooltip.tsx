@@ -5,7 +5,8 @@ import type { TooltipTarget } from '@/shared/types';
 import { placeTooltip, TOOLTIP_GAP } from '@/content/tooltipGeometry';
 import type { Highlight } from '@/shared/types';
 import { Check, Copy, PinOff } from 'lucide-react';
-import { copyMarkdown, formatHighlightForCopy } from '@/shared/exportHighlights';
+import { formatHighlightForCopy } from '@/shared/exportHighlights';
+import { useCopyFeedback } from '@/shared/useCopyFeedback';
 import { AddNoteRow, NoteRows, newestFirst } from './Notes';
 import { HighlightColorPicker } from './HighlightColorPicker';
 import styles from './HighlightsDrawer.module.css';
@@ -161,27 +162,14 @@ export const HighlightTooltip: React.FC = () => {
 
 /** Copies the highlight and its notes; shows a check for a moment */
 const CopyButton: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const copy = async () => {
-    try {
-      await copyMarkdown(formatHighlightForCopy(highlight));
-    } catch {
-      return; // no clipboard access on this page
-    }
-    setCopied(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 1500);
-  };
+  const { copied, copy } = useCopyFeedback();
 
   return (
     <button
       type="button"
       data-tooltip-copy
       aria-label="Copy highlight and notes"
-      onClick={() => void copy()}
+      onClick={() => void copy(formatHighlightForCopy(highlight))}
       className="relative flex items-center cursor-pointer text-text-secondary hover:text-text-main after:absolute after:-inset-[2px] after:content-['']"
     >
       {copied ? <Check size={12} /> : <Copy size={12} />}
