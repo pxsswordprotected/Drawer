@@ -30,16 +30,21 @@ shadowRoot.prepend(link);
 // document. Its bytes ship inside the bundle and are handed over as data: a stylesheet rule
 // pointing at the extension's file is a font request the page's CSP (`font-src`) can refuse,
 // which would drop the UI to the system font.
-const fontBytes = Uint8Array.from(atob(fontDataUrl.slice(fontDataUrl.indexOf(',') + 1)), (c) =>
-  c.charCodeAt(0)
-);
-const geist = new FontFace('Geist', fontBytes.buffer, {
-  weight: '100 900',
-  style: 'normal',
-  display: 'swap',
-});
-document.fonts.add(geist);
-void geist.load();
+// A font that fails to register must not stop the UI from mounting: it falls back to system-ui.
+try {
+  const fontBytes = Uint8Array.from(atob(fontDataUrl.slice(fontDataUrl.indexOf(',') + 1)), (c) =>
+    c.charCodeAt(0)
+  );
+  const geist = new FontFace('Geist', fontBytes.buffer, {
+    weight: '100 900',
+    style: 'normal',
+    display: 'swap',
+  });
+  document.fonts.add(geist);
+  geist.load().catch(() => {});
+} catch (error) {
+  console.warn('Drawer: could not register the Geist font', error);
+}
 
 // Render ContentApp
 const root = ReactDOM.createRoot(reactRoot);
