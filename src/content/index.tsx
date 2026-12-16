@@ -7,6 +7,7 @@ import { initMarkDimming } from './pageHighlighter';
 import { initHighlightHover } from './highlightHover';
 import { useDrawerStore } from '@/store/drawerStore';
 import { initDebugLog } from '@/shared/debugLog';
+import fontDataUrl from '../../public/fonts/Geist-Variable.woff2';
 
 if (__DRAWER_DEBUG__) initDebugLog();
 initMarkDimming();
@@ -25,19 +26,20 @@ link.rel = 'stylesheet';
 link.href = cssUrl;
 shadowRoot.prepend(link);
 
-// Inject self-hosted Geist font into shadow root
-const fontUrl = runtime.getURL('fonts/Geist-Variable.woff2');
-const fontStyle = document.createElement('style');
-fontStyle.textContent = `
-  @font-face {
-    font-family: 'Geist';
-    src: url('${fontUrl}') format('woff2');
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-  }
-`;
-document.head.appendChild(fontStyle);
+// Geist: @font-face does not work inside a shadow root, so the face goes on the page's
+// document. Its bytes ship inside the bundle and are handed over as data: a stylesheet rule
+// pointing at the extension's file is a font request the page's CSP (`font-src`) can refuse,
+// which would drop the UI to the system font.
+const fontBytes = Uint8Array.from(atob(fontDataUrl.slice(fontDataUrl.indexOf(',') + 1)), (c) =>
+  c.charCodeAt(0)
+);
+const geist = new FontFace('Geist', fontBytes.buffer, {
+  weight: '100 900',
+  style: 'normal',
+  display: 'swap',
+});
+document.fonts.add(geist);
+void geist.load();
 
 // Render ContentApp
 const root = ReactDOM.createRoot(reactRoot);

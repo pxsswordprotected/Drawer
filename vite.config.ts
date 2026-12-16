@@ -44,6 +44,8 @@ export default defineConfig(({ mode }) => {
       },
       build: {
         cssCodeSplit: false,
+        // The content script carries the Geist font as data (see src/content/index.tsx)
+        assetsInlineLimit: (file: string) => (file.endsWith('.woff2') ? true : undefined),
         rollupOptions: {
           input: path.resolve(__dirname, 'src/content/index.tsx'),
           output: {

@@ -12,14 +12,31 @@ interface ShadowRootUI {
  * This isolates our CSS from the host page and prevents conflicts
  */
 export function createShadowRootUI(): ShadowRootUI {
-  // Create container element
+  // Create container element. Page stylesheets outrank `:host` rules, so everything the host
+  // needs is inline `!important`, which no page rule can beat. `all: initial` first (it also
+  // stops the page's inherited text styles at the boundary); it leaves `direction` and
+  // `unicode-bidi` alone, so a page with dir="rtl" would flip our layout without the last two.
   const container = document.createElement('div');
   container.id = DRAWER_CONFIG.SHADOW_DOM_ID;
-  container.style.position = 'fixed';
-  container.style.inset = '0';
-  container.style.zIndex = String(DRAWER_CONFIG.Z_INDEX);
-  container.style.pointerEvents = 'none'; // Let clicks pass through to page
-  document.body.appendChild(container);
+  container.style.cssText = [
+    'all: initial',
+    'display: block',
+    'position: fixed',
+    'inset: 0',
+    `z-index: ${DRAWER_CONFIG.Z_INDEX}`,
+    'pointer-events: none', // Let clicks pass through to page
+    'direction: ltr',
+    'unicode-bidi: normal',
+  ]
+    .map((declaration) => `${declaration} !important`)
+    .join(';');
+  // Under <html>, not <body>: a transform, filter or contain on the body would make this
+  // `fixed` box relative to it, and pages that rebuild the body would remove it
+  const root = document.documentElement;
+  root.appendChild(container);
+  new MutationObserver(() => {
+    if (!container.isConnected) root.appendChild(container);
+  }).observe(root, { childList: true });
 
   // Attach Shadow DOM
   const shadowRoot = container.attachShadow({ mode: 'open' });
@@ -38,12 +55,9 @@ export function createShadowRootUI(): ShadowRootUI {
       box-sizing: border-box;
     }
 
-    :host {
-      all: initial;
-    }
-
     #react-root {
       display: block;
+      font-size: 16px; /* otherwise the user's browser default size, which em-based sizes follow */
       font-family: 'Geist', system-ui, -apple-system, sans-serif;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;

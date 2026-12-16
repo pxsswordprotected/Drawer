@@ -35,5 +35,5 @@
       "description": "Highlight selected text"
     }
   },
-  "web_accessible_resources": ["content.css", "fonts/Geist-Variable.woff2"]
+  "web_accessible_resources": ["content.css"]
 }

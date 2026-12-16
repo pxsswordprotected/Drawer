@@ -147,7 +147,10 @@ function attachMarkClickHandler(mark: HTMLElement, highlightId: string): void {
     isLongPressCompleted = true;
     removeReleaseListeners();
     if (__DRAWER_DEBUG__) {
-      debugLog('mark.holdDelete', { id: highlightId, ms: Math.round(performance.now() - pressStartTime) });
+      debugLog('mark.holdDelete', {
+        id: highlightId,
+        ms: Math.round(performance.now() - pressStartTime),
+      });
     }
 
     restoreSelectionState();
@@ -186,7 +189,8 @@ function attachMarkClickHandler(mark: HTMLElement, highlightId: string): void {
 
   const onCancel = (e: PointerEvent) => {
     if (e.pointerId !== activePointerId) return;
-    if (__DRAWER_DEBUG__) debugLog('mark.pressCancelled', { id: highlightId, pointerType: e.pointerType });
+    if (__DRAWER_DEBUG__)
+      debugLog('mark.pressCancelled', { id: highlightId, pointerType: e.pointerType });
     isHoldInteraction = true;
     abortHold(e);
   };
@@ -252,7 +256,10 @@ function attachMarkClickHandler(mark: HTMLElement, highlightId: string): void {
 
     if (!isOverHighlight) {
       if (__DRAWER_DEBUG__) {
-        debugLog('mark.dragOff', { id: highlightId, ms: Math.round(performance.now() - pressStartTime) });
+        debugLog('mark.dragOff', {
+          id: highlightId,
+          ms: Math.round(performance.now() - pressStartTime),
+        });
       }
       isHoldInteraction = true; // dragged off: neither a click nor a delete
       abortHold(e);
@@ -518,7 +525,14 @@ function lineFill(look: MarkLook) {
   const mid1 = Math.round(clamp(88 + clamp(rand() * 4 - 2, -2, 2), 86, 92));
   const mid2 = Math.round(clamp(72 + clamp(rand() * 4 - 2, -2, 2), 70, 76));
   // The ramp's strong ends: the lead end is the line's start, so the right end in right-to-left text
-  return { angle1, angle2, left: look.rtl ? trail : lead, right: look.rtl ? lead : trail, mid1, mid2 };
+  return {
+    angle1,
+    angle2,
+    left: look.rtl ? trail : lead,
+    right: look.rtl ? lead : trail,
+    mid1,
+    mid2,
+  };
 }
 
 /** Where a mark sits on its line, for a fill that runs unbroken across the marks of one line */
@@ -541,7 +555,8 @@ function fillImage(look: MarkLook, slice?: LineSlice): string {
   const stop = (fraction: number, angle: number) => {
     if (!slice) return `${fraction * 100}%`;
     const rad = (angle * Math.PI) / 180;
-    const length = slice.lineWidth * Math.abs(Math.sin(rad)) + slice.height * Math.abs(Math.cos(rad));
+    const length =
+      slice.lineWidth * Math.abs(Math.sin(rad)) + slice.height * Math.abs(Math.cos(rad));
     return `${(fraction * length - slice.markX * Math.sin(rad)).toFixed(1)}px`;
   };
   const a1 = fill.angle1.toFixed(1);
@@ -571,7 +586,12 @@ const METAL_LIFT_PERCENT = 4; // white at the top of the stroke
 const METAL_DROP_PERCENT = 16; // black at the bottom of the stroke
 // The grain is stretched over the whole mark, so its streaks scale with the line's length. Fading it
 // with the dimming needs cross-fade (Chromium); elsewhere it just stays at full strength.
-const CROSS_FADE = typeof CSS !== 'undefined' && CSS.supports('background-image', '-webkit-cross-fade(linear-gradient(red, red), linear-gradient(blue, blue), 50%)');
+const CROSS_FADE =
+  typeof CSS !== 'undefined' &&
+  CSS.supports(
+    'background-image',
+    '-webkit-cross-fade(linear-gradient(red, red), linear-gradient(blue, blue), 50%)'
+  );
 const grains = new Map<number, string>();
 
 /** One of the noise patterns as a CSS image: SVG turbulence, long streaks along x, stretched to the mark's box */
@@ -702,7 +722,18 @@ function markCss(look: MarkLook, color: string, size: string, transition: string
        border: 0 !important;
        cursor: pointer !important;
        display: inline !important;
-       background-position: ${Array(look.metal ? 4 : 2).fill(position).join(', ')} !important;
+       opacity: 1 !important;
+       filter: none !important;
+       mix-blend-mode: normal !important;
+       outline: none !important;
+       float: none !important;
+       -webkit-text-fill-color: currentcolor !important;
+       background-clip: border-box !important;
+       background-origin: padding-box !important;
+       background-blend-mode: normal !important;
+       background-position: ${Array(look.metal ? 4 : 2)
+         .fill(position)
+         .join(', ')} !important;
        background-repeat: no-repeat !important;
        background-size: ${size} !important;
        transition: ${transition} !important;
@@ -884,7 +915,13 @@ function throughPoints(pts: Point[]): string {
 }
 
 /** The outline of a mark (`box` is its border box) as an SVG path for `clip-path: path()`, or null */
-function outlinePath(look: MarkLook, box: Box, line: LineShape, padLeft: number, padRight: number): string | null {
+function outlinePath(
+  look: MarkLook,
+  box: Box,
+  line: LineShape,
+  padLeft: number,
+  padRight: number
+): string | null {
   const w = box.width;
   const h = box.height;
   const ends = lineEnds(look);
@@ -964,7 +1001,11 @@ function strokeShapes(
     const e = extent.get(look.line)!;
     const image =
       e.count > 1
-        ? strokeImage(look, { markX: boxes[i].left - e.left, lineWidth: e.right - e.left, height: boxes[i].height })
+        ? strokeImage(look, {
+            markX: boxes[i].left - e.left,
+            lineWidth: e.right - e.left,
+            height: boxes[i].height,
+          })
         : null;
     if (!drawable[i]) return { image, path: null };
     let shape = lineShapes.get(look.line);
@@ -1222,7 +1263,11 @@ export function prepareSelectionPreview(range: Range, color: string): string | n
     stroke.style.cssText =
       `position:fixed;left:${boxes[i].left}px;top:${rects[i].box.top - pad[i].top}px;width:${boxes[i].width}px;height:${boxes[i].height}px;` +
       `${COLOR_VAR}:${color};${TONE_VAR}:${metrics[i].tone.toFixed(3)};${DIM_VAR}:${PREVIEW_LEVEL};` +
-      `background-image:${shapes[i].image ?? strokeImage(look)};background-position:${Array(metal ? 4 : 2).fill(position).join(', ')};` +
+      `background-image:${shapes[i].image ?? strokeImage(look)};background-position:${Array(
+        metal ? 4 : 2
+      )
+        .fill(position)
+        .join(', ')};` +
       `background-repeat:no-repeat;background-size:100% 100%;${clip}`;
     layer.appendChild(stroke);
   });
@@ -1429,7 +1474,8 @@ const hasMarks = (id: string) => !!document.querySelector(`mark[data-highlight-i
 
 /** Marks the highlight for restoring (used right after saving, before the store has it) */
 export function trackHighlight(h: Highlight): void {
-  if (!tracked.has(h.id)) tracked.set(h.id, { highlight: h, applications: 1, misses: 0, nextTryAt: 0 });
+  if (!tracked.has(h.id))
+    tracked.set(h.id, { highlight: h, applications: 1, misses: 0, nextTryAt: 0 });
   watchPageChanges();
 }
 
@@ -1493,7 +1539,10 @@ function scheduleRestore(): void {
   const now = performance.now();
   if (!firstPendingAt) firstPendingAt = now;
   clearTimeout(restoreTimer ?? undefined);
-  const wait = Math.max(0, Math.min(RESTORE_DEBOUNCE_MS, firstPendingAt + RESTORE_MAX_WAIT_MS - now));
+  const wait = Math.max(
+    0,
+    Math.min(RESTORE_DEBOUNCE_MS, firstPendingAt + RESTORE_MAX_WAIT_MS - now)
+  );
   restoreTimer = setTimeout(() => {
     restoreTimer = null;
     firstPendingAt = 0;
@@ -1532,7 +1581,12 @@ function restorePending(): void {
 function logRestore(state: RestoreState, ms: number, foundText: string | null): void {
   const h = state.highlight;
   const squeeze = (s: string) => s.replace(/\s+/g, '');
-  const base = { id: h.id, text: excerpt(h.text), ms: Math.round(ms), sincePageLoadMs: Math.round(performance.now()) };
+  const base = {
+    id: h.id,
+    text: excerpt(h.text),
+    ms: Math.round(ms),
+    sincePageLoadMs: Math.round(performance.now()),
+  };
 
   if (foundText !== null) {
     const exact = squeeze(foundText) === squeeze(h.text);
@@ -1560,6 +1614,7 @@ function logRestore(state: RestoreState, ms: number, foundText: string | null): 
       hasBlock: !!h.position.block,
       twins: h.position.twins,
     },
-    snippetAtSavedPath: state.misses === 1 ? snippetOf(nodeAtXPath(h.position.startXPath, document.body)) : null,
+    snippetAtSavedPath:
+      state.misses === 1 ? snippetOf(nodeAtXPath(h.position.startXPath, document.body)) : null,
   });
 }
