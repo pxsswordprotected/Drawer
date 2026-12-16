@@ -34,8 +34,10 @@ export interface DrawerState {
   logoResetCount: number;
   defaultColor: string;
   tooltip: TooltipTarget | null; // Hover tooltip over a highlight; never set while the drawer is open
+  tooltipPinned: boolean; // The user dragged the tooltip: it stays until unpinned, replaced or the drawer opens. Only meaningful while `tooltip` is set
 
   showTooltip: (target: TooltipTarget) => void;
+  pinTooltip: () => void;
   hideTooltip: () => void;
   openDrawer: (trigger: DrawerTrigger) => void;
   closeDrawer: () => void;
@@ -184,8 +186,10 @@ export const useDrawerStore = create<DrawerState>((set, get) => ({
   logoResetCount: 0,
   defaultColor: DEFAULT_SETTINGS.defaultColor,
   tooltip: null,
+  tooltipPinned: false,
 
-  openDrawer: (trigger: DrawerTrigger) => set({ isOpen: true, drawerTrigger: trigger, tooltip: null }),
+  openDrawer: (trigger: DrawerTrigger) =>
+    set({ isOpen: true, drawerTrigger: trigger, tooltip: null }),
   // Closing keeps selectedHighlightId so the drawer's contents stay still during the exit
   // animation; HighlightsDrawer clears it once the drawer is hidden.
   closeDrawer: () =>
@@ -203,7 +207,10 @@ export const useDrawerStore = create<DrawerState>((set, get) => ({
     })),
   // The open drawer always wins: a tooltip never coexists with it
   showTooltip: (target) => {
-    if (!get().isOpen) set({ tooltip: target });
+    if (!get().isOpen) set({ tooltip: target, tooltipPinned: false });
+  },
+  pinTooltip: () => {
+    if (get().tooltip && !get().tooltipPinned) set({ tooltipPinned: true });
   },
   hideTooltip: () => {
     if (get().tooltip) set({ tooltip: null });

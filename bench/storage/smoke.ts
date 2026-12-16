@@ -234,6 +234,13 @@ try {
       await b.mouse.move(10, 10);
       expect('B: leaving the picture after releasing the modifier drops it at once', (await until(async () => !(await preview()), 250)) !== null);
     }
+    // Releasing the modifier with the pointer on the title (not on the picture) closes it at once
+    await b.mouse.move(10, 10);
+    await b.keyboard.down(modifier);
+    await b.mouse.move(title.x, title.y);
+    await until(async () => !!(await preview()));
+    await b.keyboard.up(modifier);
+    expect('B: releasing the modifier with the pointer on the title closes it at once', (await until(async () => !(await preview()), 250)) !== null);
   }
   await b.keyboard.up(modifier);
   expect('B: nothing left on screen once the modifier is up and the pointer is away', (await until(async () => !(await preview()))) !== null);

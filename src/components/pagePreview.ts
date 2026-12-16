@@ -72,9 +72,8 @@ export function watchPageTitles(list: HTMLElement): () => void {
   let timer: number | undefined;
   let generation = 0;
   let lastShown = 0;
-  // Letting go of Cmd does not close the picture by itself: the natural way to click it is to look
-  // at it, release Cmd and then click. It lives while the pointer is on the title or on the
-  // picture, and drops the moment the pointer leaves the picture or both of them. No timers.
+  // Letting go of Cmd closes the preview, except while the pointer is on the picture (or pressing
+  // it): there it stays so "look, release Cmd, click" works, and drops once the pointer leaves it.
   let overPanel = false;
   let pressed = false;
 
@@ -148,9 +147,8 @@ export function watchPageTitles(list: HTMLElement): () => void {
     }, lastShown && performance.now() - lastShown < 500 ? 80 : 180);
   }
 
-  // Released before the picture appeared: nothing to click, cancel the pending request
   const releaseModifier = () => {
-    if (!panel) dismiss();
+    if (!overPanel && !pressed) dismiss();
   };
 
   const sync = (e: KeyboardEvent | PointerEvent) => {

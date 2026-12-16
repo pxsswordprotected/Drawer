@@ -34,9 +34,13 @@ function lineAt(mark: HTMLElement, point: Point): Rect {
   const distance = (r: Rect) => Math.max(r.top - point.y, 0, point.y - r.bottom);
   const containing = rects.find(
     (r) =>
-      point.x >= r.left - 1 && point.x <= r.right + 1 && point.y >= r.top - 1 && point.y <= r.bottom + 1
+      point.x >= r.left - 1 &&
+      point.x <= r.right + 1 &&
+      point.y >= r.top - 1 &&
+      point.y <= r.bottom + 1
   );
-  const r = containing ?? rects.reduce((best, cur) => (distance(cur) < distance(best) ? cur : best));
+  const r =
+    containing ?? rects.reduce((best, cur) => (distance(cur) < distance(best) ? cur : best));
   return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
 }
 
@@ -90,8 +94,9 @@ export function initHighlightHover(ui: ShadowRoot): void {
     closeKind = kind;
     closeTimer = setTimeout(() => {
       closeKind = null;
+      // Pinned: only unpinning, Escape, another highlight or the drawer closes it.
       // A note box has focus: stay open for typing. Click-away, Escape or focusout close it.
-      if (!focusWithin()) store().hideTooltip();
+      if (!store().tooltipPinned && !focusWithin()) store().hideTooltip();
     }, ms);
   };
 
@@ -121,7 +126,13 @@ export function initHighlightHover(ui: ShadowRoot): void {
       const hovered = mark && exists(id) ? { mark, id } : null;
 
       const tip = state.tooltip;
-      if (tip) {
+      if (tip && state.tooltipPinned) {
+        // Pinned: it no longer follows its highlight. Only resting on another highlight replaces it.
+        if (!hovered || hovered.id === tip.highlightId) {
+          cancelArm();
+          return;
+        }
+      } else if (tip) {
         const place = placeTooltip(tip, viewport());
         const rect = tooltipBox(place);
         if (isInRect(point, rect)) {
@@ -168,7 +179,7 @@ export function initHighlightHover(ui: ShadowRoot): void {
     (e) => {
       cancelArm();
       const tip = store().tooltip;
-      if (!tip) return;
+      if (!tip || store().tooltipPinned) return;
       const rect = tooltipBox(placeTooltip(tip, viewport()));
       if (!isInRect({ x: e.clientX, y: e.clientY }, rect)) store().hideTooltip();
     },
@@ -178,7 +189,7 @@ export function initHighlightHover(ui: ShadowRoot): void {
   // The tooltip is position: fixed, so it would detach from its highlight
   const closeNow = () => {
     cancelArm();
-    store().hideTooltip();
+    if (!store().tooltipPinned) store().hideTooltip();
   };
   window.addEventListener('scroll', closeNow, LISTEN);
   window.addEventListener('resize', closeNow, { passive: true });
