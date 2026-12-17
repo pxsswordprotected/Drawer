@@ -146,9 +146,7 @@
   cursor: pointer;
 }
 
-/* Page header actions sit in the margins and reveal on header hover: Copy (and the folder rows'
-   remove) on the right, the "..." options menu on the left. A page's own state keeps them shown:
-   the menu open, or the copy confirmation. */
+/* A folder row's remove button sits in the right margin and reveals on row hover */
 .pageRightAction {
   position: absolute;
   right: -24px;
@@ -159,18 +157,7 @@
   z-index: 10;
 }
 
-.pageLeftAction {
-  position: absolute;
-  left: -24px;
-  top: 5px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 150ms ease;
-  z-index: 10;
-  cursor: pointer;
-}
-
-/* Hit areas larger than the icons */
+/* Hit area larger than the icon */
 .pageRightAction::before {
   content: '';
   position: absolute;
@@ -180,53 +167,18 @@
   z-index: -1;
 }
 
-.pageLeftAction::before {
-  content: '';
-  position: absolute;
-  inset: -8px -6px -16px -8px;
-  cursor: pointer;
-  pointer-events: auto;
-  z-index: -1;
-}
-
-.pageHeader:hover .pageRightAction,
-.pageHeader:hover .pageLeftAction {
+.pageHeader:hover .pageRightAction {
   opacity: 0.5;
   pointer-events: auto;
 }
 
-.pageLeftAction:focus-visible,
-.pageRightAction:focus-visible,
-.pageLeftAction[data-open],
-.pageRightAction[data-active] {
+.pageRightAction:focus-visible {
   opacity: 1;
   pointer-events: auto;
 }
 
-.pageRightAction:hover,
-.pageLeftAction:hover {
+.pageRightAction:hover {
   opacity: 1 !important;
-}
-
-/* Two icons stacked in one spot (Copy, then its check): the leaving one shrinks and blurs a
-   touch while the other comes in, so shapes never sit on top of each other crisp */
-.swapIcon {
-  transition:
-    opacity 150ms ease,
-    transform 150ms ease,
-    filter 150ms ease;
-}
-
-.swapIconHidden {
-  opacity: 0;
-  transform: scale(0.5);
-  filter: blur(2px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .swapIcon {
-    transition: none;
-  }
 }
 
 /* Pages sit one level deeper than they used to: list > folder section > page group > rows */

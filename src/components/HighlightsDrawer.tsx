@@ -1015,7 +1015,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                       title={group.pageTitle || group.url}
                                       highlights={group.highlights}
                                       isCollapsed={isCollapsed}
-                                      actionsShown={!exportMode}
+                                      menuEnabled={!exportMode}
                                     />
                                   </div>
                                   {/* The way back to the page: switches to its tab if it is open, else opens
