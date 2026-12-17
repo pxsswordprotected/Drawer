@@ -7,7 +7,9 @@ import {
   removeMarksAfterSweep,
   startMarkDeleteSweep,
 } from '@/content/pageHighlighter';
+import { scrollParent } from '@/shared/scrollParent';
 import { PageTitle, type PageTitleHandle } from './PageTitle';
+import { usePageHint } from './usePageHint';
 
 const MENU_WIDTH = 120;
 const MENU_HEIGHT = 116; // three rows plus padding
@@ -22,15 +24,6 @@ interface PageOptionsProps {
   highlights: Highlight[]; // Every highlight saved on the page
   isCollapsed: boolean;
   menuEnabled: boolean; // False in export mode: right-click is left to the browser
-}
-
-/** The scroll container the menu has to stay inside */
-function scrollParent(el: HTMLElement): HTMLElement | null {
-  for (let p = el.parentElement; p; p = p.parentElement) {
-    const { overflowY } = getComputedStyle(p);
-    if (overflowY === 'auto' || overflowY === 'scroll') return p;
-  }
-  return null;
 }
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
@@ -62,6 +55,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
   const menuRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout>>();
+  const hint = usePageHint(anchorRef, menuEnabled && !open);
 
   const [holding, setHolding] = useState(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -195,6 +189,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
     <>
       <PageTitle ref={titleRef} url={url} title={title} isCollapsed={isCollapsed} />
       <span ref={anchorRef} hidden />
+      {hint}
       {open && (
         <div
           ref={menuRef}
