@@ -3,6 +3,7 @@ import { useDrawerStore } from '@/store/drawerStore';
 import type { Highlight } from '@/shared/types';
 import { copyMarkdown, formatPageForCopy } from '@/shared/exportHighlights';
 import {
+  blinkMarks,
   cancelMarkDeleteSweep,
   removeMarksAfterSweep,
   startMarkDeleteSweep,
@@ -16,7 +17,14 @@ const MENU_HEIGHT = 116; // three rows plus padding
 const MENU_GAP = 8; // least distance kept from the list's edges
 const CURSOR_GAP = 2; // keeps the pointer off the first item it opens next to
 const HOLD_DELETE_MS = 2000; // how long Delete is held to remove the page; its marks sweep away in step
-const COPIED_MS = 600; // how long "Copied" shows before the menu closes
+// Picking Copy confirms like a Mac menu item: the item takes a solid highlight, which goes off and
+// back on once, then the menu fades away. The label never changes, so nothing has to be read to
+// know it worked. The page's rows in the list and its highlights on the page flash in step.
+const FADE_MS = 150;
+const BLINK_STEP_MS = 65; // one step of the blink: lit, off, lit
+const ITEM_LIT_PCT = 10; // % of white the picked menu item shows while lit
+const MARKS_WHITE_PCT = 35; // % of white each highlight on the page is mixed with
+// (the wash over the page's rows in the list is in HighlightsDrawer.module.css, [data-copy-blink])
 
 interface PageOptionsProps {
   url: string;
@@ -49,12 +57,12 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
   const deletePageGroup = useDrawerStore((s) => s.deletePageGroup);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const open = pos !== null;
-  const [copied, setCopied] = useState(false);
+  const [copyPhase, setCopyPhase] = useState<'idle' | 'lit' | 'off' | 'relit' | 'leaving'>('idle');
   const titleRef = useRef<PageTitleHandle>(null);
   const anchorRef = useRef<HTMLSpanElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
-  const copiedTimer = useRef<ReturnType<typeof setTimeout>>();
+  const copyTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const hint = usePageHint(anchorRef, menuEnabled && !open);
 
   const [holding, setHolding] = useState(false);
@@ -91,13 +99,13 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
   useEffect(() => {
     if (!open) {
       stopHold();
-      setCopied(false);
+      setCopyPhase('idle');
     }
   }, [open]);
   useEffect(
     () => () => {
       stopHold();
-      clearTimeout(copiedTimer.current);
+      copyTimers.current.forEach(clearTimeout);
     },
     []
   );
@@ -172,14 +180,33 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
   };
 
   const copyPage = async () => {
+    if (copyPhase !== 'idle') return;
     try {
       await copyMarkdown(formatPageForCopy(title, url, highlights));
     } catch {
       closeMenu(true); // no clipboard access on this page
       return;
     }
-    setCopied(true);
-    copiedTimer.current = setTimeout(() => closeMenu(true), COPIED_MS);
+    const stepMs = BLINK_STEP_MS;
+    setCopyPhase('lit');
+    copyTimers.current = [
+      setTimeout(() => setCopyPhase('off'), stepMs),
+      setTimeout(() => setCopyPhase('relit'), stepMs * 2),
+      setTimeout(() => setCopyPhase('leaving'), stepMs * 3),
+      setTimeout(() => closeMenu(true), stepMs * 3 + FADE_MS),
+    ];
+    blinkMarks(idsRef.current, MARKS_WHITE_PCT, stepMs * 2);
+    // The whole page group: its title block and every highlight row are siblings inside this wrapper
+    const group =
+      anchorRef.current?.closest<HTMLElement>('[data-page-header]')?.parentElement?.parentElement;
+    if (group) {
+      group.removeAttribute('data-copy-blink');
+      void group.offsetWidth; // restart the animation if it is already running
+      group.setAttribute('data-copy-blink', '');
+      copyTimers.current.push(
+        setTimeout(() => group.removeAttribute('data-copy-blink'), stepMs * 4)
+      );
+    }
   };
 
   const itemClass =
@@ -199,16 +226,30 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
           onKeyDown={onMenuKeyDown}
           onClick={(e) => e.stopPropagation()}
           onContextMenu={(e) => e.preventDefault()}
-          style={{ left: pos.left, top: pos.top, width: MENU_WIDTH }}
+          style={{
+            left: pos.left,
+            top: pos.top,
+            width: MENU_WIDTH,
+            ...(copyPhase === 'leaving' && {
+              opacity: 0,
+              pointerEvents: 'none',
+              transition: `opacity ${FADE_MS}ms cubic-bezier(0.19, 1, 0.22, 1)`,
+            }),
+          }}
           className="absolute z-30 cursor-default rounded-lg bg-button p-1 shadow-bevel-raised ring-1 ring-edge"
         >
           <button
             type="button"
             role="menuitem"
-            className={`${itemClass} ${copied ? 'text-success' : 'text-text-main'}`}
+            className={`${itemClass} text-text-main ${copyPhase === 'off' ? '!bg-transparent' : ''}`}
+            style={
+              copyPhase === 'lit' || copyPhase === 'relit' || copyPhase === 'leaving'
+                ? { backgroundColor: `rgb(245 245 245 / ${ITEM_LIT_PCT}%)` }
+                : undefined
+            }
             onClick={() => void copyPage()}
           >
-            {copied ? 'Copied' : 'Copy'}
+            Copy
           </button>
           <button
             type="button"

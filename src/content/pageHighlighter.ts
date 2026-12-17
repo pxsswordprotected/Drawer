@@ -1412,6 +1412,30 @@ export function startMarkDeleteSweep(ids: string[], ms: number): void {
   }
 }
 
+// The colour each blinking mark returns to (a second blink while one runs must not start from the lightened one)
+const blinkBase = new Map<HTMLElement, string>();
+
+/**
+ * Copy's confirmation, seen on the page: these highlights' colour is mixed with white (`whitePct`)
+ * and, `holdMs` later, returned. The colour variable's own transition makes both a quick fade.
+ */
+export function blinkMarks(ids: string[], whitePct: number, holdMs: number): void {
+  const marks = marksOf(ids);
+  for (const mark of marks) {
+    const base = blinkBase.get(mark) ?? mark.style.getPropertyValue(COLOR_VAR);
+    blinkBase.set(mark, base);
+    mark.style.setProperty(COLOR_VAR, `color-mix(in srgb, ${base}, white ${whitePct}%)`);
+  }
+  setTimeout(() => {
+    for (const mark of marks) {
+      const base = blinkBase.get(mark);
+      if (base === undefined) continue;
+      blinkBase.delete(mark);
+      mark.style.setProperty(COLOR_VAR, base);
+    }
+  }, holdMs);
+}
+
 /** The hold ended early: the marks grow back to full */
 export function cancelMarkDeleteSweep(ids: string[]): void {
   for (const mark of marksOf(ids)) {
