@@ -1393,6 +1393,38 @@ export function removeHighlightMarks(
   });
 }
 
+const marksOf = (ids: string[]): HTMLElement[] => {
+  const wanted = new Set(ids);
+  return Array.from(document.querySelectorAll<HTMLElement>(MARK_SELECTOR)).filter((m) =>
+    wanted.has(m.dataset.highlightId ?? '')
+  );
+};
+
+/**
+ * A page's hold-to-delete, seen on the page itself: every mark of these highlights shrinks away
+ * over `ms`, the same sweep as holding a single mark, so a drawer control can run in step with it.
+ */
+export function startMarkDeleteSweep(ids: string[], ms: number): void {
+  const transition = `background-size ${ms}ms linear, ${DIM_TRANSITION}, ${COLOR_TRANSITION}`;
+  for (const mark of marksOf(ids)) {
+    mark.style.setProperty('transition', transition, 'important');
+    mark.style.setProperty('background-size', '0% 100%', 'important');
+  }
+}
+
+/** The hold ended early: the marks grow back to full */
+export function cancelMarkDeleteSweep(ids: string[]): void {
+  for (const mark of marksOf(ids)) {
+    mark.style.setProperty('transition', MARK_TRANSITION, 'important');
+    mark.style.setProperty('background-size', '100% 100%', 'important');
+  }
+}
+
+/** The hold completed: the marks are already empty, so they go without another animation */
+export function removeMarksAfterSweep(ids: string[]): void {
+  for (const id of ids) removeHighlightMarks(id, { skipAnimation: true });
+}
+
 /**
  * Recolors a highlight's marks in place. Between plain colours the crossfade is the colour variable's
  * transition; metal has layers of its own, so a change to or from it redraws the highlight instead.

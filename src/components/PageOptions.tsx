@@ -5,11 +5,17 @@ import { formatPageForCopy } from '@/shared/exportHighlights';
 import { useCopyFeedback } from '@/shared/useCopyFeedback';
 import { MoreIcon } from '@/shared/MoreIcon';
 import { CopyIcon } from '@/shared/CopyIcon';
+import {
+  cancelMarkDeleteSweep,
+  removeMarksAfterSweep,
+  startMarkDeleteSweep,
+} from '@/content/pageHighlighter';
 import { PageTitle, type PageTitleHandle } from './PageTitle';
 import styles from './HighlightsDrawer.module.css';
 
 const MENU_HEIGHT = 80; // two rows plus padding
 const MENU_GAP = 8;
+const HOLD_DELETE_MS = 2000; // how long Delete is held to remove the page; its marks sweep away in step
 
 interface PageOptionsProps {
   url: string;
@@ -34,6 +40,10 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
  * Both reveal on header hover. The menu opens without a fade (it is used at once), flips above
  * the trigger near the bottom of the list, and takes keys itself: arrows move, Enter picks,
  * Escape closes only the menu and returns focus to the trigger.
+ *
+ * Delete is hold-to-confirm: pressing it fills the item red from left to right over
+ * HOLD_DELETE_MS while this page's highlights shrink away in step with it (when the page is
+ * open); releasing early reverses both. Enter or Space held does the same from the keyboard.
  */
 export const PageOptions: React.FC<PageOptionsProps> = ({
   url,
@@ -49,6 +59,37 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
   const titleRef = useRef<PageTitleHandle>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const [holding, setHolding] = useState(false);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const idsRef = useRef<string[]>([]);
+  idsRef.current = highlights.map((h) => h.id);
+
+  const startHold = () => {
+    if (holdTimer.current) return;
+    const ids = idsRef.current;
+    setHolding(true);
+    startMarkDeleteSweep(ids, HOLD_DELETE_MS);
+    holdTimer.current = setTimeout(() => {
+      holdTimer.current = null;
+      removeMarksAfterSweep(ids);
+      void deletePageGroup(url);
+    }, HOLD_DELETE_MS);
+  };
+
+  // Releasing early, leaving the item, closing the menu or unmounting: everything reverses
+  const stopHold = () => {
+    if (!holdTimer.current) return; // idle, or the delete already went through
+    clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+    setHolding(false);
+    cancelMarkDeleteSweep(idsRef.current);
+  };
+
+  useEffect(() => {
+    if (!open) stopHold();
+  }, [open]);
+  useEffect(() => stopHold, []);
 
   const toggleMenu = () => {
     if (open) {
@@ -150,10 +191,35 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
               <button
                 type="button"
                 role="menuitem"
-                className={`${itemClass} text-error`}
-                onClick={() => deletePageGroup(url)}
+                className={`${itemClass} relative select-none overflow-hidden text-error transition-transform duration-100 ${holding ? 'scale-[97%]' : 'scale-100'}`}
+                onPointerDown={(e) => {
+                  if (e.button === 0) startHold();
+                }}
+                onPointerUp={stopHold}
+                onPointerLeave={stopHold}
+                onPointerCancel={stopHold}
+                onKeyDown={(e) => {
+                  if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) startHold();
+                }}
+                onKeyUp={stopHold}
+                onBlur={stopHold}
               >
-                Delete
+                <span>Delete</span>
+                {/* The fill carries its own light label, clipped with it: red text would vanish on red */}
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 bg-error px-2 py-2 text-sm text-text-main"
+                  style={{
+                    clipPath: holding ? 'inset(0px 0% 0px 0px)' : 'inset(0px 100% 0px 0px)',
+                    transitionProperty: 'clip-path',
+                    transitionDuration: holding ? `${HOLD_DELETE_MS}ms` : '400ms',
+                    transitionTimingFunction: holding
+                      ? 'linear'
+                      : 'cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                  }}
+                >
+                  Delete
+                </span>
               </button>
             </div>
           )}
