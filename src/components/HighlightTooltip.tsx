@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { getPageRoot, pageOrigin } from '@/content/shadowRoot';
 import { useDrawerStore } from '@/store/drawerStore';
 import { DRAWER_CONFIG, PANEL_SURFACE_CLASS } from '@/shared/constants';
 import type { TooltipTarget } from '@/shared/types';
@@ -28,7 +30,9 @@ interface Drag {
  * Notes for the highlight under the cursor. Looks and animates like the drawer (same panel
  * shell, same enter/exit keyframes); `highlightHover` decides when `tooltip` is set.
  * Dragging it pins it where it is (`tooltipPinned`, see `highlightHover`); it can keep being
- * dragged until the pin is clicked, another highlight's tooltip opens, or the drawer opens.
+ * dragged until the pin is clicked, another highlight's tooltip opens, or Escape is pressed.
+ * It sits in the page layer (`getPageRoot`), at the page position it was set down: scroll away and it
+ * scrolls away with the content, scroll back and it is still there. It also stays when the drawer opens.
  */
 export const HighlightTooltip: React.FC = () => {
   const tooltip = useDrawerStore((s) => s.tooltip);
@@ -39,6 +43,7 @@ export const HighlightTooltip: React.FC = () => {
   const [shown, setShown] = useState<TooltipTarget | null>(null);
   const [closing, setClosing] = useState(false);
   const [offset, setOffset] = useState({ x: 0, y: 0 }); // drag distance from the placed position
+  const [origin, setOrigin] = useState({ x: 0, y: 0 }); // the page layer's corner in the viewport when it was placed
   const drag = useRef<Drag | null>(null);
 
   const highlight = useDrawerStore((s) => s.allHighlights.find((h) => h.id === shown?.highlightId));
@@ -47,10 +52,12 @@ export const HighlightTooltip: React.FC = () => {
     setShown(tooltip);
     setClosing(false);
     setOffset({ x: 0, y: 0 });
+    setOrigin(pageOrigin());
   }
   if (!tooltip && shown && !closing) setClosing(true);
-  // The drawer took over: gone at once, no exit animation
-  if (isOpen && shown) {
+  // The drawer took over a hover tooltip: gone at once, no exit animation. A pinned one stays.
+  const hiddenByDrawer = isOpen && !pinned;
+  if (hiddenByDrawer && shown) {
     setShown(null);
     setClosing(false);
   }
@@ -61,7 +68,7 @@ export const HighlightTooltip: React.FC = () => {
     [shown]
   );
 
-  if (!shown || !highlight || !placement || isOpen) return null;
+  if (!shown || !highlight || !placement || hiddenByDrawer) return null;
 
   const above = placement.side === 'above';
 
@@ -110,15 +117,15 @@ export const HighlightTooltip: React.FC = () => {
     if (drag.current?.pointerId === e.pointerId) drag.current = null;
   };
 
-  return (
+  return createPortal(
     <div
       data-highlight-tooltip
-      className={`fixed left-0 cursor-grab active:cursor-grabbing${closing ? ' pointer-events-none' : ''}`}
+      className={`absolute left-0 cursor-grab active:cursor-grabbing${closing ? ' pointer-events-none' : ''}`}
       style={{
         width: DRAWER_CONFIG.WIDTH,
         zIndex: 1000,
-        top: placement.anchorY,
-        translate: `${placement.x + offset.x}px calc(${above ? '-100%' : '0px'} + ${offset.y}px)`,
+        top: placement.anchorY - origin.y,
+        translate: `${placement.x - origin.x + offset.x}px calc(${above ? '-100%' : '0px'} + ${offset.y}px)`,
       }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -156,7 +163,8 @@ export const HighlightTooltip: React.FC = () => {
         )}
         <TooltipBody highlight={highlight} above={above} />
       </div>
-    </div>
+    </div>,
+    getPageRoot()
   );
 };
 

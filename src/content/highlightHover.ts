@@ -112,6 +112,9 @@ export function initHighlightHover(ui: ShadowRoot): void {
     (e) => {
       if (e.pointerType === 'touch') return;
       const point = { x: e.clientX, y: e.clientY };
+      // A move to the same spot is the browser re-reporting the cursor after a scroll or layout
+      // change, not the user moving it
+      const moved = !lastPoint || lastPoint.x !== point.x || lastPoint.y !== point.y;
       lastPoint = point;
       const state = store();
 
@@ -127,7 +130,9 @@ export function initHighlightHover(ui: ShadowRoot): void {
 
       const tip = state.tooltip;
       if (tip && state.tooltipPinned) {
-        // Pinned: it no longer follows its highlight. Only resting on another highlight replaces it.
+        // Pinned: it no longer follows its highlight, so scrolling never moves or replaces it.
+        // Only the user moving the cursor to rest on another highlight replaces it.
+        if (!moved) return;
         if (!hovered || hovered.id === tip.highlightId) {
           cancelArm();
           return;
@@ -186,7 +191,9 @@ export function initHighlightHover(ui: ShadowRoot): void {
     LISTEN
   );
 
-  // The tooltip is position: fixed, so it would detach from its highlight
+  // A hover tooltip's place (and the safe zone around it) is worked out in viewport coordinates,
+  // so a scroll would leave both behind its highlight. A pinned one is set down in the page and
+  // scrolls with it.
   const closeNow = () => {
     cancelArm();
     if (!store().tooltipPinned) store().hideTooltip();
@@ -200,6 +207,7 @@ export function initHighlightHover(ui: ShadowRoot): void {
     'keydown',
     (e) => {
       if (e.key !== 'Escape') return;
+      if (store().isOpen && store().tooltipPinned) return; // the drawer's Escape: it closes, the pin stays
       dismissing = true;
       store().hideTooltip();
       dismissing = false;
