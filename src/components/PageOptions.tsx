@@ -201,7 +201,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
       setTimeout(() => setCopyPhase('leaving'), stepMs * 3),
       setTimeout(() => closeMenu(true), stepMs * 3 + FADE_MS),
     ];
-    blinkMarks(idsRef.current, MARKS_WHITE_PCT, stepMs * 2);
+    blinkMarks(idsRef.current, MARKS_WHITE_PCT, stepMs);
     // The whole page group: its title block and every highlight row are siblings inside this wrapper
     const group =
       anchorRef.current?.closest<HTMLElement>('[data-page-header]')?.parentElement?.parentElement;
@@ -210,7 +210,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
       void group.offsetWidth; // restart the animation if it is already running
       group.setAttribute('data-copy-blink', '');
       copyTimers.current.push(
-        setTimeout(() => group.removeAttribute('data-copy-blink'), stepMs * 4)
+        setTimeout(() => group.removeAttribute('data-copy-blink'), stepMs * 3 + FADE_MS)
       );
     }
   };

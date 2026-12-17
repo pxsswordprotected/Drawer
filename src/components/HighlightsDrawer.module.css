@@ -246,7 +246,7 @@
   border-radius: 8px;
   pointer-events: none;
   background: rgb(255 255 255 / 0.1);
-  animation: copyBlink 260ms cubic-bezier(0.19, 1, 0.22, 1) both; /* four 65ms blink steps */
+  animation: copyBlink 345ms linear both; /* the menu item's timing: 65ms steps, then a 150ms fade */
 }
 
 .highlightList [data-copy-blink] > :first-child::after {
@@ -259,11 +259,21 @@
   inset: 8px -8px;
 }
 
+/* Double blink in step with the menu item (65ms lit, 65ms off, 65ms lit, then a 150ms fade) */
 @keyframes copyBlink {
   0% {
     opacity: 0;
   }
-  25% {
+  2%,
+  18.8% {
+    opacity: 1;
+  }
+  21%,
+  37.7% {
+    opacity: 0;
+  }
+  40%,
+  56.5% {
     opacity: 1;
   }
   100% {

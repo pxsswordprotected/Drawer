@@ -1412,28 +1412,52 @@ export function startMarkDeleteSweep(ids: string[], ms: number): void {
   }
 }
 
-// The colour each blinking mark returns to (a second blink while one runs must not start from the lightened one)
-const blinkBase = new Map<HTMLElement, string>();
+// What each blinking mark returns to (a second blink while one runs must not start from the lightened state)
+const blinkBase = new Map<HTMLElement, { color: string; transition: string; priority: string }>();
+const BLINK_COLOR_TRANSITION = `${COLOR_VAR} 15ms linear`; // near-instant, like the menu item's own steps
 
 /**
- * Copy's confirmation, seen on the page: these highlights' colour is mixed with white (`whitePct`)
- * and, `holdMs` later, returned. The colour variable's own transition makes both a quick fade.
+ * Copy's confirmation, seen on the page: a double blink matching the menu item's. The highlights'
+ * colour is mixed with white (`whitePct`) for a step, returned for a step, mixed again for a step, then
+ * returned with the usual fade. Steps are crisp (a fast colour transition); the last return fades.
  */
-export function blinkMarks(ids: string[], whitePct: number, holdMs: number): void {
+export function blinkMarks(ids: string[], whitePct: number, stepMs: number): void {
   const marks = marksOf(ids);
   for (const mark of marks) {
-    const base = blinkBase.get(mark) ?? mark.style.getPropertyValue(COLOR_VAR);
-    blinkBase.set(mark, base);
-    mark.style.setProperty(COLOR_VAR, `color-mix(in srgb, ${base}, white ${whitePct}%)`);
+    const saved = blinkBase.get(mark) ?? {
+      color: mark.style.getPropertyValue(COLOR_VAR),
+      transition: mark.style.getPropertyValue('transition'),
+      priority: mark.style.getPropertyPriority('transition'),
+    };
+    blinkBase.set(mark, saved);
+    mark.style.setProperty(
+      'transition',
+      saved.transition.replace(COLOR_TRANSITION, BLINK_COLOR_TRANSITION),
+      saved.priority
+    );
   }
+  const paint = (lit: boolean) => {
+    for (const mark of marks) {
+      const saved = blinkBase.get(mark);
+      if (!saved) continue;
+      mark.style.setProperty(
+        COLOR_VAR,
+        lit ? `color-mix(in srgb, ${saved.color}, white ${whitePct}%)` : saved.color
+      );
+    }
+  };
+  paint(true);
+  setTimeout(() => paint(false), stepMs);
+  setTimeout(() => paint(true), stepMs * 2);
   setTimeout(() => {
     for (const mark of marks) {
-      const base = blinkBase.get(mark);
-      if (base === undefined) continue;
+      const saved = blinkBase.get(mark);
+      if (!saved) continue;
       blinkBase.delete(mark);
-      mark.style.setProperty(COLOR_VAR, base);
+      mark.style.setProperty('transition', saved.transition, saved.priority); // the fade back is the usual one
+      mark.style.setProperty(COLOR_VAR, saved.color);
     }
-  }, holdMs);
+  }, stepMs * 3);
 }
 
 /** The hold ended early: the marks grow back to full */
