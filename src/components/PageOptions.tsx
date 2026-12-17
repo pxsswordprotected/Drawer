@@ -65,6 +65,10 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
   const copyTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const hint = usePageHint(anchorRef, menuEnabled && !open);
 
+  // Focus lands on the first item when the menu opens, but it only shows (as a hover shade) once the
+  // keys are used inside the menu: the browser's own :focus-visible also fires after any earlier key
+  // press on the page, which shaded Copy as if hovered after a plain right-click
+  const [keyNav, setKeyNav] = useState(false);
   const [holding, setHolding] = useState(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idsRef = useRef<string[]>([]);
@@ -100,6 +104,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
     if (!open) {
       stopHold();
       setCopyPhase('idle');
+      setKeyNav(false);
     }
   }, [open]);
   useEffect(
@@ -164,6 +169,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
   const onMenuKeyDown = (e: React.KeyboardEvent) => {
     // Escape closes the drawer and arrows move its selection: while the menu is open it takes them
     e.stopPropagation();
+    setKeyNav(true);
     const buttons = items();
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
     const focusAt = (i: number) => buttons[(i + buttons.length) % buttons.length]?.focus();
@@ -209,8 +215,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
     }
   };
 
-  const itemClass =
-    'block w-full cursor-pointer rounded px-2 py-2 text-left text-sm outline-none hover:bg-button-hover focus-visible:bg-button-hover';
+  const itemClass = `block w-full cursor-pointer rounded px-2 py-2 text-left text-sm outline-none hover:bg-button-hover ${keyNav ? 'focus:bg-button-hover' : ''}`;
 
   return (
     <>

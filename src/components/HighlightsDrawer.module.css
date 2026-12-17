@@ -253,6 +253,12 @@
   inset: 8px -8px 0;
 }
 
+/* A collapsed title has equal padding above and below (pt-4 pb-4): the wash is centred on the text
+   instead of running down into the divider below it */
+.highlightList [data-copy-blink] > :first-child:not([data-item-expanded])::after {
+  inset: 8px -8px;
+}
+
 @keyframes copyBlink {
   0% {
     opacity: 0;
