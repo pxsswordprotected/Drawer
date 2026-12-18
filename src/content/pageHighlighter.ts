@@ -1485,11 +1485,17 @@ export function recolorHighlightMarks(highlightId: string, color: string): void 
   if (wasMetal !== isMetalColor(color)) layoutHighlight(highlightId, false);
 }
 
+/** The highlights kept at full colour: the drawer's selection while it is open, else every one with a tooltip */
+function focusedHighlightIds(s: DrawerState): string[] {
+  if (s.isOpen) return s.selectedHighlightId ? [s.selectedHighlightId] : [];
+  return [...s.pinnedTooltips, ...(s.tooltip ? [s.tooltip] : [])].map((t) => t.target.highlightId);
+}
+
 /**
- * While a highlight is focused in the open drawer, or hovered with its notes tooltip open, fade
- * the colour of every other mark on this page. `html:has(<focused mark>)` keeps the rule off
- * when the focused highlight has no marks here (another page's highlight, or not restored), so
- * a whole page is never dimmed.
+ * While a highlight is focused in the open drawer, or has a notes tooltip open (hovered or pinned),
+ * fade the colour of every other mark on this page. `html:has(<focused mark>)` keeps the rule off
+ * when none of the focused highlights has marks here (another page's highlight, or not restored),
+ * so a whole page is never dimmed.
  */
 export function initMarkDimming(): void {
   const style = document.createElement('style');
@@ -1500,24 +1506,19 @@ export function initMarkDimming(): void {
     `@property ${DIM_VAR} { syntax: '<number>'; inherits: false; initial-value: 1; }\n` +
     `@property ${COLOR_VAR} { syntax: '<color>'; inherits: false; initial-value: transparent; }`;
   const render = (s: DrawerState) => {
-    const focusedId = s.isOpen ? s.selectedHighlightId : (s.tooltip?.highlightId ?? null);
-    if (!focusedId) {
+    const focusedIds = focusedHighlightIds(s);
+    if (focusedIds.length === 0) {
       style.textContent = registration;
       return;
     }
-    const focused = `[data-highlight-id="${CSS.escape(focusedId)}"]`;
+    const focused = focusedIds.map((id) => `[data-highlight-id="${CSS.escape(id)}"]`);
+    const anyFocused = focused.map((f) => `mark${f}`).join(', ');
     style.textContent = `${registration}
-html:has(mark${focused}) mark[data-highlight-id]:not(${focused}) { ${DIM_VAR}: ${DIM_LEVEL} !important; }`;
+html:has(:is(${anyFocused})) mark[data-highlight-id]:not(:is(${focused.join(', ')})) { ${DIM_VAR}: ${DIM_LEVEL} !important; }`;
   };
   render(useDrawerStore.getState());
   useDrawerStore.subscribe((s, prev) => {
-    if (
-      s.isOpen !== prev.isOpen ||
-      s.selectedHighlightId !== prev.selectedHighlightId ||
-      s.tooltip?.highlightId !== prev.tooltip?.highlightId
-    ) {
-      render(s);
-    }
+    if (focusedHighlightIds(s).join() !== focusedHighlightIds(prev).join()) render(s);
   });
 }
 

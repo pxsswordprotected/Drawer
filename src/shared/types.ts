@@ -106,4 +106,11 @@ export interface TooltipTarget {
   line: { left: number; right: number; top: number; bottom: number }; // the highlight's line box under the cursor
 }
 
+/** One open notes tooltip. The key outlives pinning, so the same panel carries on (position, typing) when a hover tooltip is pinned. */
+export interface TooltipEntry {
+  key: string;
+  target: TooltipTarget;
+  pinned: boolean;
+}
+
 export type ExportScope = 'current' | 'all' | 'selected';
