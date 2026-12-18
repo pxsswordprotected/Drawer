@@ -47,7 +47,9 @@ export const ContentApp: React.FC = () => {
         visible={selectionState.visible}
         x={selectionState.x}
         y={selectionState.y}
-        onClick={handleSaveHighlight}
+        onClick={(event) =>
+          void handleSaveHighlight(event.currentTarget.getRootNode(), event.isTrusted)
+        }
         disabled={isSaving}
         onHoverStart={showSelectionPreview}
         onHoverEnd={hideSelectionPreview}

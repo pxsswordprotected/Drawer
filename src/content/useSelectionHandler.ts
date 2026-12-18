@@ -12,6 +12,7 @@ import {
 } from './pageHighlighter';
 import { describeRange, domTextOf, trimRangeToText } from './anchoring';
 import { pageUrl } from '@/shared/pageUrl';
+import { DRAWER_CONFIG } from '@/shared/constants';
 import { requestPageCapture } from './requestPageCapture';
 
 interface SelectionState {
@@ -82,10 +83,22 @@ function placePlusIcon(rect: DOMRect, pointerX: number, pointerY: number, backwa
   };
 }
 
-/** True when focus is in a text <input> or <textarea> (looking through open shadow roots) */
-function isTextFieldFocused(): boolean {
+/** The focused element, looking through open shadow roots */
+function deepActiveElement(): Element | null {
   let active: Element | null = document.activeElement;
   while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return active;
+}
+
+/** True when the user is typing somewhere: a text field or a contenteditable (rich editors) */
+function isEditableFocused(): boolean {
+  const active = deepActiveElement();
+  return isTextFieldFocused() || (active instanceof HTMLElement && active.isContentEditable);
+}
+
+/** True when focus is in a text <input> or <textarea> (looking through open shadow roots) */
+function isTextFieldFocused(): boolean {
+  const active = deepActiveElement();
   if (active instanceof HTMLTextAreaElement) return true;
   // selectionStart is null for non-text inputs (checkbox, button, range...)
   return active instanceof HTMLInputElement && active.selectionStart !== null;
@@ -200,11 +213,11 @@ export function useSelectionHandler() {
     }
   }, [selectionState.visible]);
 
-  // Save highlight when plus icon is clicked
-  const handleSaveHighlight = useCallback(async (event: React.MouseEvent<HTMLButtonElement>) => {
+  // Save highlight when the plus icon is clicked or Enter is pressed. `ui` is the extension's
+  // root, `trusted` is whether a real user input caused it (only those may trigger a page capture)
+  const handleSaveHighlight = useCallback(async (ui: Node, trusted: boolean) => {
     if (!selectionState.selectedText || isSaving) return;
-    const ui = event.currentTarget.getRootNode();
-    const canCapture = event.isTrusted && !useDrawerStore.getState().isOpen;
+    const canCapture = trusted && !useDrawerStore.getState().isOpen;
 
     // Disable button immediately to prevent rapid clicks
     setIsSaving(true);
@@ -309,6 +322,50 @@ export function useSelectionHandler() {
       document.removeEventListener('mouseup', handleMouseUp);
     };
   }, [handleMouseUp]);
+
+  // While the plus icon is up, Enter saves the highlight. Capture phase plus
+  // stopImmediatePropagation means no page handler, and no focused page button or link,
+  // ever sees that Enter. Left alone while the user is typing, so Enter still works in a
+  // text field or rich editor, and with any modifier (Shift+Enter etc. stay the page's).
+  // Registered once at mount, not when the icon appears: listeners on the same target run in
+  // registration order, so registering late would put page scripts ahead of this one.
+  // The rest of a press we handled (its auto-repeats and key-up) is swallowed too, so a held
+  // Enter can't reach the page once the icon is gone. A fresh press always resets this.
+  const enterHeldRef = useRef(false);
+  const onEnterRef = useRef<(event: KeyboardEvent) => void>();
+  onEnterRef.current = (event) => {
+    if (event.key !== 'Enter') return;
+    if (!event.repeat) enterHeldRef.current = false;
+    if (event.repeat && enterHeldRef.current) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (!selectionState.visible || event.isComposing) return;
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (isEditableFocused()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    enterHeldRef.current = true;
+    if (isSaving) return;
+    const ui = document.getElementById(DRAWER_CONFIG.SHADOW_DOM_ID)?.shadowRoot ?? document;
+    void handleSaveHighlight(ui, event.isTrusted);
+  };
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => onEnterRef.current?.(event);
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' || !enterHeldRef.current) return;
+      enterHeldRef.current = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+    };
+  }, []);
 
   // Set up scroll listener to hide icon when user scrolls
   useEffect(() => {

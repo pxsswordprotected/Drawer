@@ -26,9 +26,14 @@ export const SelectionPlusIcon: React.FC<SelectionPlusIconProps> = ({
       onClick={onClick}
       disabled={disabled}
       data-selection-plus-icon="true"
+      aria-keyshortcuts="Enter"
       onPointerEnter={onHoverStart}
       onPointerLeave={onHoverEnd}
-      className="fixed z-[999] rounded-full p-1.5 shadow-lg cursor-pointer border border-white/20 disabled:cursor-default"
+      // Ready ring: Enter saves while this is up (see useSelectionHandler), so it reads as
+      // focused. Light border for dark pages, dark halo for light ones.
+      className={`fixed z-[999] rounded-full p-1.5 shadow-lg cursor-pointer border disabled:cursor-default ${
+        disabled ? 'border-white/20' : 'border-white/60 ring-2 ring-bg-main/30'
+      }`}
       style={{
         left: `${x}px`,
         top: `${y}px`,
