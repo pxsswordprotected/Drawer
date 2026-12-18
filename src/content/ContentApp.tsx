@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { DraggableLogo } from '../components/DraggableLogo';
 import { HighlightsDrawer } from '../components/HighlightsDrawer';
+import { ConnectorTuner } from '../components/ConnectorTuner';
 import { HighlightTooltip } from '../components/HighlightTooltip';
 import { SelectionPlusIcon } from '../components/SelectionPlusIcon';
 import { useSelectionHandler } from './useSelectionHandler';
@@ -43,6 +44,7 @@ export const ContentApp: React.FC = () => {
       <DraggableLogo />
       <HighlightsDrawer />
       <HighlightTooltip />
+      <ConnectorTuner />
       <SelectionPlusIcon
         visible={selectionState.visible}
         x={selectionState.x}

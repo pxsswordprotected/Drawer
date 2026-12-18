@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getPageRoot, pageOrigin } from '@/content/shadowRoot';
 import { useDrawerStore } from '@/store/drawerStore';
@@ -11,6 +11,7 @@ import { formatHighlightForCopy } from '@/shared/exportHighlights';
 import { useCopyFeedback } from '@/shared/useCopyFeedback';
 import { AddNoteRow, NoteRows, newestFirst } from './Notes';
 import { HighlightColorPicker } from './HighlightColorPicker';
+import { syncConnectors, TooltipConnectors } from './TooltipConnectors';
 import styles from './HighlightsDrawer.module.css';
 import tooltipStyles from './HighlightTooltip.module.css';
 
@@ -74,6 +75,7 @@ export const HighlightTooltip: React.FC = () => {
   const [items, setItems] = useState<Item[]>([]);
   const [raised, setRaised] = useState<Record<string, number>>({}); // key -> press order: the last one pressed is on top
   const raiseCount = useRef(0);
+  const [hoverKey, setHoverKey] = useState<string | null>(null); // the tooltip under the cursor
 
   const current = mergeItems(items, live, isOpen);
   if (current !== items) setItems(current);
@@ -87,16 +89,29 @@ export const HighlightTooltip: React.FC = () => {
 
   if (current.length === 0) return null;
   return createPortal(
-    current.map(({ entry, closing }) => (
-      <TooltipPanel
-        key={entry.key}
-        entry={entry}
-        closing={closing}
-        zIndex={1000 + (raised[entry.key] ?? 0)}
-        onRaise={onRaise}
-        onExited={onExited}
+    <>
+      <TooltipConnectors
+        items={current
+          .filter((i) => i.entry.pinned)
+          .map((i) => ({
+            key: i.entry.key,
+            highlightId: i.entry.target.highlightId,
+            closing: i.closing,
+          }))}
+        hoverKey={hoverKey}
       />
-    )),
+      {current.map(({ entry, closing }) => (
+        <TooltipPanel
+          key={entry.key}
+          entry={entry}
+          closing={closing}
+          zIndex={1000 + (raised[entry.key] ?? 0)}
+          onRaise={onRaise}
+          onHover={setHoverKey}
+          onExited={onExited}
+        />
+      ))}
+    </>,
     getPageRoot()
   );
 };
@@ -106,6 +121,7 @@ interface TooltipPanelProps {
   closing: boolean;
   zIndex: number;
   onRaise: (key: string) => void;
+  onHover: (key: string | null) => void;
   onExited: (key: string) => void;
 }
 
@@ -115,6 +131,7 @@ const TooltipPanel: React.FC<TooltipPanelProps> = ({
   closing,
   zIndex,
   onRaise,
+  onHover,
   onExited,
 }) => {
   const { key, target, pinned } = entry;
@@ -127,6 +144,11 @@ const TooltipPanel: React.FC<TooltipPanelProps> = ({
     () => placeTooltip(target, { width: window.innerWidth, height: window.innerHeight }),
     [target]
   );
+
+  // Its connector line follows it, in the same commit
+  useLayoutEffect(() => {
+    syncConnectors();
+  }, [offset]);
 
   // Its highlight was deleted while it was animating out: there is nothing left to animate
   useEffect(() => {
@@ -195,6 +217,8 @@ const TooltipPanel: React.FC<TooltipPanelProps> = ({
         translate: `${placement.x - origin.x + offset.x}px calc(${above ? '-100%' : '0px'} + ${offset.y}px)`,
       }}
       onPointerDownCapture={() => onRaise(key)}
+      onPointerEnter={() => onHover(key)}
+      onPointerLeave={() => onHover(null)}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
