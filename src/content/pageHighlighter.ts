@@ -1488,14 +1488,15 @@ export function recolorHighlightMarks(highlightId: string, color: string): void 
 /** The highlights kept at full colour: the drawer's selection while it is open, else every one with a tooltip */
 function focusedHighlightIds(s: DrawerState): string[] {
   if (s.isOpen) return s.selectedHighlightId ? [s.selectedHighlightId] : [];
-  return [...s.pinnedTooltips, ...(s.tooltip ? [s.tooltip] : [])].map((t) => t.target.highlightId);
+  return s.tooltip ? [s.tooltip.target.highlightId] : [];
 }
 
 /**
- * While a highlight is focused in the open drawer, or has a notes tooltip open (hovered or pinned),
- * fade the colour of every other mark on this page. `html:has(<focused mark>)` keeps the rule off
- * when none of the focused highlights has marks here (another page's highlight, or not restored),
- * so a whole page is never dimmed.
+ * While a highlight is focused in the open drawer, or its hover notes tooltip is showing, fade the
+ * colour of every other mark on this page. Pinned tooltips don't dim anything: they stay open for
+ * as long as the user likes, and their connector lines already say which highlight they belong to.
+ * `html:has(<focused mark>)` keeps the rule off when the focused highlight has no marks here
+ * (another page's highlight, or not restored), so a whole page is never dimmed.
  */
 export function initMarkDimming(): void {
   const style = document.createElement('style');

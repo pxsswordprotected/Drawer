@@ -55,7 +55,9 @@ export const NoteInput: React.FC<NoteInputProps> = ({ highlightId, hasNotes }) =
       onFocus={() => setIsFocused(true)}
       onBlur={() => setIsFocused(false)}
       placeholder={hasNotes ? 'Add note' : 'No notes yet'}
-      className="w-full bg-transparent text-text-secondary text-sm resize-none outline-none"
+      // overflow-hidden: the height is fitted to the text, so a scrollbar is never needed, and a
+      // classic one appearing while it is measured would narrow the text and add an empty last line
+      className="w-full bg-transparent text-text-secondary text-sm resize-none overflow-hidden outline-none"
       style={{
         minHeight: '20px',
         color: value || isFocused ? '#F5F5F5' : '#8C8C8C',
@@ -123,7 +125,8 @@ export const NoteItem: React.FC<NoteItemProps> = ({ noteId, highlightId, text })
       onChange={(e) => setValue(e.target.value)}
       onKeyDown={handleKeyDown}
       onBlur={handleSubmit}
-      className="w-full bg-transparent text-text-main text-sm resize-none outline-none"
+      // overflow-hidden: see NoteInput
+      className="w-full bg-transparent text-text-main text-sm resize-none overflow-hidden outline-none"
       style={{
         minHeight: '20px',
         cursor: 'text',

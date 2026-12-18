@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { getPageRoot } from '@/content/shadowRoot';
 import { connectHighlight } from '@/content/connectorGeometry';
 import { useDrawerStore } from '@/store/drawerStore';
-import { useConnectorTuning, type ConnectorTuning } from '@/store/connectorTuning';
+import { CONNECTOR_STYLE, type ConnectorStyle } from '@/shared/connectorStyle';
 
 export interface ConnectorItem {
   key: string; // the tooltip's key
@@ -31,17 +31,17 @@ interface LayerProps {
  * inside fixed or inner-scrolling parts of a page. The lines paint under every tooltip.
  */
 export const TooltipConnectors: React.FC<LayerProps> = ({ items, hoverKey }) => {
-  const tuning = useConnectorTuning();
   const svgRef = useRef<SVGSVGElement>(null);
-  const latest = useRef({ items, hoverKey, tuning });
-  latest.current = { items, hoverKey, tuning };
+  const latest = useRef({ items, hoverKey });
+  latest.current = { items, hoverKey };
   const frame = useRef(0);
   const observer = useRef<ResizeObserver | null>(null);
 
   const update = useCallback(() => {
     const svg = svgRef.current;
     if (!svg) return;
-    const { items: list, hoverKey: hovered, tuning: t } = latest.current;
+    const { items: list, hoverKey: hovered } = latest.current;
+    const t = CONNECTOR_STYLE;
     const root = getPageRoot();
     const origin = root.getBoundingClientRect();
     const hoveredKey = list.some((i) => i.key === hovered) ? hovered : null;
@@ -120,7 +120,6 @@ export const TooltipConnectors: React.FC<LayerProps> = ({ items, hoverKey }) => 
     };
   }, [update, schedule]);
 
-  if (!tuning.enabled) return null;
   return (
     <svg
       ref={svgRef}
@@ -137,7 +136,7 @@ export const TooltipConnectors: React.FC<LayerProps> = ({ items, hoverKey }) => 
       }}
     >
       {items.map((item) => (
-        <ConnectorLine key={item.key} item={item} hovered={item.key === hoverKey} tuning={tuning} />
+        <ConnectorLine key={item.key} item={item} hovered={item.key === hoverKey} />
       ))}
     </svg>
   );
@@ -146,11 +145,11 @@ export const TooltipConnectors: React.FC<LayerProps> = ({ items, hoverKey }) => 
 interface LineProps {
   item: ConnectorItem;
   hovered: boolean;
-  tuning: ConnectorTuning;
 }
 
 /** Halo, line, dot (in that order: `update` addresses them by position). Draws in from the highlight. */
-const ConnectorLine: React.FC<LineProps> = ({ item, hovered, tuning: t }) => {
+const ConnectorLine: React.FC<LineProps> = ({ item, hovered }) => {
+  const t: ConnectorStyle = CONNECTOR_STYLE;
   const color = useDrawerStore(
     (s) => s.allHighlights.find((h) => h.id === item.highlightId)?.color ?? '#ffff02'
   );
