@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getPageRoot } from '@/content/shadowRoot';
 import { connectHighlight } from '@/content/connectorGeometry';
+import { isConnectorRetractDone, useConnectorRetract } from '@/content/connectorRetract';
 import { useDrawerStore } from '@/store/drawerStore';
 import { CONNECTOR_STYLE, type ConnectorStyle } from '@/shared/connectorStyle';
 
@@ -8,7 +9,11 @@ export interface ConnectorItem {
   key: string; // the tooltip's key
   highlightId: string;
   closing: boolean; // the tooltip is animating out: the line retracts
+  deleted: boolean; // its highlight is gone: nothing left to measure, the line fades as last drawn
 }
+
+const RETURN_MS = 450; // a released delete hold: the line draws back out, as the marks grow back
+const RETURN_EASE = 'cubic-bezier(0.25, 1, 0.5, 1)';
 
 const FADE_LENGTH = 600; // px at which the distance fade reaches its full strength
 
@@ -55,6 +60,7 @@ export const TooltipConnectors: React.FC<LayerProps> = ({ items, hoverKey }) => 
     });
     // Read everything first, then write: one layout, however many lines
     const measured = list.map((item) => {
+      if (item.deleted) return null;
       const panel = root.querySelector(`[data-tooltip-key="${item.key}"]`);
       if (!panel) return null;
       const marks = Array.from(
@@ -67,6 +73,8 @@ export const TooltipConnectors: React.FC<LayerProps> = ({ items, hoverKey }) => 
       const g = svg.querySelector<SVGGElement>(`[data-connector="${item.key}"]`);
       if (!g) return;
       const shape = measured[i];
+      // A deleted highlight's marks are gone before its line is: the line stays as last drawn while it fades
+      if (!shape && (item.deleted || isConnectorRetractDone(item.highlightId))) return;
       g.style.visibility = shape ? 'visible' : 'hidden';
       if (!shape) return;
       const [halo, line, dot] = Array.from(g.children);
@@ -159,16 +167,36 @@ const ConnectorLine: React.FC<LineProps> = ({ item, hovered }) => {
     return () => cancelAnimationFrame(id);
   }, []);
 
+  // Its highlight is being deleted by holding it: the line retracts into the dot over the hold, and
+  // when the hold completes the dot fades. Released early, the line draws back out.
+  const retract = useConnectorRetract(item.highlightId);
+  const wasRetracting = useRef(false);
+  const returning = !retract && wasRetracting.current;
+  useLayoutEffect(() => {
+    wasRetracting.current = !!retract;
+  });
+
   const show = drawn && !item.closing;
+  const holding = show && retract !== null;
+  const dotFading = retract?.done === true;
   const ms = show ? t.drawMs : t.exitMs;
   const delay = show ? t.drawDelayMs : 0;
   const ease = show ? 'cubic-bezier(0.22, 1, 0.36, 1)' : 'cubic-bezier(0.4, 0, 1, 1)';
+  const dash = holding
+    ? `${retract.ms}ms linear 0ms`
+    : returning
+      ? `${RETURN_MS}ms ${RETURN_EASE} 0ms`
+      : `${ms}ms ${ease} ${delay}ms`;
   const stroke: React.CSSProperties = {
     strokeDasharray: 1,
-    strokeDashoffset: show ? 0 : 1,
+    strokeDashoffset: show && !retract ? 0 : 1,
     filter: show ? 'blur(0px)' : `blur(${t.blur}px)`,
-    transition: `stroke-dashoffset ${ms}ms ${ease} ${delay}ms, filter ${ms}ms ${ease} ${delay}ms, stroke-width 120ms`,
+    transition: `stroke-dashoffset ${dash}, filter ${ms}ms ${ease} ${delay}ms, stroke-width 120ms`,
   };
+  const dotVisible = show && !dotFading;
+  const dotMs = dotVisible ? t.drawMs : t.exitMs;
+  const dotDelay = dotFading ? 0 : show ? delay : t.exitMs / 2;
+  const dotEase = dotVisible ? ease : 'cubic-bezier(0.4, 0, 1, 1)';
   const width = t.width + (hovered ? t.hoverBoost : 0);
 
   return (
@@ -186,8 +214,8 @@ const ConnectorLine: React.FC<LineProps> = ({ item, hovered }) => {
         r={t.dotRadius}
         fill={color}
         style={{
-          opacity: show ? 1 : 0,
-          transition: `opacity ${ms}ms ${ease} ${show ? delay : ms / 2}ms`,
+          opacity: dotVisible ? 1 : 0,
+          transition: `opacity ${dotMs}ms ${dotEase} ${dotDelay}ms`,
         }}
       />
     </g>

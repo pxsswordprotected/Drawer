@@ -4,6 +4,11 @@ import { debugLog, excerpt, pageTextIncludes, snippetOf } from '@/shared/debugLo
 import { nodeAtXPath, resolveHighlight } from './anchoring';
 import { pageUrl } from '@/shared/pageUrl';
 import { DRAWER_CONFIG, isMetalColor } from '@/shared/constants';
+import {
+  beginConnectorRetract,
+  cancelConnectorRetract,
+  completeConnectorRetract,
+} from './connectorRetract';
 
 // --- Seeded PRNG utilities ---
 
@@ -138,6 +143,7 @@ function attachMarkClickHandler(mark: HTMLElement, highlightId: string): void {
         frag.style.setProperty('background-size', '100% 100%', 'important');
       });
     }
+    cancelConnectorRetract([highlightId]);
 
     activeFragments = [];
     activePointerId = null;
@@ -160,6 +166,7 @@ function attachMarkClickHandler(mark: HTMLElement, highlightId: string): void {
     }
 
     //Immediately destroy the DOM elements!
+    completeConnectorRetract([highlightId]);
     removeHighlightMarks(highlightId, { skipAnimation: true });
 
     useDrawerStore.getState().deleteHighlight(highlightId);
@@ -239,6 +246,7 @@ function attachMarkClickHandler(mark: HTMLElement, highlightId: string): void {
         );
         frag.style.setProperty('background-size', '0% 100%', 'important');
       });
+      beginConnectorRetract([highlightId], HOLD_DELETE_MS - FEEDBACK_DELAY_MS);
 
       pressTimer = setTimeout(() => {
         pressTimer = null;
@@ -1410,6 +1418,7 @@ export function startMarkDeleteSweep(ids: string[], ms: number): void {
     mark.style.setProperty('transition', transition, 'important');
     mark.style.setProperty('background-size', '0% 100%', 'important');
   }
+  beginConnectorRetract(ids, ms);
 }
 
 // What each blinking mark returns to (a second blink while one runs must not start from the lightened state)
@@ -1466,10 +1475,12 @@ export function cancelMarkDeleteSweep(ids: string[]): void {
     mark.style.setProperty('transition', MARK_TRANSITION, 'important');
     mark.style.setProperty('background-size', '100% 100%', 'important');
   }
+  cancelConnectorRetract(ids);
 }
 
 /** The hold completed: the marks are already empty, so they go without another animation */
 export function removeMarksAfterSweep(ids: string[]): void {
+  completeConnectorRetract(ids);
   for (const id of ids) removeHighlightMarks(id, { skipAnimation: true });
 }
 

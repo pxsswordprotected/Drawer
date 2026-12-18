@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { getPageRoot, pageOrigin } from '@/content/shadowRoot';
 import { useDrawerStore } from '@/store/drawerStore';
 import { DRAWER_CONFIG, PANEL_SURFACE_CLASS } from '@/shared/constants';
+import { CONNECTOR_STYLE } from '@/shared/connectorStyle';
 import type { TooltipEntry } from '@/shared/types';
 import { placeTooltip, TOOLTIP_GAP } from '@/content/tooltipGeometry';
 import type { Highlight } from '@/shared/types';
@@ -30,6 +31,7 @@ interface Drag {
 interface Item {
   entry: TooltipEntry;
   closing: boolean; // gone from the store, playing its exit animation
+  deleted?: boolean; // its highlight was deleted: no panel left, only its connector fading out
 }
 
 /**
@@ -83,6 +85,15 @@ export const HighlightTooltip: React.FC = () => {
   const onExited = useCallback((key: string) => {
     setItems((prev) => prev.filter((i) => i.entry.key !== key || !i.closing));
   }, []);
+  // A pinned tooltip's line outlives its highlight for a moment, to fade; a hover tooltip just goes
+  const onDeleted = useCallback(
+    (key: string, pinned: boolean) => {
+      if (!pinned) return onExited(key);
+      setItems((prev) => prev.map((i) => (i.entry.key === key ? { ...i, deleted: true } : i)));
+      setTimeout(() => onExited(key), CONNECTOR_STYLE.exitMs);
+    },
+    [onExited]
+  );
   const onRaise = useCallback((key: string) => {
     setRaised((prev) => ({ ...prev, [key]: ++raiseCount.current }));
   }, []);
@@ -97,6 +108,7 @@ export const HighlightTooltip: React.FC = () => {
             key: i.entry.key,
             highlightId: i.entry.target.highlightId,
             closing: i.closing,
+            deleted: !!i.deleted,
           }))}
         hoverKey={hoverKey}
       />
@@ -109,6 +121,7 @@ export const HighlightTooltip: React.FC = () => {
           onRaise={onRaise}
           onHover={setHoverKey}
           onExited={onExited}
+          onDeleted={onDeleted}
         />
       ))}
     </>,
@@ -123,6 +136,7 @@ interface TooltipPanelProps {
   onRaise: (key: string) => void;
   onHover: (key: string | null) => void;
   onExited: (key: string) => void;
+  onDeleted: (key: string, pinned: boolean) => void;
 }
 
 /** One tooltip: places itself next to its highlight when it opens, and can be dragged (which pins it) */
@@ -133,6 +147,7 @@ const TooltipPanel: React.FC<TooltipPanelProps> = ({
   onRaise,
   onHover,
   onExited,
+  onDeleted,
 }) => {
   const { key, target, pinned } = entry;
   const highlight = useDrawerStore((s) => s.allHighlights.find((h) => h.id === target.highlightId));
@@ -152,8 +167,8 @@ const TooltipPanel: React.FC<TooltipPanelProps> = ({
 
   // Its highlight was deleted while it was animating out: there is nothing left to animate
   useEffect(() => {
-    if (closing && !highlight) onExited(key);
-  }, [closing, highlight, key, onExited]);
+    if (closing && !highlight) onDeleted(key, pinned);
+  }, [closing, highlight, key, pinned, onDeleted]);
 
   if (!highlight) return null;
 
