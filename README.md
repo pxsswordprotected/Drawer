@@ -60,7 +60,7 @@ with Settings → Restore backup.
 npm run build:extension:debug   # same as build:extension, plus the debug log
 ```
 
-Load `dist/` as an unpacked extension (Manifest V2: use Helium or Firefox). The extension then records
+Load `dist/` as an unpacked extension (Manifest V3: Chrome, Helium and other Chromium browsers, or Firefox 121+ through `about:debugging`). The extension then records
 structured events (highlight saves, restores on revisit, clicks/holds on highlights, drawer open/close,
 the extension's own errors) to extension storage, capped at the 20 most recent page loads. In
 Settings → General, **Export log** downloads them as `drawer-debug-<date>.json` and **Clear** empties

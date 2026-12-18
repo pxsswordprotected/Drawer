@@ -31,7 +31,7 @@ function resize(source: ImageBitmap | OffscreenCanvas, scale: number): Offscreen
 }
 
 async function thumbnail(dataUrl: string): Promise<Blob> {
-  // A hidden MV2 event page may never paint, leaving HTMLImageElement.decode()
+  // A hidden background page may never paint, leaving HTMLImageElement.decode()
   // pending indefinitely. Decode the browser's local data URL without a document.
   const image = await createImageBitmap(await (await fetch(dataUrl)).blob());
   let canvas: OffscreenCanvas;

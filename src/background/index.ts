@@ -77,7 +77,7 @@ api.runtime.onMessage.addListener(
   }
 );
 
-// MV2 Chromium messages use JSON. Only the requested small thumbnail crosses
+// Chromium extension messages use JSON. Only the requested small thumbnail crosses
 // into the isolated content script; no URL is published to the page.
 async function previewData(url: string): Promise<string | null> {
   const image = await readPreview(url);
