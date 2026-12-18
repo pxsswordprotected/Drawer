@@ -17,7 +17,7 @@ import styles from './HighlightsDrawer.module.css';
 import tooltipStyles from './HighlightTooltip.module.css';
 
 const DRAG_THRESHOLD = 4; // px the pointer must travel before a press becomes a drag (and pins)
-const NO_DRAG = 'button, input, textarea, select, a, [contenteditable]'; // presses here keep their own behavior
+const NO_DRAG = 'button, input, textarea, select, a, [contenteditable], [data-color-picker]'; // presses here keep their own behavior
 
 interface Drag {
   pointerId: number;

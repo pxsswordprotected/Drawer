@@ -41,6 +41,7 @@
 .picker {
   position: relative;
   flex-shrink: 0;
+  cursor: default; /* the gaps between swatches, and the invisible hover area, are not part of the tooltip's grab surface */
 }
 
 .swatch {
