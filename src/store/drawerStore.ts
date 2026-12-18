@@ -7,6 +7,7 @@ import {
   SiteFolders,
   StoredChange,
   StoredData,
+  TooltipEntry,
   TooltipTarget,
 } from '@/shared/types';
 import { oldestFirst, storageService } from '@/shared/storage';
@@ -33,12 +34,12 @@ export interface DrawerState {
   drawerTrigger: DrawerTrigger;
   logoResetCount: number;
   defaultColor: string;
-  tooltip: TooltipTarget | null; // Hover tooltip over a highlight; never set while the drawer is open
-  tooltipPinned: boolean; // The user dragged the tooltip: it stays until unpinned, replaced or the drawer opens. Only meaningful while `tooltip` is set
+  tooltip: TooltipEntry | null; // The hover tooltip: at most one, goes away when the cursor leaves. Never set while the drawer is open
+  pinnedTooltips: TooltipEntry[]; // Tooltips the user dragged: each stays (set down in the page, drawer open or not) until unpinned or dismissed with Escape; oldest first
 
   showTooltip: (target: TooltipTarget) => void;
-  pinTooltip: () => void;
-  hideTooltip: () => void;
+  pinTooltip: (key: string) => void;
+  hideTooltip: (key?: string) => void; // The hover tooltip, or the one with this key
   openDrawer: (trigger: DrawerTrigger) => void;
   closeDrawer: () => void;
   toggleDrawer: (trigger?: DrawerTrigger) => void;
@@ -100,8 +101,13 @@ function applyChange(state: DrawerState, change: StoredChange): Partial<DrawerSt
     if (state.pendingScrollHighlightId && !highlights.has(state.pendingScrollHighlightId)) {
       next.pendingScrollHighlightId = null;
     }
-    if (state.tooltip && !highlights.has(state.tooltip.highlightId)) {
+    if (state.tooltip && !highlights.has(state.tooltip.target.highlightId)) {
       next.tooltip = null;
+    }
+    if (state.pinnedTooltips.some((t) => !highlights.has(t.target.highlightId))) {
+      next.pinnedTooltips = state.pinnedTooltips.filter((t) =>
+        highlights.has(t.target.highlightId)
+      );
     }
   }
 
@@ -186,8 +192,9 @@ export const useDrawerStore = create<DrawerState>((set, get) => ({
   logoResetCount: 0,
   defaultColor: DEFAULT_SETTINGS.defaultColor,
   tooltip: null,
-  tooltipPinned: false,
+  pinnedTooltips: [],
 
+  // A hover tooltip gives way to the drawer; pinned ones stay where they are
   openDrawer: (trigger: DrawerTrigger) =>
     set({ isOpen: true, drawerTrigger: trigger, tooltip: null }),
   // Closing keeps selectedHighlightId so the drawer's contents stay still during the exit
@@ -205,15 +212,30 @@ export const useDrawerStore = create<DrawerState>((set, get) => ({
       drawerTrigger: !state.isOpen ? trigger : null,
       ...(!state.isOpen && { tooltip: null }),
     })),
-  // The open drawer always wins: a tooltip never coexists with it
+  // The open drawer always wins: no new hover tooltip opens while it is (pinned ones just stay).
+  // A highlight with a tooltip pinned already does not get a second one.
   showTooltip: (target) => {
-    if (!get().isOpen) set({ tooltip: target, tooltipPinned: false });
+    const state = get();
+    if (state.isOpen) return;
+    if (state.pinnedTooltips.some((t) => t.target.highlightId === target.highlightId)) return;
+    set({ tooltip: { key: crypto.randomUUID(), target, pinned: false } });
   },
-  pinTooltip: () => {
-    if (get().tooltip && !get().tooltipPinned) set({ tooltipPinned: true });
+  // The hover tooltip becomes a pinned one: same key, so the open panel carries on as it is
+  pinTooltip: (key) => {
+    const hover = get().tooltip;
+    if (hover?.key !== key) return;
+    set((state) => ({
+      tooltip: null,
+      pinnedTooltips: [...state.pinnedTooltips, { ...hover, pinned: true }],
+    }));
   },
-  hideTooltip: () => {
-    if (get().tooltip) set({ tooltip: null });
+  hideTooltip: (key) => {
+    const state = get();
+    if (key === undefined || state.tooltip?.key === key) {
+      if (state.tooltip) set({ tooltip: null });
+    } else if (state.pinnedTooltips.some((t) => t.key === key)) {
+      set({ pinnedTooltips: state.pinnedTooltips.filter((t) => t.key !== key) });
+    }
   },
   setLogoPosition: (position) => set({ logoPosition: position }),
 

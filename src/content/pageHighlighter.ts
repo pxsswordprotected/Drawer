@@ -4,6 +4,11 @@ import { debugLog, excerpt, pageTextIncludes, snippetOf } from '@/shared/debugLo
 import { nodeAtXPath, resolveHighlight } from './anchoring';
 import { pageUrl } from '@/shared/pageUrl';
 import { DRAWER_CONFIG, isMetalColor } from '@/shared/constants';
+import {
+  beginConnectorRetract,
+  cancelConnectorRetract,
+  completeConnectorRetract,
+} from './connectorRetract';
 
 // --- Seeded PRNG utilities ---
 
@@ -138,6 +143,7 @@ function attachMarkClickHandler(mark: HTMLElement, highlightId: string): void {
         frag.style.setProperty('background-size', '100% 100%', 'important');
       });
     }
+    cancelConnectorRetract([highlightId]);
 
     activeFragments = [];
     activePointerId = null;
@@ -160,6 +166,7 @@ function attachMarkClickHandler(mark: HTMLElement, highlightId: string): void {
     }
 
     //Immediately destroy the DOM elements!
+    completeConnectorRetract([highlightId]);
     removeHighlightMarks(highlightId, { skipAnimation: true });
 
     useDrawerStore.getState().deleteHighlight(highlightId);
@@ -239,6 +246,7 @@ function attachMarkClickHandler(mark: HTMLElement, highlightId: string): void {
         );
         frag.style.setProperty('background-size', '0% 100%', 'important');
       });
+      beginConnectorRetract([highlightId], HOLD_DELETE_MS - FEEDBACK_DELAY_MS);
 
       pressTimer = setTimeout(() => {
         pressTimer = null;
@@ -1410,6 +1418,7 @@ export function startMarkDeleteSweep(ids: string[], ms: number): void {
     mark.style.setProperty('transition', transition, 'important');
     mark.style.setProperty('background-size', '0% 100%', 'important');
   }
+  beginConnectorRetract(ids, ms);
 }
 
 // What each blinking mark returns to (a second blink while one runs must not start from the lightened state)
@@ -1466,10 +1475,12 @@ export function cancelMarkDeleteSweep(ids: string[]): void {
     mark.style.setProperty('transition', MARK_TRANSITION, 'important');
     mark.style.setProperty('background-size', '100% 100%', 'important');
   }
+  cancelConnectorRetract(ids);
 }
 
 /** The hold completed: the marks are already empty, so they go without another animation */
 export function removeMarksAfterSweep(ids: string[]): void {
+  completeConnectorRetract(ids);
   for (const id of ids) removeHighlightMarks(id, { skipAnimation: true });
 }
 
@@ -1485,11 +1496,18 @@ export function recolorHighlightMarks(highlightId: string, color: string): void 
   if (wasMetal !== isMetalColor(color)) layoutHighlight(highlightId, false);
 }
 
+/** The highlights kept at full colour: the drawer's selection while it is open, else every one with a tooltip */
+function focusedHighlightIds(s: DrawerState): string[] {
+  if (s.isOpen) return s.selectedHighlightId ? [s.selectedHighlightId] : [];
+  return s.tooltip ? [s.tooltip.target.highlightId] : [];
+}
+
 /**
- * While a highlight is focused in the open drawer, or hovered with its notes tooltip open, fade
- * the colour of every other mark on this page. `html:has(<focused mark>)` keeps the rule off
- * when the focused highlight has no marks here (another page's highlight, or not restored), so
- * a whole page is never dimmed.
+ * While a highlight is focused in the open drawer, or its hover notes tooltip is showing, fade the
+ * colour of every other mark on this page. Pinned tooltips don't dim anything: they stay open for
+ * as long as the user likes, and their connector lines already say which highlight they belong to.
+ * `html:has(<focused mark>)` keeps the rule off when the focused highlight has no marks here
+ * (another page's highlight, or not restored), so a whole page is never dimmed.
  */
 export function initMarkDimming(): void {
   const style = document.createElement('style');
@@ -1500,24 +1518,19 @@ export function initMarkDimming(): void {
     `@property ${DIM_VAR} { syntax: '<number>'; inherits: false; initial-value: 1; }\n` +
     `@property ${COLOR_VAR} { syntax: '<color>'; inherits: false; initial-value: transparent; }`;
   const render = (s: DrawerState) => {
-    const focusedId = s.isOpen ? s.selectedHighlightId : (s.tooltip?.highlightId ?? null);
-    if (!focusedId) {
+    const focusedIds = focusedHighlightIds(s);
+    if (focusedIds.length === 0) {
       style.textContent = registration;
       return;
     }
-    const focused = `[data-highlight-id="${CSS.escape(focusedId)}"]`;
+    const focused = focusedIds.map((id) => `[data-highlight-id="${CSS.escape(id)}"]`);
+    const anyFocused = focused.map((f) => `mark${f}`).join(', ');
     style.textContent = `${registration}
-html:has(mark${focused}) mark[data-highlight-id]:not(${focused}) { ${DIM_VAR}: ${DIM_LEVEL} !important; }`;
+html:has(:is(${anyFocused})) mark[data-highlight-id]:not(:is(${focused.join(', ')})) { ${DIM_VAR}: ${DIM_LEVEL} !important; }`;
   };
   render(useDrawerStore.getState());
   useDrawerStore.subscribe((s, prev) => {
-    if (
-      s.isOpen !== prev.isOpen ||
-      s.selectedHighlightId !== prev.selectedHighlightId ||
-      s.tooltip?.highlightId !== prev.tooltip?.highlightId
-    ) {
-      render(s);
-    }
+    if (focusedHighlightIds(s).join() !== focusedHighlightIds(prev).join()) render(s);
   });
 }
 

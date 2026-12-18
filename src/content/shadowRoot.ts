@@ -2,9 +2,39 @@
 
 import { DRAWER_CONFIG } from '@/shared/constants';
 
+const PAGE_ROOT_ID = 'page-root';
+// A zero-size box at the document's top-left corner: what is placed in it scrolls with the page
+const PAGE_ROOT_CSS = 'position: absolute; top: 0; left: 0; width: 0; height: 0';
+
 interface ShadowRootUI {
   shadowRoot: ShadowRoot;
   reactRoot: HTMLDivElement;
+}
+
+/**
+ * The layer for UI that belongs to the page rather than the viewport: placed in it, a pinned notes
+ * tooltip scrolls away with the content it was set down next to. Everything else lives in the
+ * viewport-fixed `#react-root`. Outside the extension (the dev page) it is a plain element under <html>.
+ */
+export function getPageRoot(): HTMLElement {
+  const inShadow = document
+    .getElementById(DRAWER_CONFIG.SHADOW_DOM_ID)
+    ?.shadowRoot?.getElementById(PAGE_ROOT_ID);
+  if (inShadow) return inShadow;
+  let el = document.getElementById(PAGE_ROOT_ID);
+  if (!el) {
+    el = document.createElement('div');
+    el.id = PAGE_ROOT_ID;
+    el.style.cssText = `${PAGE_ROOT_CSS}; z-index: ${DRAWER_CONFIG.Z_INDEX}`;
+    document.documentElement.appendChild(el);
+  }
+  return el;
+}
+
+/** Where the page layer's corner is in the viewport now (it moves as the page scrolls) */
+export function pageOrigin(): { x: number; y: number } {
+  const r = getPageRoot().getBoundingClientRect();
+  return { x: r.left, y: r.top };
 }
 
 /**
@@ -16,13 +46,18 @@ export function createShadowRootUI(): ShadowRootUI {
   // needs is inline `!important`, which no page rule can beat. `all: initial` first (it also
   // stops the page's inherited text styles at the boundary); it leaves `direction` and
   // `unicode-bidi` alone, so a page with dir="rtl" would flip our layout without the last two.
+  // The host is a zero-size box at the document's corner: `#page-root` inside it scrolls with the
+  // page, `#react-root` is fixed to the viewport.
   const container = document.createElement('div');
   container.id = DRAWER_CONFIG.SHADOW_DOM_ID;
   container.style.cssText = [
     'all: initial',
     'display: block',
-    'position: fixed',
-    'inset: 0',
+    'position: absolute',
+    'top: 0',
+    'left: 0',
+    'width: 0',
+    'height: 0',
     `z-index: ${DRAWER_CONFIG.Z_INDEX}`,
     'pointer-events: none', // Let clicks pass through to page
     'direction: ltr',
@@ -30,8 +65,8 @@ export function createShadowRootUI(): ShadowRootUI {
   ]
     .map((declaration) => `${declaration} !important`)
     .join(';');
-  // Under <html>, not <body>: a transform, filter or contain on the body would make this
-  // `fixed` box relative to it, and pages that rebuild the body would remove it
+  // Under <html>, not <body>: a transform, filter or contain on the body would make the `fixed`
+  // layer inside relative to it, and pages that rebuild the body would remove it
   const root = document.documentElement;
   root.appendChild(container);
   new MutationObserver(() => {
@@ -48,6 +83,13 @@ export function createShadowRootUI(): ShadowRootUI {
   shadowRoot.appendChild(reactRoot);
   keepUiSelectionsInside(shadowRoot, reactRoot);
 
+  // After #react-root, so what is placed here paints over the drawer
+  const pageRoot = document.createElement('div');
+  pageRoot.id = PAGE_ROOT_ID;
+  pageRoot.style.pointerEvents = 'auto';
+  shadowRoot.appendChild(pageRoot);
+  keepUiSelectionsInside(shadowRoot, pageRoot);
+
   // Add base styles to ensure proper rendering
   const baseStyles = document.createElement('style');
   baseStyles.textContent = `
@@ -56,6 +98,19 @@ export function createShadowRootUI(): ShadowRootUI {
     }
 
     #react-root {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+    }
+
+    #page-root {
+      ${PAGE_ROOT_CSS};
+    }
+
+    #react-root,
+    #page-root {
       display: block;
       font-size: 16px; /* otherwise the user's browser default size, which em-based sizes follow */
       font-family: 'Geist', system-ui, -apple-system, sans-serif;

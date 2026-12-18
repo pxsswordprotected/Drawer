@@ -16,7 +16,6 @@ const CLOSE_GRACE_MS = 120; // cursor outside the highlight, cone and tooltip th
 const CONE_STALL_MS = 400; // cursor stopped inside the cone without arriving closes it
 
 const MARK_SELECTOR = 'mark[data-highlight-id]';
-const TOOLTIP_SELECTOR = '[data-highlight-tooltip]';
 const LISTEN = { capture: true, passive: true } as const;
 
 const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
@@ -67,16 +66,24 @@ export function initHighlightHover(ui: ShadowRoot): void {
 
   const store = () => useDrawerStore.getState();
 
-  /** The tooltip's live box: its height follows its content (`offsetHeight` ignores the enter/exit scale) */
+  /** The hover tooltip's panel (pinned ones are not this file's business while the cursor moves) */
+  const hoverEl = () => {
+    const key = store().tooltip?.key;
+    return key ? ui.querySelector<HTMLElement>(`[data-tooltip-key="${key}"]`) : null;
+  };
+
+  /** The hover tooltip's live box: its height follows its content (`offsetHeight` ignores the enter/exit scale) */
   const tooltipBox = (place: TooltipPlacement): Rect => {
-    const el = ui.querySelector<HTMLElement>(TOOLTIP_SELECTOR);
+    const el = hoverEl();
     return tooltipRect(place, el ? el.offsetHeight : place.maxHeight);
   };
 
   const focusWithin = () => {
     const active = ui.activeElement;
-    return !!active && !!ui.querySelector(TOOLTIP_SELECTOR)?.contains(active);
+    return !!active && !!hoverEl()?.contains(active);
   };
+
+  const isPinned = (id: string) => store().pinnedTooltips.some((t) => t.target.highlightId === id);
 
   const cancelArm = () => {
     clearTimeout(armTimer);
@@ -94,9 +101,8 @@ export function initHighlightHover(ui: ShadowRoot): void {
     closeKind = kind;
     closeTimer = setTimeout(() => {
       closeKind = null;
-      // Pinned: only unpinning, Escape, another highlight or the drawer closes it.
       // A note box has focus: stay open for typing. Click-away, Escape or focusout close it.
-      if (!store().tooltipPinned && !focusWithin()) store().hideTooltip();
+      if (!focusWithin()) store().hideTooltip();
     }, ms);
   };
 
@@ -123,16 +129,11 @@ export function initHighlightHover(ui: ShadowRoot): void {
 
       const mark = markAt(e.target);
       const id = mark?.dataset.highlightId;
-      const hovered = mark && exists(id) ? { mark, id } : null;
+      // A highlight that already has a tooltip pinned is not hovered for this purpose: it has its tooltip
+      const hovered = mark && exists(id) && !isPinned(id) ? { mark, id } : null;
 
-      const tip = state.tooltip;
-      if (tip && state.tooltipPinned) {
-        // Pinned: it no longer follows its highlight. Only resting on another highlight replaces it.
-        if (!hovered || hovered.id === tip.highlightId) {
-          cancelArm();
-          return;
-        }
-      } else if (tip) {
+      const tip = state.tooltip?.target;
+      if (tip) {
         const place = placeTooltip(tip, viewport());
         const rect = tooltipBox(place);
         if (isInRect(point, rect)) {
@@ -178,18 +179,20 @@ export function initHighlightHover(ui: ShadowRoot): void {
     'pointerdown',
     (e) => {
       cancelArm();
-      const tip = store().tooltip;
-      if (!tip || store().tooltipPinned) return;
+      const tip = store().tooltip?.target;
+      if (!tip) return;
       const rect = tooltipBox(placeTooltip(tip, viewport()));
       if (!isInRect({ x: e.clientX, y: e.clientY }, rect)) store().hideTooltip();
     },
     LISTEN
   );
 
-  // The tooltip is position: fixed, so it would detach from its highlight
+  // A hover tooltip's place (and the safe zone around it) is worked out in viewport coordinates,
+  // so a scroll would leave both behind its highlight. Pinned ones are set down in the page and
+  // scroll with it; none of this touches them.
   const closeNow = () => {
     cancelArm();
-    if (!store().tooltipPinned) store().hideTooltip();
+    store().hideTooltip();
   };
   window.addEventListener('scroll', closeNow, LISTEN);
   window.addEventListener('resize', closeNow, { passive: true });
@@ -200,9 +203,22 @@ export function initHighlightHover(ui: ShadowRoot): void {
     'keydown',
     (e) => {
       if (e.key !== 'Escape') return;
-      dismissing = true;
-      store().hideTooltip();
-      dismissing = false;
+      const s = store();
+      if (s.isOpen && s.pinnedTooltips.length > 0) return; // the drawer's Escape: it closes, the pins stay
+      // Closes one tooltip per press: the one holding focus, else the hover one, else the newest pinned
+      const focusedKey = (
+        ui.activeElement?.closest('[data-tooltip-key]') as HTMLElement | null | undefined
+      )?.dataset.tooltipKey;
+      const key =
+        focusedKey ?? s.tooltip?.key ?? s.pinnedTooltips[s.pinnedTooltips.length - 1]?.key;
+      if (key === undefined) return;
+      if (key === s.tooltip?.key) {
+        dismissing = true;
+        s.hideTooltip();
+        dismissing = false;
+      } else {
+        s.hideTooltip(key);
+      }
     },
     { capture: true, passive: true }
   );
@@ -210,7 +226,7 @@ export function initHighlightHover(ui: ShadowRoot): void {
   // Focus left the tooltip (the one thing that kept it open): close unless the cursor is still on its way
   ui.addEventListener('focusout', () => {
     requestAnimationFrame(() => {
-      const tip = store().tooltip;
+      const tip = store().tooltip?.target;
       if (!tip || focusWithin()) return;
       if (lastPoint) {
         const place = placeTooltip(tip, viewport());
