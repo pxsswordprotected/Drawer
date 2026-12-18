@@ -30,6 +30,58 @@ const HIDDEN_SELECTION: SelectionState = Object.freeze({
   selectedText: '',
 });
 
+// Plus icon: ~30px button. Offsets keep it clear of the arrow cursor's glyph (~12x19px).
+const ICON_SIZE = 30;
+const ICON_OFFSET_X = 12;
+const ICON_OFFSET_Y = 14;
+// How far past the selection's bounding box the icon may drift to follow the cursor
+const ICON_SELECTION_MARGIN = 16;
+const ICON_VIEWPORT_MARGIN = 8;
+
+/** True when the selection was made right-to-left / bottom-to-top (focus before anchor) */
+function isBackwardSelection(selection: Selection): boolean {
+  const { anchorNode, focusNode } = selection;
+  if (!anchorNode || !focusNode) return false;
+  // setEnd before the start collapses the range onto the end, so a collapsed result means backward
+  const probe = document.createRange();
+  probe.setStart(anchorNode, selection.anchorOffset);
+  probe.setEnd(focusNode, selection.focusOffset);
+  return probe.collapsed;
+}
+
+/**
+ * Top-left for the plus icon: next to where the pointer was released (below-right after a
+ * forward drag, above-left after a backward one, so it stays off the selected text), but kept
+ * within a small margin of the selection so it never strays from the highlighted text.
+ */
+function placePlusIcon(rect: DOMRect, pointerX: number, pointerY: number, backward: boolean) {
+  const half = ICON_SIZE / 2;
+  const dir = backward ? -1 : 1;
+  const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));
+  const centerX = clamp(
+    pointerX + dir * (ICON_OFFSET_X + half),
+    rect.left - ICON_SELECTION_MARGIN,
+    rect.right + ICON_SELECTION_MARGIN
+  );
+  const centerY = clamp(
+    pointerY + dir * (ICON_OFFSET_Y + half),
+    rect.top - ICON_SELECTION_MARGIN,
+    rect.bottom + ICON_SELECTION_MARGIN
+  );
+  return {
+    x: clamp(
+      centerX - half,
+      ICON_VIEWPORT_MARGIN,
+      window.innerWidth - ICON_SIZE - ICON_VIEWPORT_MARGIN
+    ),
+    y: clamp(
+      centerY - half,
+      ICON_VIEWPORT_MARGIN,
+      window.innerHeight - ICON_SIZE - ICON_VIEWPORT_MARGIN
+    ),
+  };
+}
+
 /** True when focus is in a text <input> or <textarea> (looking through open shadow roots) */
 function isTextFieldFocused(): boolean {
   let active: Element | null = document.activeElement;
@@ -56,6 +108,8 @@ export function useSelectionHandler() {
       return;
     }
     clickCountRef.current = event.detail;
+    const pointerX = event.clientX;
+    const pointerY = event.clientY;
 
     // Small delay to let selection settle
     setTimeout(() => {
@@ -123,11 +177,8 @@ export function useSelectionHandler() {
       // Get the bounding rect of the selection
       const rect = selRange.getBoundingClientRect();
 
-      // Position the plus icon at the end of the selection (bottom-right)
-      // Add screen edge check to prevent off-screen positioning
-      const rawX = rect.right + 8; // 8px offset to the right
-      const x = Math.min(rawX, window.innerWidth - 40); // Keep 40px from edge
-      const y = rect.bottom - 12; // Slightly above bottom
+      // Position the plus icon next to where the pointer was released, near the selection
+      const { x, y } = placePlusIcon(rect, pointerX, pointerY, isBackwardSelection(selection));
 
       setSelectionState({
         visible: true,
