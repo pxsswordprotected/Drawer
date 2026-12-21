@@ -65,18 +65,15 @@ const ScopePicker: React.FC = () => {
     };
   }, [open]);
 
-  const border = 2; // 1px each side
   return (
     // Holds the closed pill's place in the row; the open pill spreads over whatever is to its right
-    <div
-      ref={rootRef}
-      className="relative shrink-0 h-9"
-      style={{ width: box ? box.closed + border : undefined }}
-    >
+    <div ref={rootRef} className="relative shrink-0 h-8" style={{ width: box?.closed }}>
+      {/* A raised control, like the drawer's buttons: button fill, bevel, 8px radius. Hover only
+          lightens it while closed; open, each scope reacts on its own. */}
       <div
         data-open={open || undefined}
-        className={`${styles.pill} absolute left-0 inset-y-0 z-10 flex items-center overflow-hidden rounded border border-text-main bg-bg-main`}
-        style={{ width: box ? (open ? box.open : box.closed) + border : undefined }}
+        className={`${styles.pill} absolute left-0 inset-y-0 z-10 flex items-center overflow-hidden rounded bg-button shadow-bevel hover:bg-button-hover data-[open]:hover:bg-button`}
+        style={{ width: box ? (open ? box.open : box.closed) : undefined }}
       >
         <div
           ref={rowRef}
