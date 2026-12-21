@@ -15,9 +15,12 @@ Source of truth: `tailwind.config.ts` (Tailwind tokens) and `src/shared/constant
 |---|---|---|
 | `text-xs` | 12px / 16px | Settings section labels, "Notes" label, inline error messages |
 | `text-sm` | 14px / 20px | Highlight text, notes, buttons (most UI text) |
-| `text-base` | 16px / 24px | Page group titles |
+| `text-base` | 16px / 24px | Page group titles; library page counts and dates |
+| `text-xl` | 20px / 28px | Library quotes, notes and search scopes |
+| `text-2xl` | 24px / 32px | Library search box |
+| `text-3xl` | 32px / 40px | Library page titles |
 
-`text-lg` (18px) and `text-xl` (20px) exist but are unused in the drawer.
+`text-lg` (18px) exists but is unused. The library page (`library.html`) uses only 16, 20, 24 and 32px.
 
 ### Weights
 

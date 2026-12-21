@@ -8,6 +8,7 @@ A browser extension for saving and organizing text highlights & notes across the
 
 - Highlight text on any webpage and save it
 - View all your highlights in a floating drawer, grouped by page
+- Browse every saved page, its highlights and notes in the library (click the toolbar button)
 - Add notes to highlights
 - Color-code highlights 
 - Export highlights to json or md (soon)

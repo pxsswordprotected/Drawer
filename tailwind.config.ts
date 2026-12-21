@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 export default {
-  content: ['./src/**/*.{ts,tsx}'],
+  content: ['./src/**/*.{ts,tsx}', './library.html'],
   theme: {
     extend: {
       colors: {
@@ -54,6 +54,8 @@ export default {
         base: ['16px', { lineHeight: '24px', fontWeight: '300' }],
         lg: ['18px', { lineHeight: '28px', fontWeight: '300' }],
         xl: ['20px', { lineHeight: '28px', fontWeight: '300' }],
+        '2xl': ['24px', { lineHeight: '32px', fontWeight: '300' }],
+        '3xl': ['32px', { lineHeight: '40px', fontWeight: '300' }],
       },
 
       // Simple shadows for dark mode (subtle)

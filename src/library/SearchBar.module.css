@@ -1,0 +1,30 @@
+/* The scope pill opening to the right, and closing around the picked scope: the pill's width and
+   the row's slide move together */
+.pill {
+  transition: width 200ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.row {
+  transition: transform 200ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.option {
+  transition:
+    opacity 150ms ease-out,
+    filter 150ms ease-out,
+    color 150ms ease-out;
+}
+
+/* Scopes other than the current one show only while the pill is open */
+.option:not([data-shown]) {
+  opacity: 0;
+  filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill,
+  .row,
+  .option {
+    transition: none;
+  }
+}

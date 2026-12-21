@@ -33,6 +33,26 @@ export default defineConfig(({ mode }) => {
     };
   }
 
+  // Library: the extension's own page (library.html), written next to the content script by
+  // `build:extension`. An extension page loads ES modules, so this is a normal page build.
+  if (mode === 'library') {
+    return {
+      plugins,
+      define: { __DRAWER_DEBUG__: 'false' },
+      resolve: {
+        alias: {
+          '@': path.resolve(__dirname, './src'),
+        },
+      },
+      build: {
+        emptyOutDir: false,
+        rollupOptions: {
+          input: path.resolve(__dirname, 'library.html'),
+        },
+      },
+    };
+  }
+
   if (mode === 'extension' || mode === 'extension-debug') {
     return {
       plugins,

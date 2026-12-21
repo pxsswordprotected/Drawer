@@ -2,8 +2,8 @@
 // when idle. It forwards keyboard commands to the active tab, and it is the one writer of
 // stored data: tabs send it WriteOps and it applies them one at a time, in the order they
 // arrive, so two tabs can never overwrite each other's changes (see shared/storage.ts). It also
-// opens saved pages for the drawer (switching to a tab that already shows one). It keeps nothing
-// in memory between events.
+// opens saved pages for the drawer (switching to a tab that already shows one), and the toolbar
+// button opens the library page. It keeps nothing in memory between events.
 import { runWrite } from '@/shared/storage';
 import { OPEN_PAGE_MESSAGE, WRITE_MESSAGE } from '@/shared/constants';
 import { openPage, type TabOpener } from './openPage';
@@ -61,6 +61,16 @@ const opener: TabOpener = {
     await api.tabs.create({ url, openerTabId });
   },
 };
+
+// The toolbar button opens the library (library.html), or switches to the tab already showing it
+api.action.onClicked.addListener(async () => {
+  const url = api.runtime.getURL('library.html');
+  const open = (await opener.allTabs()).find(
+    (tab) => tab.id !== undefined && tab.url?.startsWith(url)
+  );
+  if (open?.id !== undefined) await opener.focus({ id: open.id, windowId: open.windowId });
+  else await opener.create(url, undefined);
+});
 
 api.runtime.onMessage.addListener(
   (

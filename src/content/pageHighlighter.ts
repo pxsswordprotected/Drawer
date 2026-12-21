@@ -75,6 +75,8 @@ const DIM_TRANSITION = `${DIM_VAR} 150ms cubic-bezier(0.19, 1, 0.22, 1)`; // sam
 const COLOR_VAR = '--drawer-mark-color';
 const COLOR_TRANSITION = `${COLOR_VAR} 150ms cubic-bezier(0.19, 1, 0.22, 1)`;
 const MARK_SELECTOR = 'mark[data-highlight-id]';
+// Highlights drawn by paintQuote on an extension page: only their look, nothing to click or hold
+const pictures = new Set<string>();
 
 // ─── Marks leave the page's text alone ───
 //
@@ -433,7 +435,12 @@ const LINE_BREAK_RUN = /[\r\n]+/;
  * document order to avoid offset invalidation when splitting text nodes.
  * Returns how many layout-whitespace text nodes it skipped (for the debug log).
  */
-export function applyHighlightToRange(range: Range, highlightId: string, color: string): number {
+export function applyHighlightToRange(
+  range: Range,
+  highlightId: string,
+  color: string,
+  animate = true
+): number {
   const treeWalker = document.createTreeWalker(
     range.commonAncestorContainer,
     NodeFilter.SHOW_TEXT,
@@ -565,7 +572,7 @@ export function applyHighlightToRange(range: Range, highlightId: string, color: 
   }
   // The preview, if one was showing, fades out while the lines draw in over it
   releaseSelectionPreview(highlightId);
-  layoutHighlight(highlightId, true);
+  layoutHighlight(highlightId, animate);
   return skippedWhitespaceNodes;
 }
 
@@ -829,8 +836,8 @@ function layerCss(look: MarkLook, size: string, transition: string): string {
        padding: 0 !important;
        border: 0 !important;
        font-size: inherit !important;
-       cursor: pointer !important;
-       pointer-events: auto !important;
+       cursor: ${pictures.has(look.id) ? 'inherit' : 'pointer'} !important;
+       pointer-events: ${pictures.has(look.id) ? 'none' : 'auto'} !important;
        opacity: 1 !important;
        filter: none !important;
        mix-blend-mode: normal !important;
@@ -864,7 +871,7 @@ function markCss(look: MarkLook, color: string, selfPaint?: string): string {
        text-decoration: none !important;
        white-space: inherit !important;
        vertical-align: baseline !important;
-       cursor: pointer !important;
+       cursor: ${pictures.has(look.id) ? 'inherit' : 'pointer'} !important;
        display: inline !important;
        position: relative !important;
        inset: auto !important;
@@ -1284,7 +1291,7 @@ function layoutHighlight(id: string, animate: boolean): void {
     for (const mark of marks) setStroke(mark, '100% 100%');
   }
   for (const mark of marks) {
-    if (handled.has(mark)) continue;
+    if (handled.has(mark) || pictures.has(id)) continue;
     handled.add(mark);
     attachMarkClickHandler(mark, id);
   }
@@ -1740,15 +1747,24 @@ function watchPageChanges(): void {
   window.addEventListener('load', armSettleGate, { once: true });
   // Retry when the user comes back to a tab that changed while hidden
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
-    scheduleRelayout(); // marks drawn while the tab was hidden had no line boxes to measure
-    if (restoreReady) scheduleRestore();
+    if (!document.hidden && restoreReady) scheduleRestore();
   });
-  // Redraw per-line marks when the page reflows: resize, late images, web fonts
+  watchLayout();
+  armSettleGate();
+}
+
+let watchingLayout = false;
+/** Redraws per-line marks when the page reflows: resize, late images, web fonts, a hidden tab shown */
+function watchLayout(): void {
+  if (watchingLayout) return;
+  watchingLayout = true;
   window.addEventListener('resize', scheduleRelayout);
   new ResizeObserver(scheduleRelayout).observe(document.documentElement);
   document.fonts?.addEventListener('loadingdone', scheduleRelayout);
-  armSettleGate();
+  // Marks drawn while the tab was hidden had no line boxes to measure
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) scheduleRelayout();
+  });
 }
 
 // Settle gate: marks applied while the page is still hydrating are thrown away a moment
@@ -1852,4 +1868,24 @@ function logRestore(state: RestoreState, ms: number, foundText: string | null): 
     snippetAtSavedPath:
       state.misses === 1 ? snippetOf(nodeAtXPath(h.position.startXPath, document.body)) : null,
   });
+}
+
+// ─── Quotes on extension pages ───
+
+/**
+ * Draws highlight `id`'s look over all the text in `element`: a saved quote shown on an extension
+ * page (the library). It is only a picture: it is not drawn in, there is nothing to click or hold,
+ * and it is redrawn when its lines rewrap. Call `forgetQuote` when the element goes.
+ */
+export function paintQuote(element: HTMLElement, id: string, color: string): void {
+  pictures.add(id);
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  applyHighlightToRange(range, id, color, false);
+  watchLayout();
+}
+
+export function forgetQuote(id: string): void {
+  pictures.delete(id);
+  laidOut.delete(id);
 }
