@@ -16,6 +16,13 @@ interface SavedPage {
   lastSaved: number; // newest highlight's time
 }
 
+// "1 May 2026", "20 Dec 2026", "3 Sept 2026": day, short month, year, whatever the browser's language
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
 const domainOf = (url: string) => {
   try {
     return new URL(url).hostname.replace(/^www\./, '');
@@ -199,9 +206,7 @@ const HighlightBlock: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
   return (
     <article className="py-12 first:pt-0 border-b border-divider last:border-b-0">
       <HighlightQuote id={highlight.id} text={highlight.text} color={highlight.color} />
-      <p className="mt-6 text-base text-text-secondary">
-        {new Date(highlight.timestamp).toDateString()}
-      </p>
+      <p className="mt-6 text-base text-text-secondary">{dateFormat.format(highlight.timestamp)}</p>
       {/* The notes sit one step in from the quote and its date, 32px apart (a flex column, so a
           note's text field leaves no baseline gap below it) */}
       <div className="mt-12 pl-6 flex flex-col gap-8">
@@ -238,7 +243,5 @@ const HighlightQuote: React.FC<{ id: string; text: string; color: string }> = ({
       forgetQuote(id);
     };
   }, [id, text, color]);
-  return (
-    <p ref={ref} className="text-xl font-normal leading-[1.5] text-text-main whitespace-pre-line" />
-  );
+  return <p ref={ref} className="text-xl leading-[1.5] text-text-main whitespace-pre-line" />;
 };
