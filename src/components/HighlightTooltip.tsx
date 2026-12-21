@@ -7,7 +7,8 @@ import { CONNECTOR_STYLE } from '@/shared/connectorStyle';
 import type { TooltipEntry } from '@/shared/types';
 import { placeTooltip, TOOLTIP_GAP } from '@/content/tooltipGeometry';
 import type { Highlight } from '@/shared/types';
-import { Check, Copy, PinOff } from 'lucide-react';
+import { Pin, PinOff } from 'lucide-react';
+import { isEditableFocused } from '@/content/useSelectionHandler';
 import { formatHighlightForCopy } from '@/shared/exportHighlights';
 import { useCopyFeedback } from '@/shared/useCopyFeedback';
 import { AddNoteRow, NoteRows, newestFirst } from './Notes';
@@ -18,6 +19,7 @@ import tooltipStyles from './HighlightTooltip.module.css';
 
 const DRAG_THRESHOLD = 4; // px the pointer must travel before a press becomes a drag (and pins)
 const NO_DRAG = 'button, input, textarea, select, a, [contenteditable], [data-color-picker]'; // presses here keep their own behavior
+const COPY_HINT = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘C' : 'Ctrl+C';
 
 interface Drag {
   pointerId: number;
@@ -260,9 +262,10 @@ const TooltipPanel: React.FC<TooltipPanelProps> = ({
             aria-label="Unpin notes"
             title="Unpin"
             onClick={() => useDrawerStore.getState().hideTooltip(key)}
-            className="absolute top-5 left-4 z-10 flex items-center cursor-pointer text-error opacity-80 transition-opacity hover:opacity-100 after:absolute after:-inset-[4px] after:content-['']"
+            className={`${tooltipStyles.pin} absolute top-5 left-4 z-10 cursor-pointer text-text-secondary hover:text-error focus-visible:text-error after:absolute after:-inset-[4px] after:content-['']`}
           >
-            <PinOff size={12} />
+            <Pin size={12} fill="currentColor" className={tooltipStyles.pinOn} />
+            <PinOff size={12} className={tooltipStyles.pinOff} />
           </button>
         )}
         <TooltipBody highlight={highlight} above={above} />
@@ -271,19 +274,59 @@ const TooltipPanel: React.FC<TooltipPanelProps> = ({
   );
 };
 
-/** Copies the highlight and its notes; shows a check for a moment */
-const CopyButton: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
+/**
+ * The header's "Notes" label, which is also the copy button: under the cursor it reads "Copy" (and
+ * its shortcut), after a copy "Copied". Cmd/Ctrl+C over the tooltip does the same when nothing is
+ * selected and no text is being edited, so the shortcut never takes a copy the user meant.
+ */
+const CopyLabel: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
   const { copied, copy } = useCopyFeedback();
+  const ref = useRef<HTMLButtonElement>(null);
+  const latest = useRef(highlight);
+  latest.current = highlight;
+  const copyRef = useRef(copy);
+  copyRef.current = copy;
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'c' || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey)
+        return;
+      const panel = ref.current?.closest('[data-highlight-tooltip]');
+      if (!panel || panel.classList.contains('pointer-events-none')) return; // on its way out
+      const root = ref.current?.getRootNode() as ShadowRoot;
+      if (!panel.matches(':hover') && !(root.activeElement && panel.contains(root.activeElement))) {
+        return;
+      }
+      if (e.isComposing || isEditableFocused() || window.getSelection()?.isCollapsed === false) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) void copyRef.current(formatHighlightForCopy(latest.current));
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, []);
 
   return (
     <button
+      ref={ref}
       type="button"
       data-tooltip-copy
+      data-copied={copied ? '' : undefined}
       aria-label="Copy highlight and notes"
       onClick={() => void copy(formatHighlightForCopy(highlight))}
-      className="relative flex items-center cursor-pointer text-text-secondary hover:text-text-main after:absolute after:-inset-[2px] after:content-['']"
+      className={`${tooltipStyles.copy} relative text-xs text-text-secondary hover:text-text-main focus-visible:text-text-main cursor-pointer after:absolute after:-inset-[4px] after:content-['']`}
     >
-      {copied ? <Check size={12} /> : <Copy size={12} />}
+      <span aria-hidden className={`${tooltipStyles.face} ${tooltipStyles.faceRest}`}>
+        Notes
+      </span>
+      <span aria-hidden className={`${tooltipStyles.face} ${tooltipStyles.faceCopy}`}>
+        Copy <span className="opacity-50">{COPY_HINT}</span>
+      </span>
+      <span aria-hidden className={`${tooltipStyles.face} ${tooltipStyles.faceDone}`}>
+        Copied
+      </span>
     </button>
   );
 };
@@ -332,10 +375,7 @@ const TooltipBody: React.FC<{ highlight: Highlight; above: boolean }> = ({ highl
   const header = (
     <div className="shrink-0 px-[38px] pt-4 pb-1">
       <div className="flex h-5 items-center justify-between">
-        <div className="flex items-center gap-2">
-          <p className="text-text-secondary text-xs">Notes</p>
-          <CopyButton highlight={highlight} />
-        </div>
+        <CopyLabel highlight={highlight} />
         <HighlightColorPicker highlightId={highlight.id} color={highlight.color} />
       </div>
     </div>

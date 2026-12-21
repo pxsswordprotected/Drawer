@@ -37,6 +37,101 @@
   --fade-bottom: 16px;
 }
 
+/*
+ * Header label that is also the copy button. "Notes", "Copy" and "Copied" share one grid cell, so the
+ * button is as wide as the longest and nothing moves. Faces cross-fade at once on input; a little blur
+ * keeps the letters from colliding while they overlap.
+ */
+.copy,
+.pin {
+  --ease: cubic-bezier(0.19, 1, 0.22, 1);
+  display: inline-grid;
+  align-items: center;
+  justify-items: start;
+  transition: color 150ms var(--ease);
+}
+
+.face,
+.pinOn,
+.pinOff {
+  grid-area: 1 / 1;
+  transition:
+    opacity 150ms var(--ease),
+    filter 150ms var(--ease),
+    transform 150ms var(--ease);
+}
+
+.face {
+  white-space: nowrap;
+  opacity: 0;
+  filter: blur(3px);
+}
+
+.faceRest {
+  opacity: 1;
+  filter: none;
+}
+
+.copy:hover .faceRest,
+.copy:focus-visible .faceRest,
+.copy[data-copied] .faceRest {
+  opacity: 0;
+  filter: blur(3px);
+}
+
+.copy:hover .faceCopy,
+.copy:focus-visible .faceCopy {
+  opacity: 1;
+  filter: none;
+}
+
+.copy[data-copied] .faceCopy {
+  opacity: 0;
+  filter: blur(3px);
+}
+
+.copy[data-copied] .faceDone {
+  opacity: 1;
+  filter: none;
+}
+
+/* The pin: a quiet filled pin at rest, the red slashed one (unpin) under the cursor. Same shape, so they blend. */
+.pinOff {
+  opacity: 0;
+  transform: scale(0.6);
+  filter: blur(2px);
+}
+
+.pin:hover .pinOn,
+.pin:focus-visible .pinOn {
+  opacity: 0;
+  transform: scale(0.6);
+  filter: blur(2px);
+}
+
+.pin:hover .pinOff,
+.pin:focus-visible .pinOff {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.copy:focus-visible,
+.pin:focus-visible {
+  outline: 2px solid rgba(245, 245, 245, 0.5) !important;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy,
+  .pin,
+  .face,
+  .pinOn,
+  .pinOff {
+    transition: none;
+  }
+}
+
 /* Color picker in the header: the current swatch is fixed; the others slide out to its left */
 .picker {
   position: relative;

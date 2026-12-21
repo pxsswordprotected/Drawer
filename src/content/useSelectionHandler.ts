@@ -91,7 +91,7 @@ function deepActiveElement(): Element | null {
 }
 
 /** True when the user is typing somewhere: a text field or a contenteditable (rich editors) */
-function isEditableFocused(): boolean {
+export function isEditableFocused(): boolean {
   const active = deepActiveElement();
   return isTextFieldFocused() || (active instanceof HTMLElement && active.isContentEditable);
 }
