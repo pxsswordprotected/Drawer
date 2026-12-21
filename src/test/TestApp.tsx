@@ -54,8 +54,8 @@ export const TestApp: React.FC = () => {
           </p>
         </article>
       </div>
-      <div className="w-1/2 bg-bg-main overflow-auto scrollbar-hide">
-        <article className="max-w-2xl mx-auto px-8 py-12 space-y-6 text-text-main">
+      <div className="w-1/2 bg-surface overflow-auto scrollbar-hide">
+        <article className="max-w-2xl mx-auto px-8 py-12 space-y-6 text-primary">
           <h1 className="text-4xl font-bold mb-8">
             Being Open to Your Own Body
           </h1>

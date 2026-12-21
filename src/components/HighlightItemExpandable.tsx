@@ -79,7 +79,7 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
       <div className={styles.highlightVisual} style={{ position: 'relative' }}>
         {checkboxSlot}
         <p
-          className={`${isExpanded ? styles.highlightTextExpanded : styles.highlightText} text-text-main`}
+          className={`${isExpanded ? styles.highlightTextExpanded : styles.highlightText} text-primary`}
         >
           {highlight.text}
         </p>

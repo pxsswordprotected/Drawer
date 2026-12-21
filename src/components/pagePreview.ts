@@ -47,7 +47,7 @@ function display(
   panel.style.left = `${leftFor(pointerX, width, bounds)}px`;
   panel.style.top = `${onTop ? title.top - height - gap : title.bottom}px`;
   const frame = document.createElement('div');
-  frame.className = 'rounded-lg overflow-hidden shadow-card ring-1 ring-edge';
+  frame.className = 'rounded-panel overflow-hidden shadow-panel ring-1 ring-edge ring-1 ring-edge';
   frame.style.width = `${width}px`;
   frame.style.height = `${height}px`;
   const canvas = document.createElement('canvas');

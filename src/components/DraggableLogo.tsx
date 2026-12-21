@@ -204,7 +204,7 @@ export const DraggableLogo = React.memo(function DraggableLogo() {
         >
           {/* Same as the draggable logo below: a press must not start a page text selection */}
           <div className={styles.logoInner} onMouseDown={(e) => e.preventDefault()}>
-            <GalleryVerticalEnd size={24} strokeWidth={1.5} className="text-text-main" />
+            <GalleryVerticalEnd size={24} strokeWidth={1.5} className="text-primary" />
           </div>
         </div>
       }
@@ -231,7 +231,7 @@ export const DraggableLogo = React.memo(function DraggableLogo() {
               that the drag would extend across the page. Draggable overrides the outer
               div's onMouseDown, so it goes on this child (the event still bubbles up). */}
           <div className={styles.logoInner} onMouseDown={(e) => e.preventDefault()}>
-            <GalleryVerticalEnd size={24} strokeWidth={1.5} className="text-text-main" />
+            <GalleryVerticalEnd size={24} strokeWidth={1.5} className="text-primary" />
           </div>
         </div>
       </Draggable>

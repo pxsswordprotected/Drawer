@@ -788,7 +788,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
 
   return (
     <div
-      className="selection:bg-selected selection:text-bg-main"
+      className="selection:bg-selection selection:text-inverse"
       style={{ contentVisibility: isVisible ? 'visible' : 'hidden' }}
     >
       {/* Toolbar — fixed above draggable logo; stays mounted through the exit animation */}
@@ -872,7 +872,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
               <div ref={scrollContainerRef} className={`${styles.scrollContainer} h-full`}>
                 <div
                   ref={listRef}
-                  className={`px-[38px] py-2 ${exportMode ? 'pb-16' : ''} ${allHighlights.length === 0 && !isLoading ? 'h-full' : ''} ${styles.highlightList}`}
+                  className={`px-drawer-inset py-2 ${exportMode ? 'pb-16' : ''} ${allHighlights.length === 0 && !isLoading ? 'h-full' : ''} ${styles.highlightList}`}
                   data-has-expanded={selectedHighlightId ? '' : undefined}
                   data-group-expanded={expandedGroupUrl ? '' : undefined}
                   data-export-mode={exportMode && !exportExiting ? '' : undefined}
@@ -880,23 +880,23 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                   {isLoading ? (
                     <>
                       <div
-                        className="bg-button rounded-md animate-pulse"
+                        className="bg-control rounded-control animate-pulse"
                         style={{ height: '64px' }}
                       />
                       <div className="border-t border-divider mx-auto" style={{ width: '300px' }} />
                       <div
-                        className="bg-button rounded-md animate-pulse"
+                        className="bg-control rounded-control animate-pulse"
                         style={{ height: '48px' }}
                       />
                       <div className="border-t border-divider mx-auto" style={{ width: '300px' }} />
                       <div
-                        className="bg-button rounded-md animate-pulse"
+                        className="bg-control rounded-control animate-pulse"
                         style={{ height: '56px' }}
                       />
                     </>
                   ) : allHighlights.length === 0 ? (
                     <div className="flex flex-col gap-2 items-center justify-center h-full">
-                      <p className={`text-center text-md transition-all duration-300 ${exportEmptyMessage ? 'font-normal text-error' : 'font-light text-text-main'}`}>
+                      <p className={`text-center text-md transition-all duration-300 ${exportEmptyMessage ? 'font-active text-danger' : 'font-default text-primary'}`}>
                         No highlights saved.
                         <br />
                         Select text on the page to start highlighting.
@@ -1032,7 +1032,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                         e.preventDefault();
                                         void openSavedPage(group.url);
                                       }}
-                                      className="mt-3 block w-fit text-xs text-text-secondary underline underline-offset-2 transition-colors hover:text-text-main"
+                                      className="mt-3 block w-fit text-caption text-muted underline underline-offset-2 transition-colors hover:text-primary"
                                     >
                                       Page
                                     </a>
@@ -1120,7 +1120,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                               <div
                                 role="button"
                                 aria-expanded={!isSectionCollapsed}
-                                className={`${styles.folderLabel} text-text-secondary hover:text-text-main cursor-pointer text-sm transition-colors`}
+                                className={`${styles.folderLabel} text-muted hover:text-primary cursor-pointer text-compact transition-colors`}
                                 onClick={() => toggleSectionCollapsed(sectionKey)}
                               >
                                 <ChevronDownIcon
@@ -1145,7 +1145,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                 allHighlights.length > 0 &&
                 !(exportExiting && !exportSuccess) && (
                   <div
-                    className={`absolute bottom-3 left-1/2 bg-bg-elevated rounded-lg pl-[6px] pr-3.5 py-2.5 shadow-[0_-2px_8px_rgba(0,0,0,0.3)] ring-1 ring-edge ${exportExiting && exportSuccess ? styles.exportBarExiting : styles.exportBarEntering}`}
+                    className={`absolute bottom-3 left-1/2 bg-surface rounded-panel pl-[6px] pr-3.5 py-2.5 shadow-[0_-2px_8px_rgba(0,0,0,0.3)] ring-1 ring-edge ${exportExiting && exportSuccess ? styles.exportBarExiting : styles.exportBarEntering}`}
                     style={{
                       zIndex: 30, // above the sticky folder labels (z-index 20 in .folderLabel)
                       width: '236px',
@@ -1181,7 +1181,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                               ))}
                             </span>
                             <span
-                              className="text-sm font-light text-text-main"
+                              className="text-compact font-default text-primary"
                               style={{ marginLeft: '6px' }}
                             >
                               {exportScope === 'current'
@@ -1195,7 +1195,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                           <button
                             onClick={() => setExportScreen('options')}
                             disabled={exportSelectedIds.size === 0}
-                            className="px-3 text-sm font-light bg-button text-text-main hover:bg-button-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center tabular-nums"
+                            className="px-3 text-compact font-default bg-control text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center tabular-nums"
                             style={{ borderRadius: '8px', height: '32px', paddingTop: '1px' }}
                           >
                             Next
@@ -1213,7 +1213,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                         >
                           {/* Options */}
                           <label className="flex items-center justify-between cursor-pointer">
-                            <span className="text-text-main text-sm font-light">Include notes</span>
+                            <span className="text-primary text-compact font-default">Include notes</span>
                             <input
                               type="checkbox"
                               checked={exportIncludeNotes}
@@ -1222,7 +1222,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                             />
                           </label>
                           <label className="flex items-center justify-between cursor-pointer">
-                            <span className="text-text-main text-sm font-light">
+                            <span className="text-primary text-compact font-default">
                               Include timestamps
                             </span>
                             <input
@@ -1233,7 +1233,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                             />
                           </label>
                           <label className="flex items-center justify-between cursor-pointer">
-                            <span className="text-text-main text-sm font-light">
+                            <span className="text-primary text-compact font-default">
                               Include page titles
                             </span>
                             <input
@@ -1249,7 +1249,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                             <button
                               onClick={() => setExportScreen('select')}
                               disabled={exportSuccess !== null}
-                              className="flex items-center justify-center bg-button text-text-secondary hover:text-text-main hover:bg-button-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+                              className="flex items-center justify-center bg-control text-muted hover:text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
                               style={{
                                 borderRadius: '8px',
                                 height: '32px',
@@ -1283,7 +1283,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                 <button
                                   onClick={handleExportCopy}
                                   disabled={exportSuccess !== null}
-                                  className="w-full text-sm font-light bg-button text-text-main hover:bg-button-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center"
+                                  className="w-full text-compact font-default bg-control text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center"
                                   style={{ borderRadius: '8px', height: '32px' }}
                                 >
                                   Copy
@@ -1314,7 +1314,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                 <button
                                   onClick={handleExportDownload}
                                   disabled={exportSuccess !== null}
-                                  className="w-full text-sm font-light bg-button text-text-main hover:bg-button-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center"
+                                  className="w-full text-compact font-default bg-control text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center"
                                   style={{ borderRadius: '8px', height: '32px' }}
                                 >
                                   Download

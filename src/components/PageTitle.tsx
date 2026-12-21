@@ -69,7 +69,7 @@ export const PageTitle = forwardRef<PageTitleHandle, PageTitleProps>(function Pa
     textarea.style.height = `${textarea.scrollHeight}px`;
   }, [value, isEditing]);
 
-  const weight = isCollapsed ? 'font-light' : 'font-medium';
+  const weight = isCollapsed ? 'font-default' : 'font-active';
 
   return (
     <>
@@ -95,11 +95,11 @@ export const PageTitle = forwardRef<PageTitleHandle, PageTitleProps>(function Pa
           // overflow-hidden: the height is fitted to the text, so a scrollbar is never needed, and
           // a classic one appearing while it is measured would narrow the text, wrap it onto an
           // extra line and leave an empty last line behind
-          className={`relative block w-full resize-none overflow-hidden rounded-sm bg-edge text-base text-text-main ring-4 ring-edge outline-none ${weight}`}
+          className={`relative block w-full resize-none overflow-hidden rounded-sm bg-edge text-body text-primary ring-4 ring-edge outline-none ${weight}`}
         />
       ) : (
         <p
-          className={`text-base ${styles.pageTitle} ${isCollapsed ? styles.pageTitleClamped : ''} ${weight} text-text-main`}
+          className={`text-body ${styles.pageTitle} ${isCollapsed ? styles.pageTitleClamped : ''} ${weight} text-primary`}
         >
           {title}
         </p>

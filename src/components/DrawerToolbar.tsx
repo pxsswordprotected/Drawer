@@ -74,7 +74,7 @@ export const DrawerToolbar: React.FC<DrawerToolbarProps> = ({
     {/* Export */}
     <button
       onClick={onExportToggle}
-      className={`flex items-center justify-center cursor-pointer ${isExportActive ? 'text-text-main' : 'text-text-secondary'} hover:text-text-main transition-colors ${styles.iconButton}`}
+      className={`flex items-center justify-center cursor-pointer ${isExportActive ? 'text-primary' : 'text-muted'} hover:text-primary transition-colors ${styles.iconButton}`}
       style={iconButtonStyle}
       aria-label="Toggle export mode"
     >
@@ -85,7 +85,7 @@ export const DrawerToolbar: React.FC<DrawerToolbarProps> = ({
     {/* Folders */}
     <button
       onClick={onFoldersClick}
-      className={`flex items-center justify-center cursor-pointer ${isFoldersActive ? 'text-text-main' : 'text-text-secondary'} hover:text-text-main transition-colors ${styles.iconButton}`}
+      className={`flex items-center justify-center cursor-pointer ${isFoldersActive ? 'text-primary' : 'text-muted'} hover:text-primary transition-colors ${styles.iconButton}`}
       style={iconButtonStyle}
       aria-label="Folders"
     >
@@ -94,7 +94,7 @@ export const DrawerToolbar: React.FC<DrawerToolbarProps> = ({
     {/* Settings */}
     <button
       onClick={onSettingsClick}
-      className={`flex items-center justify-center cursor-pointer ${isSettingsActive ? 'text-text-main' : 'text-text-secondary'} hover:text-text-main transition-colors ${styles.iconButton}`}
+      className={`flex items-center justify-center cursor-pointer ${isSettingsActive ? 'text-primary' : 'text-muted'} hover:text-primary transition-colors ${styles.iconButton}`}
       style={iconButtonStyle}
       aria-label="Settings"
     >

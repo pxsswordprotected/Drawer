@@ -6,7 +6,7 @@ import { downloadJson } from '@/shared/exportHighlights';
 import { DebugLogControls } from './DebugLogControls';
 
 const buttonClass =
-  'px-4 text-sm font-light bg-button text-text-main hover:bg-button-hover shadow-bevel transition-colors cursor-pointer flex items-center justify-center';
+  'px-4 text-compact font-default bg-control text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer flex items-center justify-center';
 
 const buttonStyle = {
   borderRadius: '8px',
@@ -89,12 +89,12 @@ export const DrawerSettings: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col gap-5 px-[38px] py-3 h-full justify-center">
+    <div className="flex flex-col gap-5 px-drawer-inset py-3 h-full justify-center">
       {/* Highlights */}
       <div className="flex flex-col gap-2">
-        <span className="text-text-secondary text-xs font-light">Highlights</span>
+        <span className="text-muted text-caption font-default">Highlights</span>
         <div className="flex items-center justify-between">
-          <span className="text-text-main text-sm font-light">Color</span>
+          <span className="text-primary text-compact font-default">Color</span>
           <div className="flex items-center gap-4">
             {COLOR_OPTIONS.map((opt) => (
               <button
@@ -111,7 +111,7 @@ export const DrawerSettings: React.FC = () => {
 
       {/* General */}
       <div className="flex flex-col gap-2">
-        <span className="text-text-secondary text-xs font-light">General</span>
+        <span className="text-muted text-caption font-default">General</span>
         <div className="flex items-center gap-2">
           <button onClick={resetLogoPosition} className={buttonClass} style={buttonStyle}>
             Reset position
@@ -123,7 +123,7 @@ export const DrawerSettings: React.FC = () => {
 
       {/* Data */}
       <div className="flex flex-col gap-2">
-        <span className="text-text-secondary text-xs font-light">Data</span>
+        <span className="text-muted text-caption font-default">Data</span>
         <div className="flex items-center gap-2">
           <button
             onClick={() => !backupSuccess && handleBackup()}
@@ -166,7 +166,7 @@ export const DrawerSettings: React.FC = () => {
             onPointerUp={allHighlights.length > 0 && !isDeleted ? stopDelete : undefined}
             onPointerLeave={allHighlights.length > 0 && !isDeleted ? stopDelete : undefined}
             onPointerCancel={allHighlights.length > 0 && !isDeleted ? stopDelete : undefined}
-            className={`px-4 text-sm font-light text-white flex items-center justify-center overflow-hidden relative select-none transition-transform duration-100 ${
+            className={`px-4 text-compact font-default text-white flex items-center justify-center overflow-hidden relative select-none transition-transform duration-100 ${
               isHolding ? 'scale-[97%]' : 'scale-100'
             } ${
               // Only fade out if it's empty AND we are NOT showing the "Deleted" success message
@@ -206,7 +206,7 @@ export const DrawerSettings: React.FC = () => {
             className="hidden"
           />
         </div>
-        {restoreError && <p className="text-error text-xs font-light">{restoreError}</p>}
+        {restoreError && <p className="text-danger text-caption font-default">{restoreError}</p>}
       </div>
     </div>
   );

@@ -215,7 +215,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
     }
   };
 
-  const itemClass = `block w-full cursor-pointer rounded px-2 py-2 text-left text-sm outline-none hover:bg-button-hover ${keyNav ? 'focus:bg-button-hover' : ''}`;
+  const itemClass = `block w-full cursor-pointer rounded-control px-2 py-2 text-left text-compact outline-none hover:bg-control-hover ${keyNav ? 'focus:bg-control-hover' : ''}`;
 
   return (
     <>
@@ -241,12 +241,12 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
               transition: `opacity ${FADE_MS}ms cubic-bezier(0.19, 1, 0.22, 1)`,
             }),
           }}
-          className="absolute z-30 cursor-default rounded-lg bg-button p-1 shadow-bevel-raised ring-1 ring-edge"
+          className="absolute z-30 cursor-default rounded-panel bg-control p-1 shadow-bevel-raised ring-1 ring-edge"
         >
           <button
             type="button"
             role="menuitem"
-            className={`${itemClass} text-text-main ${copyPhase === 'off' ? '!bg-transparent' : ''}`}
+            className={`${itemClass} text-primary ${copyPhase === 'off' ? '!bg-transparent' : ''}`}
             style={
               copyPhase === 'lit' || copyPhase === 'relit' || copyPhase === 'leaving'
                 ? { backgroundColor: `rgb(245 245 245 / ${ITEM_LIT_PCT}%)` }
@@ -259,7 +259,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
           <button
             type="button"
             role="menuitem"
-            className={`${itemClass} text-text-main`}
+            className={`${itemClass} text-primary`}
             onClick={() => {
               closeMenu();
               titleRef.current?.rename();
@@ -270,7 +270,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
           <button
             type="button"
             role="menuitem"
-            className={`${itemClass} relative select-none overflow-hidden text-error transition-transform duration-100 ${holding ? 'scale-[97%]' : 'scale-100'}`}
+            className={`${itemClass} relative select-none overflow-hidden text-danger transition-transform duration-100 ${holding ? 'scale-[97%]' : 'scale-100'}`}
             onPointerDown={(e) => {
               if (e.button === 0) startHold();
             }}
@@ -287,7 +287,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
             {/* The fill carries its own light label, clipped with it: red text would vanish on red */}
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-0 bg-error px-2 py-2 text-sm text-text-main"
+              className="pointer-events-none absolute inset-0 bg-danger px-2 py-2 text-compact text-primary"
               style={{
                 clipPath: holding ? 'inset(0px 0% 0px 0px)' : 'inset(0px 100% 0px 0px)',
                 transitionProperty: 'clip-path',

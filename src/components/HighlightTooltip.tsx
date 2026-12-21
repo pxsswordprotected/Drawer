@@ -243,7 +243,7 @@ const TooltipPanel: React.FC<TooltipPanelProps> = ({
     >
       <div
         key={target.highlightId}
-        className={`${PANEL_SURFACE_CLASS} relative flex flex-col selection:bg-selected selection:text-bg-main ${closing ? styles.drawerClosing : styles.drawerEntering}`}
+        className={`${PANEL_SURFACE_CLASS} relative flex flex-col selection:bg-selection selection:text-inverse ${closing ? styles.drawerClosing : styles.drawerEntering}`}
         style={{
           contain: 'paint',
           outline: 'none',
@@ -262,7 +262,7 @@ const TooltipPanel: React.FC<TooltipPanelProps> = ({
             aria-label="Unpin notes"
             title="Unpin"
             onClick={() => useDrawerStore.getState().hideTooltip(key)}
-            className={`${tooltipStyles.pin} absolute top-5 left-4 z-10 cursor-pointer text-text-secondary hover:text-error focus-visible:text-error after:absolute after:-inset-[4px] after:content-['']`}
+            className={`${tooltipStyles.pin} absolute top-5 left-4 z-10 cursor-pointer text-muted hover:text-danger focus-visible:text-danger after:absolute after:-inset-[4px] after:content-['']`}
           >
             <Pin size={12} fill="currentColor" className={tooltipStyles.pinOn} />
             <PinOff size={12} className={tooltipStyles.pinOff} />
@@ -316,7 +316,7 @@ const CopyLabel: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
       data-copied={copied ? '' : undefined}
       aria-label="Copy highlight and notes"
       onClick={() => void copy(formatHighlightForCopy(highlight))}
-      className={`${tooltipStyles.copy} relative text-xs text-text-secondary hover:text-text-main focus-visible:text-text-main cursor-pointer after:absolute after:-inset-[4px] after:content-['']`}
+      className={`${tooltipStyles.copy} relative text-caption text-muted hover:text-primary focus-visible:text-primary cursor-pointer after:absolute after:-inset-[4px] after:content-['']`}
     >
       <span aria-hidden className={`${tooltipStyles.face} ${tooltipStyles.faceRest}`}>
         Notes
@@ -373,7 +373,7 @@ const TooltipBody: React.FC<{ highlight: Highlight; above: boolean }> = ({ highl
   }, [count]);
 
   const header = (
-    <div className="shrink-0 px-[38px] pt-4 pb-1">
+    <div className="shrink-0 px-drawer-inset pt-4 pb-1">
       <div className="flex h-5 items-center justify-between">
         <CopyLabel highlight={highlight} />
         <HighlightColorPicker highlightId={highlight.id} color={highlight.color} />
@@ -397,7 +397,7 @@ const TooltipBody: React.FC<{ highlight: Highlight; above: boolean }> = ({ highl
     <>
       {header}
       {list}
-      <div className="shrink-0 px-[38px] pb-2">
+      <div className="shrink-0 px-drawer-inset pb-2">
         {hasNotes && <div className="border-t border-divider" />}
         <AddNoteRow highlightId={highlight.id} hasNotes={hasNotes} />
       </div>
@@ -405,7 +405,7 @@ const TooltipBody: React.FC<{ highlight: Highlight; above: boolean }> = ({ highl
   ) : (
     <>
       {header}
-      <div className="shrink-0 px-[38px]">
+      <div className="shrink-0 px-drawer-inset">
         <AddNoteRow highlightId={highlight.id} hasNotes={hasNotes} />
         {hasNotes && <div className="border-t border-divider" />}
       </div>

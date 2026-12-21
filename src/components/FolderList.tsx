@@ -9,9 +9,9 @@ interface FolderListProps {
   onOpenPage: (url: string) => void; // a page was picked: show it in the list
 }
 
-const titleClass = `text-base font-light text-text-main ${styles.pageTitle} ${styles.pageTitleClamped}`;
+const titleClass = `text-body font-default text-primary ${styles.pageTitle} ${styles.pageTitleClamped}`;
 // An open folder reads like an expanded page group: medium weight, whole name
-const openTitleClass = `text-base font-medium text-text-main ${styles.pageTitle}`;
+const openTitleClass = `text-body font-active text-primary ${styles.pageTitle}`;
 
 const MENU_MAX_HEIGHT = 200;
 const MENU_MIN_HEIGHT = 96;
@@ -126,7 +126,7 @@ const AddPageRow: React.FC<{
         aria-activedescendant={open ? `${listId}-${active}` : undefined}
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openMenu())}
-        className={`flex w-full cursor-pointer items-center justify-between gap-2 text-left text-sm outline-none transition-colors hover:text-text-main focus-visible:text-text-main disabled:cursor-default disabled:hover:text-text-secondary ${open ? 'text-text-main' : 'text-text-secondary'}`}
+        className={`flex w-full cursor-pointer items-center justify-between gap-2 text-left text-compact outline-none transition-colors hover:text-primary focus-visible:text-primary disabled:cursor-default disabled:hover:text-muted ${open ? 'text-primary' : 'text-muted'}`}
       >
         <span className="truncate">{hasPages ? 'Add page' : 'No pages yet'}</span>
         {!disabled && (
@@ -143,7 +143,7 @@ const AddPageRow: React.FC<{
           role="listbox"
           aria-label={`Pages to add to ${folderName}`}
           style={{ maxHeight: placement.maxHeight }}
-          className={`absolute left-0 right-0 z-10 overflow-y-auto rounded-lg bg-button p-1 shadow-bevel-raised ring-1 ring-edge [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${placement.up ? 'bottom-full mb-2' : 'top-full mt-2'}`}
+          className={`absolute left-0 right-0 z-10 overflow-y-auto rounded-panel bg-control p-1 shadow-bevel-raised ring-1 ring-edge [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${placement.up ? 'bottom-full mb-2' : 'top-full mt-2'}`}
         >
           {unfiled.map((page, i) => (
             <li
@@ -155,7 +155,7 @@ const AddPageRow: React.FC<{
               onMouseDown={(e) => e.preventDefault()}
               onMouseMove={() => i !== active && setActive(i)}
               onClick={() => choose(page.url)}
-              className={`cursor-pointer truncate rounded px-2 py-2 text-sm text-text-main ${i === active ? 'bg-button-hover' : ''}`}
+              className={`cursor-pointer truncate rounded-control px-2 py-2 text-compact text-primary ${i === active ? 'bg-control-hover' : ''}`}
             >
               {page.title}
             </li>
@@ -215,13 +215,13 @@ export const FolderList: React.FC<FolderListProps> = ({ pages, onOpenPage }) => 
 
   return (
     <div className={`${styles.scrollContainer} h-full`} onScroll={syncPinned}>
-      <div data-folder-list className="px-[38px] pb-2">
+      <div data-folder-list className="px-drawer-inset pb-2">
         {/* Sticky top-left row. Normally the new-folder input, styled like the drawer's note input:
             Enter adds the folder and the field stays put for the next one. While you scroll
             through an open folder (its header out of view) it shows that folder's name instead. */}
         <div ref={barRef} className={styles.folderLabel}>
           {pinned && openFolder ? (
-            <span className="min-w-0 truncate text-sm text-text-secondary">{openFolder.name}</span>
+            <span className="min-w-0 truncate text-compact text-muted">{openFolder.name}</span>
           ) : (
             <input
               value={name}
@@ -236,7 +236,7 @@ export const FolderList: React.FC<FolderListProps> = ({ pages, onOpenPage }) => 
               }}
               aria-label="New folder"
               placeholder="New folder"
-              className={`w-full bg-transparent text-sm outline-none placeholder:text-text-secondary focus:text-text-main ${name ? 'text-text-main' : 'text-text-secondary'}`}
+              className={`w-full bg-transparent text-compact outline-none placeholder:text-muted focus:text-primary ${name ? 'text-primary' : 'text-muted'}`}
             />
           )}
         </div>
@@ -257,7 +257,7 @@ export const FolderList: React.FC<FolderListProps> = ({ pages, onOpenPage }) => 
                 >
                   <p className={isOpen ? openTitleClass : titleClass}>
                     {folder.name}
-                    <span className="text-text-secondary ml-2 inline-block -translate-y-[0.6px] text-xs">
+                    <span className="text-muted ml-2 inline-block -translate-y-[0.6px] text-caption">
                       {members.length}
                     </span>
                   </p>

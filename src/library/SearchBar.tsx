@@ -15,7 +15,7 @@ export const SearchBar: React.FC = () => {
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search…"
         aria-label="Search"
-        className="flex-1 min-w-0 bg-transparent text-base text-text-main placeholder:text-text-secondary outline-none"
+        className="flex-1 min-w-0 bg-transparent text-body text-primary placeholder:text-muted outline-none"
       />
       <ScopePicker />
     </div>
@@ -72,7 +72,7 @@ const ScopePicker: React.FC = () => {
           lightens it while closed; open, each scope reacts on its own. */}
       <div
         data-open={open || undefined}
-        className={`${styles.pill} absolute left-0 inset-y-0 z-10 flex items-center overflow-hidden rounded bg-button shadow-bevel hover:bg-button-hover data-[open]:hover:bg-button`}
+        className={`${styles.pill} absolute left-0 inset-y-0 z-10 flex items-center overflow-hidden rounded-control bg-control shadow-bevel hover:bg-control-hover data-[open]:hover:bg-control`}
         style={{ width: box ? (open ? box.open : box.closed) : undefined }}
       >
         <div
@@ -97,8 +97,8 @@ const ScopePicker: React.FC = () => {
                   if (open) setScope(s);
                   setOpen(!open);
                 }}
-                className={`${styles.option} px-2 py-1 text-base whitespace-nowrap ${
-                  current ? 'text-text-main' : 'text-text-secondary-raised hover:text-text-main'
+                className={`${styles.option} px-2 py-1 text-body whitespace-nowrap ${
+                  current ? 'text-primary' : 'text-muted-raised hover:text-primary'
                 }`}
               >
                 {s}

@@ -9,7 +9,7 @@ interface TrashIconProps {
 }
 
 export const TrashIcon: React.FC<TrashIconProps> = ({ size = 16, className, tone = 'danger', onClick }) => {
-  const color = tone === 'danger' ? 'text-error' : 'text-text-secondary';
+  const color = tone === 'danger' ? 'text-danger' : 'text-muted';
   return (
     <svg
       width={size}

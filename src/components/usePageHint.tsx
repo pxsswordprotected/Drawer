@@ -81,7 +81,7 @@ export function usePageHint(anchor: RefObject<HTMLElement>, enabled: boolean): R
       role="tooltip"
       data-page-hint
       style={{ left: at.left, top: at.top, width: WIDTH, height: HEIGHT }}
-      className="pointer-events-none fixed z-[1001] flex items-center justify-center whitespace-nowrap rounded-md bg-button text-xs text-text-secondary shadow-card ring-1 ring-edge"
+      className="pointer-events-none fixed z-[1001] flex items-center justify-center whitespace-nowrap rounded-control bg-control text-caption text-muted shadow-panel ring-1 ring-edge ring-1 ring-edge"
     >
       {HINT}
     </div>,

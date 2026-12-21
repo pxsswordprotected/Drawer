@@ -45,7 +45,7 @@ export const SelectionPlusIcon: React.FC<SelectionPlusIconProps> = ({
         viewBox="0 0 16 16"
         width="16"
         height="16"
-        className="text-text-main"
+        className="text-primary"
       >
         <g
           fill="none"

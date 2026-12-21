@@ -11,7 +11,7 @@ interface NoteInputProps {
 export const NoteInput: React.FC<NoteInputProps> = ({
   highlightId,
   hasNotes,
-  textSize = 'text-sm',
+  textSize = 'text-compact',
 }) => {
   const [value, setValue] = useState('');
   const [isFocused, setIsFocused] = useState(false);
@@ -62,7 +62,7 @@ export const NoteInput: React.FC<NoteInputProps> = ({
       placeholder={hasNotes ? 'Add note' : 'No notes yet'}
       // overflow-hidden: the height is fitted to the text, so a scrollbar is never needed, and a
       // classic one appearing while it is measured would narrow the text and add an empty last line
-      className={`w-full bg-transparent text-text-secondary ${textSize} resize-none overflow-hidden outline-none`}
+      className={`w-full bg-transparent text-muted ${textSize} resize-none overflow-hidden outline-none`}
       style={{
         minHeight: '20px',
         color: value || isFocused ? '#F5F5F5' : '#8C8C8C',
@@ -83,7 +83,7 @@ export const NoteItem: React.FC<NoteItemProps> = ({
   noteId,
   highlightId,
   text,
-  textSize = 'text-sm',
+  textSize = 'text-compact',
 }) => {
   const [value, setValue] = useState(text);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -137,7 +137,7 @@ export const NoteItem: React.FC<NoteItemProps> = ({
       onKeyDown={handleKeyDown}
       onBlur={handleSubmit}
       // overflow-hidden: see NoteInput
-      className={`w-full bg-transparent text-text-main ${textSize} resize-none overflow-hidden outline-none`}
+      className={`w-full bg-transparent text-primary ${textSize} resize-none overflow-hidden outline-none`}
       style={{
         minHeight: '20px',
         cursor: 'text',
@@ -151,7 +151,7 @@ export const newestFirst = (notes: Note[]): Note[] =>
   [...notes].sort((a, b) => b.timestamp - a.timestamp);
 
 export const NotesLabel: React.FC = () => (
-  <p className="text-text-secondary text-xs mb-1" style={{ marginTop: '12px' }}>
+  <p className="text-muted text-caption mb-1" style={{ marginTop: '12px' }}>
     Notes
   </p>
 );

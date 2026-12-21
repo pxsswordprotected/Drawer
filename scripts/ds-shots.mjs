@@ -412,7 +412,7 @@ try {
       await need('button', 'Restore');
       const input = await page.$('pierce/input[type=file]');
       await input.uploadFile(badBackup);
-      await need('p.text-error');
+      await need('p.text-danger');
       await sleep(400);
     });
     await shot('19-settings-backup-success', DRAWER_CLIP, async () => {

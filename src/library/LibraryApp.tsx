@@ -90,7 +90,7 @@ export const LibraryApp: React.FC = () => {
 
   return (
     <div className="h-screen px-12 pt-12 flex overflow-hidden">
-      <aside className="w-96 shrink-0 flex flex-col min-h-0">
+      <aside className="w-library-list shrink-0 flex flex-col min-h-0">
         <SearchBar />
         <nav
           ref={navRef}
@@ -106,7 +106,7 @@ export const LibraryApp: React.FC = () => {
             />
           ))}
           {!isLoading && pages.length === 0 && (
-            <p className="pt-6 text-base text-text-secondary">No saved pages yet</p>
+            <p className="pt-6 text-body text-muted">No saved pages yet</p>
           )}
         </nav>
       </aside>
@@ -158,21 +158,21 @@ const PageRow: React.FC<{
       >
         <span
           title={selected ? undefined : page.title}
-          className={`text-xl leading-[1.3] transition-colors duration-fast ${
+          className={`text-title transition-colors duration-fast ${
             linkable
               ? 'group-data-[link-mod]/nav:group-hover/row:underline group-data-[link-mod]/nav:group-hover/row:underline-offset-4'
               : ''
           } ${
             selected
-              ? 'block font-normal text-text-main'
-              : 'line-clamp-2 text-text-secondary group-hover/row:text-text-main'
+              ? 'block font-active text-primary'
+              : 'line-clamp-2 text-muted group-hover/row:text-primary'
           }`}
         >
           {page.title}
         </span>
       </button>
       <span
-        className={`block mt-2 text-base ${selected ? 'text-text-main' : 'text-text-secondary'}`}
+        className={`block mt-2 text-body ${selected ? 'text-primary' : 'text-muted'}`}
       >
         {count} {count === 1 ? 'highlight' : 'highlights'} ·{' '}
         {linkable ? (
@@ -206,19 +206,19 @@ const HighlightBlock: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
   return (
     <article className="py-12 first:pt-0 border-b border-divider last:border-b-0">
       <HighlightQuote id={highlight.id} text={highlight.text} color={highlight.color} />
-      <p className="mt-6 text-base text-text-secondary">{dateFormat.format(highlight.timestamp)}</p>
+      <p className="mt-6 text-body text-muted">{dateFormat.format(highlight.timestamp)}</p>
       {/* The notes sit one step in from the quote and its date, 32px apart (a flex column, so a
           note's text field leaves no baseline gap below it). The add field stays on top and the
           list is newest-first, so a new note lands directly beneath it. */}
       <div className="mt-12 pl-6 flex flex-col gap-8">
-        <NoteInput highlightId={highlight.id} hasNotes={notes.length > 0} textSize="text-base" />
+        <NoteInput highlightId={highlight.id} hasNotes={notes.length > 0} textSize="text-body" />
         {notes.map((note) => (
           <NoteItem
             key={note.id}
             noteId={note.id}
             highlightId={highlight.id}
             text={note.text}
-            textSize="text-base"
+            textSize="text-body"
           />
         ))}
       </div>
@@ -244,5 +244,5 @@ const HighlightQuote: React.FC<{ id: string; text: string; color: string }> = ({
       forgetQuote(id);
     };
   }, [id, text, color]);
-  return <p ref={ref} className="text-xl leading-[1.5] text-text-main whitespace-pre-line" />;
+  return <p ref={ref} className="text-quote text-primary whitespace-pre-line" />;
 };
