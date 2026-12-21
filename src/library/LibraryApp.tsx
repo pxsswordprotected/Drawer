@@ -82,7 +82,7 @@ export const LibraryApp: React.FC = () => {
   }, [selected?.url]);
 
   return (
-    <div className="h-screen px-12 pt-12 flex gap-40 overflow-hidden">
+    <div className="h-screen px-12 pt-12 flex overflow-hidden">
       <aside className="w-96 shrink-0 flex flex-col min-h-0">
         <SearchBar />
         <nav
@@ -104,16 +104,20 @@ export const LibraryApp: React.FC = () => {
         </nav>
       </aside>
 
-      {/* -mx-4 -mt-4 p-4: room inside the scroll box for the marks' paint, which reaches past the
-          text. No bottom margin: the box runs to the window's bottom edge, and the last block's own
-          padding clears it */}
+      {/* The scroll box fills everything between the page list and the right margin; the column
+          sits in the middle of it, up to 800px wide, and shrinks with the window. px-8 keeps it off
+          the list and leaves room for the marks' paint, which reaches past the text; -mt-4 pt-4 does
+          the same above. No bottom margin: the box runs to the window's bottom edge, and the last
+          block's own padding clears it */}
       <main
         ref={highlightsRef}
-        className="flex-1 min-w-0 max-w-[832px] -mx-4 -mt-4 p-4 overflow-y-auto overflow-x-hidden scrollbar-hide"
+        className="flex-1 min-w-0 -mt-4 px-8 pt-4 overflow-y-auto overflow-x-hidden scrollbar-hide"
       >
-        {selected?.highlights.map((highlight) => (
-          <HighlightBlock key={highlight.id} highlight={highlight} />
-        ))}
+        <div className="mx-auto max-w-[800px]">
+          {selected?.highlights.map((highlight) => (
+            <HighlightBlock key={highlight.id} highlight={highlight} />
+          ))}
+        </div>
       </main>
     </div>
   );
@@ -198,21 +202,19 @@ const HighlightBlock: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
       <p className="mt-6 text-base text-text-secondary">
         {new Date(highlight.timestamp).toDateString()}
       </p>
-      {/* The notes sit one step in from the quote and its date */}
-      <div className="pl-6">
+      {/* The notes sit one step in from the quote and its date, 32px apart (a flex column, so a
+          note's text field leaves no baseline gap below it) */}
+      <div className="mt-12 pl-6 flex flex-col gap-8">
         {notes.map((note) => (
-          <div key={note.id} className="mt-12">
-            <NoteItem
-              noteId={note.id}
-              highlightId={highlight.id}
-              text={note.text}
-              textSize="text-base"
-            />
-          </div>
+          <NoteItem
+            key={note.id}
+            noteId={note.id}
+            highlightId={highlight.id}
+            text={note.text}
+            textSize="text-base"
+          />
         ))}
-        <div className="mt-12">
-          <NoteInput highlightId={highlight.id} hasNotes={notes.length > 0} textSize="text-base" />
-        </div>
+        <NoteInput highlightId={highlight.id} hasNotes={notes.length > 0} textSize="text-base" />
       </div>
     </article>
   );

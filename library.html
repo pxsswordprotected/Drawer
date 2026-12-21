@@ -6,6 +6,16 @@
     <meta name="color-scheme" content="dark" />
     <title>Drawer</title>
     <link rel="icon" href="/icons/icon-16.png" />
+    <!-- Starts the font download at parse time instead of after the stylesheet is read. Fonts are
+         always fetched in CORS mode, so crossorigin is required even for this same-origin file:
+         without it the browser downloads the font twice. -->
+    <link
+      rel="preload"
+      href="/fonts/Geist-Variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
   </head>
   <body class="bg-bg-main text-text-main">
     <div id="root"></div>
