@@ -198,18 +198,21 @@ const HighlightBlock: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
       <p className="mt-6 text-base text-text-secondary">
         {new Date(highlight.timestamp).toDateString()}
       </p>
-      {notes.map((note) => (
-        <div key={note.id} className="mt-12">
-          <NoteItem
-            noteId={note.id}
-            highlightId={highlight.id}
-            text={note.text}
-            textSize="text-xl"
-          />
+      {/* The notes sit one step in from the quote and its date */}
+      <div className="pl-6">
+        {notes.map((note) => (
+          <div key={note.id} className="mt-12">
+            <NoteItem
+              noteId={note.id}
+              highlightId={highlight.id}
+              text={note.text}
+              textSize="text-base"
+            />
+          </div>
+        ))}
+        <div className="mt-12">
+          <NoteInput highlightId={highlight.id} hasNotes={notes.length > 0} textSize="text-base" />
         </div>
-      ))}
-      <div className="mt-12">
-        <NoteInput highlightId={highlight.id} hasNotes={notes.length > 0} textSize="text-xl" />
       </div>
     </article>
   );
