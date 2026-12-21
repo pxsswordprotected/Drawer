@@ -29,7 +29,7 @@ Work in this order, one commit per step. Stop and ask if a step needs a decision
 3. **Theme.** In `tailwind.config.ts` set `theme: dsTheme` (from `./src/design/tailwind-theme`) and delete the old theme and `extend`. Keep `content`, `plugins` and the rem-to-px PostCSS step. Steps 2 and 3 only work together, so do not ship between them.
    If the code uses `tailwind-merge`, register the new sizes, or it will treat `text-compact` as a color and drop it:
    `extendTailwindMerge({ extend: { classGroups: { 'font-size': [{ text: ['caption', 'compact', 'body', 'title', 'quote'] }] } } })`
-4. **CSS modules.** Replace `theme('colors.*')` with `theme('backgroundColor.*')`, `textColor.*` or `borderColor.*` by what the property is. Map motion:
+4. **CSS modules.** Map motion (the `theme('colors.*')` calls moved in step 3, which cannot build without that):
 
    | Now | Becomes |
    |---|---|
@@ -55,6 +55,13 @@ Work in this order, one commit per step. Stop and ask if a step needs a decision
    | `pt-[7px]` | `pt-2` |
    | `-translate-y-[0.6px]` | remove; if the icon looks off, keep it |
    | any other off-scale spacing step | nearest step |
+   | Add button ready ring (`border-white/60`, `border-white/20`, `ring-bg-main/30`, `shadow-lg`) | new tokens that keep today's look: a faint edge disappears on light pages |
+   | export scope dots (`bg-text-main`, `bg-text-secondary`) | `bg-current` with `text-primary` or `text-muted` |
+   | `text-white` | `text-primary` |
+   | page title rename field (`bg-edge rounded-sm`) | `bg-control rounded-tight` |
+   | `border-text-secondary` | `border-muted` |
+
+   The dev test page (`src/test/`) never ships: leave its styling as it falls.
 
 6. **Components.** Extract the components listed in `DESIGN.md` into `src/components/ui/`, starting from `Button.tsx`. Replace every raw control. Behaviour must not change.
 7. **Verify.** Typecheck and build pass, retake the screenshots and compare (`node scripts/ds-diff.mjs design-baseline design-after`). The only expected differences:
