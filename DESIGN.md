@@ -1,7 +1,7 @@
 # Drawer design system
 
 `src/design/tokens.ts` holds every value. This file holds the reasons. If the two disagree, the tokens win and this file is wrong.
-See it rendered in `design-system.html` (generated; do not edit).
+See it rendered in `design-system.html` (written by every build; do not edit, not committed).
 
 ## Two surfaces, one vocabulary
 

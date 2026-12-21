@@ -1,6 +1,17 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { execFileSync } from 'child_process';
 import path from 'path';
+
+// design-system.html is derived from the tokens: written again with every build, watch rebuilds
+// included, so it can't go stale
+const designSystemPage = (): Plugin => ({
+  name: 'design-system-page',
+  apply: 'build',
+  closeBundle() {
+    execFileSync(process.execPath, ['scripts/ds-page.ts'], { cwd: __dirname, stdio: 'inherit' });
+  },
+});
 
 export default defineConfig(({ mode }) => {
   const plugins = [react()];
@@ -59,9 +70,10 @@ export default defineConfig(({ mode }) => {
     };
   }
 
+  // One of the three extension builds is enough: the content script's
   if (mode === 'extension' || mode === 'extension-debug') {
     return {
-      plugins,
+      plugins: [...plugins, designSystemPage()],
       define,
       resolve: {
         alias: {
@@ -91,6 +103,7 @@ export default defineConfig(({ mode }) => {
     define,
     plugins: [
       ...plugins,
+      designSystemPage(),
       {
         name: 'serve-test-page-at-root',
         configureServer(server) {

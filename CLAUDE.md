@@ -2,30 +2,11 @@
 
 ## Design System - CRITICAL
 
-**BEFORE making ANY styling changes, you MUST:**
+UI work: read `DESIGN.md` first.
 
-1. Check `tailwind.config.ts` for existing design tokens
-2. Check `DESIGN_TOKENS.md` for documentation
-3. Use Tailwind classes from the config instead of inline styles whenever possible
-
-### Design Token Files (CHECK THESE FIRST):
-- `tailwind.config.ts` - All color, spacing, typography tokens
-- `DESIGN_TOKENS.md` - Token documentation and usage guidelines
-
-### Common Mistakes to Avoid:
-- ❌ Using inline `style={{ color: '#1A1A1A' }}` when `text-bg-main` exists
-- ❌ Using inline `style={{ color: '#F5F5F5' }}` when `text-text-main` exists
-- ❌ Using inline `style={{ fontSize: '12px' }}` when `text-xs` exists
-- ❌ Using inline `style={{ fontSize: '14px' }}` when `text-sm` exists
-- ❌ Using inline `style={{ fontSize: '16px' }}` when `text-base` exists
-
-### Correct Approach:
-- ✅ Use `text-text-main` for #F5F5F5 (light text)
-- ✅ Use `text-bg-main` for #1A1A1A (dark text, despite the name "bg")
-- ✅ Use `text-text-secondary` for #8C8C8C (muted text)
-- ✅ Use `text-xs`, `text-sm`, `text-base` for 12px, 14px, 16px
-- ✅ Use `bg-bg-main`, `bg-bg-elevated` for backgrounds
-- ✅ Use `border-divider` for borders
+- Every value lives in `src/design/tokens.ts`. `tailwind.config.ts` builds from it, so a class outside the scale renders nothing.
+- Repeated controls are components in `src/components/ui/`; they take no `className`.
+- `design-system.html` is written by the build. Never edit it.
 
 ## File Organization
 
