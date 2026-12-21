@@ -15,7 +15,7 @@ export const SearchBar: React.FC = () => {
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search…"
         aria-label="Search"
-        className="flex-1 min-w-0 bg-transparent text-2xl text-text-main placeholder:text-text-secondary outline-none"
+        className="flex-1 min-w-0 bg-transparent text-base text-text-main placeholder:text-text-secondary outline-none"
       />
       <ScopePicker />
     </div>
@@ -70,7 +70,7 @@ const ScopePicker: React.FC = () => {
     // Holds the closed pill's place in the row; the open pill spreads over whatever is to its right
     <div
       ref={rootRef}
-      className="relative shrink-0 h-10"
+      className="relative shrink-0 h-9"
       style={{ width: box ? box.closed + border : undefined }}
     >
       <div
@@ -100,7 +100,7 @@ const ScopePicker: React.FC = () => {
                   if (open) setScope(s);
                   setOpen(!open);
                 }}
-                className={`${styles.option} px-2 py-1 text-xl whitespace-nowrap ${
+                className={`${styles.option} px-2 py-1 text-base whitespace-nowrap ${
                   current ? 'text-text-main' : 'text-text-secondary hover:text-text-main'
                 }`}
               >

@@ -147,7 +147,7 @@ const PageRow: React.FC<{
       >
         <span
           title={selected ? undefined : page.title}
-          className={`text-3xl transition-colors duration-fast ${
+          className={`text-2xl transition-colors duration-fast ${
             linkable
               ? 'group-data-[link-mod]/nav:group-hover/row:underline group-data-[link-mod]/nav:group-hover/row:underline-offset-4'
               : ''
