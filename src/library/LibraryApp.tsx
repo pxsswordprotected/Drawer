@@ -58,11 +58,30 @@ export const LibraryApp: React.FC = () => {
     highlightsRef.current?.scrollTo({ top: 0 });
   }, [selected?.url]);
 
+  // The selected row shows its whole title and the one before it folds back to two lines, so rows
+  // change height. Where the clicked row sat is kept, and put back once the new heights are laid
+  // out, so the row under the pointer doesn't slide away.
+  const navRef = useRef<HTMLElement>(null);
+  const clickedTop = useRef<number | null>(null);
+  const selectPage = (url: string, row: HTMLElement) => {
+    if (url === selected?.url) return;
+    clickedTop.current = row.getBoundingClientRect().top;
+    setSelectedUrl(url);
+  };
+  useLayoutEffect(() => {
+    const row = navRef.current?.querySelector('[aria-current]');
+    if (row && clickedTop.current !== null && navRef.current) {
+      navRef.current.scrollTop += row.getBoundingClientRect().top - clickedTop.current;
+    }
+    clickedTop.current = null;
+  }, [selected?.url]);
+
   return (
     <div className="h-screen px-12 pt-12 flex gap-40 overflow-hidden">
       <aside className="w-96 shrink-0 flex flex-col min-h-0">
         <SearchBar />
         <nav
+          ref={navRef}
           aria-label="Saved pages"
           className="flex-1 min-h-0 overflow-y-auto scrollbar-hide pb-12"
         >
@@ -71,7 +90,7 @@ export const LibraryApp: React.FC = () => {
               key={page.url}
               page={page}
               selected={page.url === selected?.url}
-              onSelect={() => setSelectedUrl(page.url)}
+              onSelect={(row) => selectPage(page.url, row)}
             />
           ))}
           {!isLoading && pages.length === 0 && (
@@ -85,7 +104,7 @@ export const LibraryApp: React.FC = () => {
           padding clears it */}
       <main
         ref={highlightsRef}
-        className="flex-1 min-w-0 max-w-[832px] -mx-4 -mt-4 p-4 overflow-y-auto overflow-x-hidden"
+        className="flex-1 min-w-0 max-w-[832px] -mx-4 -mt-4 p-4 overflow-y-auto overflow-x-hidden scrollbar-hide"
       >
         {selected?.highlights.map((highlight) => (
           <HighlightBlock key={highlight.id} highlight={highlight} />
@@ -95,23 +114,25 @@ export const LibraryApp: React.FC = () => {
   );
 };
 
-const PageRow: React.FC<{ page: SavedPage; selected: boolean; onSelect: () => void }> = ({
-  page,
-  selected,
-  onSelect,
-}) => {
+const PageRow: React.FC<{
+  page: SavedPage;
+  selected: boolean;
+  onSelect: (row: HTMLElement) => void;
+}> = ({ page, selected, onSelect }) => {
   const count = page.highlights.length;
   return (
     <button
       type="button"
-      onClick={onSelect}
+      onClick={(e) => onSelect(e.currentTarget)}
       aria-current={selected || undefined}
       className="group block w-full py-6 text-left border-b border-divider"
     >
       <span
-        title={page.title}
-        className={`text-3xl line-clamp-2 transition-colors duration-fast ${
-          selected ? 'text-text-main' : 'text-text-secondary group-hover:text-text-main'
+        title={selected ? undefined : page.title}
+        className={`text-3xl transition-colors duration-fast ${
+          selected
+            ? 'block text-text-main'
+            : 'line-clamp-2 text-text-secondary group-hover:text-text-main'
         }`}
       >
         {page.title}
