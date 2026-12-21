@@ -157,7 +157,7 @@ const PageRow: React.FC<{
               : ''
           } ${
             selected
-              ? 'block text-text-main'
+              ? 'block font-normal text-text-main'
               : 'line-clamp-2 text-text-secondary group-hover/row:text-text-main'
           }`}
         >
@@ -238,5 +238,7 @@ const HighlightQuote: React.FC<{ id: string; text: string; color: string }> = ({
       forgetQuote(id);
     };
   }, [id, text, color]);
-  return <p ref={ref} className="text-xl text-text-main whitespace-pre-line" />;
+  return (
+    <p ref={ref} className="text-xl font-normal leading-[1.5] text-text-main whitespace-pre-line" />
+  );
 };
