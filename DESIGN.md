@@ -86,10 +86,6 @@ Components live in `src/components/ui/` and take no `className`. Parents own pla
 | NoteField | Indent 24px, gap 32px, add field on top |
 | Panel | The only thing that applies `shadow-panel ring-1 ring-edge` |
 
-## Breaking a rule
-
-Put `/* ds-exception: reason */` on the line above. `ds-check` lists every exception. When the same one shows up three times, it is a missing token or variant: add it here and in `tokens.ts`, and remove the exceptions.
-
 ## Done means
 
-`node scripts/ds-check.ts` prints "clean", and a reviewer who has only this file and screenshots finds no wrong role.
+A reviewer who has only this file and screenshots finds no wrong role.

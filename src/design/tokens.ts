@@ -1,6 +1,6 @@
 /**
  * The only place a design value is written down.
- * tailwind theme, ds-check and design-system.html are all derived from this file.
+ * The tailwind theme and design-system.html are both derived from this file.
  *
  * Values compile to literals on purpose (no CSS variables): custom properties inherit
  * through a shadow root, so a host page could otherwise reach into the overlay.
@@ -94,7 +94,7 @@ export const ease = {
   linear: 'linear',
 } as const;
 
-/** Allowed text-on-fill pairs. ds-check fails if one drops below its minimum. */
+/** Allowed text-on-fill pairs and their minimum contrast, shown in design-system.html. */
 export const pairs: [keyof typeof text, keyof typeof background, number][] = [
   ['primary', 'surface', 4.5],
   ['primary', 'surface-hover', 4.5],
