@@ -8,9 +8,9 @@
   justify-content: center;
   will-change: transform;
   transition:
-    transform 180ms cubic-bezier(0.19, 1, 0.22, 1),
-    box-shadow 180ms cubic-bezier(0.19, 1, 0.22, 1),
-    background-color 150ms ease-out;
+    transform theme('transitionDuration.fast') theme('transitionTimingFunction.out-expo'),
+    box-shadow theme('transitionDuration.fast') theme('transitionTimingFunction.out-expo'),
+    background-color theme('transitionDuration.fast') theme('transitionTimingFunction.out-expo');
 
   box-shadow: theme('boxShadow.bevel-raised');
 }
@@ -22,7 +22,7 @@
 /* Faster on press, slower on release */
 .logoInner:active {
   transform: scale(0.95);
-  transition-duration: 100ms, 80ms, 150ms;
+  transition-duration: theme('transitionDuration.press'), theme('transitionDuration.press'), theme('transitionDuration.fast');
   box-shadow:
     inset 1px 1px 2.8px -1px rgba(255, 255, 255, 0.55),
     0 1px 2px -1px rgba(0, 0, 0, 0.45);

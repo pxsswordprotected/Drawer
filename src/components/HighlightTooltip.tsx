@@ -387,7 +387,9 @@ const TooltipBody: React.FC<{ highlight: Highlight; above: boolean }> = ({ highl
       data-fade-top={fade.top ? '' : undefined}
       data-fade-bottom={fade.bottom ? '' : undefined}
       onScroll={updateFade}
-      className={`${tooltipStyles.list} ${above ? tooltipStyles.listAbove : tooltipStyles.listBelow}`}
+      // scrollContainer (hidden scrollbar, overflow-y) is applied here, not through `composes`:
+      // composing across files adds a second copy of that stylesheet with theme() left unresolved
+      className={`${styles.scrollContainer} ${tooltipStyles.list} ${above ? tooltipStyles.listAbove : tooltipStyles.listBelow}`}
     >
       <NoteRows highlightId={highlight.id} notes={notes} borderSide={above ? 'top' : 'bottom'} />
     </div>

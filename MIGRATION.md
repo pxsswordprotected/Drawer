@@ -37,7 +37,7 @@ Work in this order, one commit per step. Stop and ask if a step needs a decision
    | 60 to 100ms, releasing | `fast` |
    | 150, 160, 180ms | `fast` |
    | 200ms | `base` |
-   | 250, 345ms | `slow` (if 345 is a stagger delay, keep the delay as it is) |
+   | 250ms | `slow` (the 345ms copy blink stays: it is timed to `PageOptions.tsx`) |
    | `(0.23, 1, 0.32, 1)` | `out-expo` |
 
 5. **Loose values.**
