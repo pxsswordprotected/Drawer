@@ -48,6 +48,12 @@ export default defineConfig(({ mode }) => {
         emptyOutDir: false,
         rollupOptions: {
           input: path.resolve(__dirname, 'library.html'),
+          // Fixed names: rebuilds (watch) overwrite their files instead of piling up hashed copies
+          output: {
+            entryFileNames: 'assets/[name].js',
+            chunkFileNames: 'assets/[name].js',
+            assetFileNames: 'assets/[name].[ext]',
+          },
         },
       },
     };

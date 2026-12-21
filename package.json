@@ -7,7 +7,7 @@
     "dev": "vite --mode test",
     "build": "vite build",
     "build:extension": "vite build --mode extension && vite build --mode background && vite build --mode library",
-    "build:extension:watch": "vite build --mode background && (vite build --mode library --watch & vite build --mode extension --watch --emptyOutDir false)",
+    "build:extension:watch": "vite build --mode background && (NODE_ENV=development vite build --mode library --watch & vite build --mode extension --watch --emptyOutDir false)",
     "build:extension:debug": "vite build --mode extension-debug && vite build --mode background && vite build --mode library",
     "type-check": "tsc --noEmit",
     "lint": "eslint src --ext .ts,.tsx",

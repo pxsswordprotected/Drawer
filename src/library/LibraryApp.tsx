@@ -59,10 +59,13 @@ export const LibraryApp: React.FC = () => {
   }, [selected?.url]);
 
   return (
-    <div className="h-screen p-12 flex gap-40 overflow-hidden">
+    <div className="h-screen px-12 pt-12 flex gap-40 overflow-hidden">
       <aside className="w-96 shrink-0 flex flex-col min-h-0">
         <SearchBar />
-        <nav aria-label="Saved pages" className="flex-1 min-h-0 overflow-y-auto">
+        <nav
+          aria-label="Saved pages"
+          className="flex-1 min-h-0 overflow-y-auto scrollbar-hide pb-12"
+        >
           {pages.map((page) => (
             <PageRow
               key={page.url}
@@ -77,10 +80,12 @@ export const LibraryApp: React.FC = () => {
         </nav>
       </aside>
 
-      {/* -m-4 p-4: room inside the scroll box for the marks' paint, which reaches past the text */}
+      {/* -mx-4 -mt-4 p-4: room inside the scroll box for the marks' paint, which reaches past the
+          text. No bottom margin: the box runs to the window's bottom edge, and the last block's own
+          padding clears it */}
       <main
         ref={highlightsRef}
-        className="flex-1 min-w-0 max-w-[832px] -m-4 p-4 overflow-y-auto overflow-x-hidden"
+        className="flex-1 min-w-0 max-w-[832px] -mx-4 -mt-4 p-4 overflow-y-auto overflow-x-hidden"
       >
         {selected?.highlights.map((highlight) => (
           <HighlightBlock key={highlight.id} highlight={highlight} />

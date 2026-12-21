@@ -4,6 +4,7 @@
 import '../index.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import { Agentation } from 'agentation';
 import { LibraryApp } from './LibraryApp';
 import { useDrawerStore } from '@/store/drawerStore';
 
@@ -12,5 +13,6 @@ void useDrawerStore.getState().loadAllHighlights();
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <LibraryApp />
+    {process.env.NODE_ENV === 'development' && <Agentation />}
   </React.StrictMode>
 );
