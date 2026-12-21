@@ -3,6 +3,9 @@ import { useDrawerStore } from '@/store/drawerStore';
 import type { Highlight, PageTitles } from '@/shared/types';
 import { NoteInput, NoteItem, newestFirst } from '@/components/Notes';
 import { forgetQuote, paintQuote } from '@/content/pageHighlighter';
+import { previewTargets, watchPageTitles } from '@/components/pagePreview';
+import { isLinkModifier, openSavedPage } from '@/shared/openPage';
+import { isWebUrl } from '@/shared/pageUrl';
 import { SearchBar } from './SearchBar';
 
 interface SavedPage {
@@ -62,6 +65,8 @@ export const LibraryApp: React.FC = () => {
   // change height. Where the clicked row sat is kept, and put back once the new heights are laid
   // out, so the row under the pointer doesn't slide away.
   const navRef = useRef<HTMLElement>(null);
+  // Cmd/Ctrl held over a page shows its picture; a click then opens the page
+  useEffect(() => watchPageTitles(navRef.current!, ':scope > button > span'), []);
   const clickedTop = useRef<number | null>(null);
   const selectPage = (url: string, row: HTMLElement) => {
     if (url === selected?.url) return;
@@ -83,7 +88,7 @@ export const LibraryApp: React.FC = () => {
         <nav
           ref={navRef}
           aria-label="Saved pages"
-          className="flex-1 min-h-0 overflow-y-auto scrollbar-hide pb-12"
+          className="group/nav flex-1 min-h-0 overflow-y-auto scrollbar-hide pb-12"
         >
           {pages.map((page) => (
             <PageRow
@@ -120,29 +125,67 @@ const PageRow: React.FC<{
   onSelect: (row: HTMLElement) => void;
 }> = ({ page, selected, onSelect }) => {
   const count = page.highlights.length;
+  const linkable = isWebUrl(page.url);
   return (
-    <button
-      type="button"
-      onClick={(e) => onSelect(e.currentTarget)}
-      aria-current={selected || undefined}
-      className="group block w-full py-6 text-left border-b border-divider"
+    // The button covers the whole row (after:inset-0); the domain link sits above it
+    <div
+      ref={(row) => {
+        if (row && linkable) previewTargets.set(row, page.url);
+      }}
+      data-linkable={linkable ? '' : undefined}
+      className="group/row relative py-6 border-b border-divider"
     >
-      <span
-        title={selected ? undefined : page.title}
-        className={`text-3xl transition-colors duration-fast ${
-          selected
-            ? 'block text-text-main'
-            : 'line-clamp-2 text-text-secondary group-hover:text-text-main'
-        }`}
+      <button
+        type="button"
+        onClick={(e) => {
+          // Cmd/Ctrl-click opens the page instead of selecting it
+          if (linkable && isLinkModifier(e)) void openSavedPage(page.url);
+          else onSelect(e.currentTarget);
+        }}
+        aria-current={selected || undefined}
+        className="block w-full text-left after:absolute after:inset-0"
       >
-        {page.title}
-      </span>
+        <span
+          title={selected ? undefined : page.title}
+          className={`text-3xl transition-colors duration-fast ${
+            linkable
+              ? 'group-data-[link-mod]/nav:group-hover/row:underline group-data-[link-mod]/nav:group-hover/row:underline-offset-4'
+              : ''
+          } ${
+            selected
+              ? 'block text-text-main'
+              : 'line-clamp-2 text-text-secondary group-hover/row:text-text-main'
+          }`}
+        >
+          {page.title}
+        </span>
+      </button>
       <span
         className={`block mt-2 text-base ${selected ? 'text-text-main' : 'text-text-secondary'}`}
       >
-        {count} {count === 1 ? 'highlight' : 'highlights'} · {page.domain}
+        {count} {count === 1 ? 'highlight' : 'highlights'} ·{' '}
+        {linkable ? (
+          // Switches to the tab already showing the page, else opens it in a new tab. Shift/Alt
+          // clicks keep the browser's own behaviour (new window, download).
+          <a
+            href={page.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open ${page.title}`}
+            onClick={(e) => {
+              if (e.button !== 0 || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              void openSavedPage(page.url);
+            }}
+            className="relative underline-offset-4 hover:underline"
+          >
+            {page.domain}
+          </a>
+        ) : (
+          page.domain
+        )}
       </span>
-    </button>
+    </div>
   );
 };
 

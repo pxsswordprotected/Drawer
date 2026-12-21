@@ -61,10 +61,16 @@ function display(
   return { panel, width };
 }
 
-/** Share the drawer's link modifier with previews without rendering on pointer movement. */
-export function watchPageTitles(list: HTMLElement): () => void {
+/**
+ * Share the drawer's link modifier with previews without rendering on pointer movement.
+ * `title` finds a header's title while it is showing (not while being renamed): no preview without it.
+ */
+export function watchPageTitles(list: HTMLElement, title = ':scope > p'): () => void {
   const root = list.getRootNode();
-  const enabled = root instanceof ShadowRoot && isExtensionContext();
+  // The drawer's shadow tree, or the extension's own page (library.html), which no page script can
+  // reach. A list in a web page's own document never gets previews.
+  const ownPage = root instanceof Document && /^[a-z]+-extension:$/.test(location.protocol);
+  const enabled = (root instanceof ShadowRoot || ownPage) && isExtensionContext();
   let active: HTMLElement | null = null;
   let panel: HTMLElement | null = null;
   let panelWidth = 0;
@@ -87,14 +93,14 @@ export function watchPageTitles(list: HTMLElement): () => void {
     observer.disconnect();
   };
   const observer = new MutationObserver(() => {
-    if (active && (!list.contains(active) || !active.querySelector(':scope > p'))) dismiss();
+    if (active && (!list.contains(active) || !active.querySelector(title))) dismiss();
   });
 
   function select(header: HTMLElement | null) {
     if (header === active) return;
     dismiss();
     const url = header && previewTargets.get(header);
-    if (!header || !url || !header.querySelector(':scope > p')) return;
+    if (!header || !url || !header.querySelector(title)) return;
     active = header;
     observer.observe(list, { childList: true, subtree: true });
     const request = generation;
@@ -137,7 +143,7 @@ export function watchPageTitles(list: HTMLElement): () => void {
             window.addEventListener('pointerup', done, { once: true, capture: true });
             window.addEventListener('pointercancel', done, { once: true, capture: true });
           });
-          root.appendChild(panel);
+          (root instanceof Document ? document.body : root).appendChild(panel);
         } finally {
           bitmap.close();
         }
