@@ -1,0 +1,95 @@
+# Drawer design system
+
+`src/design/tokens.ts` holds every value. This file holds the reasons. If the two disagree, the tokens win and this file is wrong.
+See it rendered in `design-system.html` (generated; do not edit).
+
+## Two surfaces, one vocabulary
+
+| | Overlay (logo, toolbar, drawer) | Library page |
+|---|---|---|
+| Lives in | Shadow root on someone else's page | Our own extension page |
+| Background behind it | Unknown, so it brings its own | Always `bg-surface` |
+| Density | `text-compact` (14px) | `text-body` (16px), `text-title`, `text-quote` |
+| Separation | `ring-1 ring-edge` plus a shadow, on every floating surface | `border-divider` lines, no panel shadows |
+| Inline styles | Drag position only | None |
+
+Reason: the overlay has to stay legible over any site, so its edge and shadow do real work. The library controls its background, so lines are enough.
+A component used on both surfaces looks the same on both. Only text size and layout change.
+
+Tokens compile to literal values. Do not convert them to CSS variables: custom properties inherit through the shadow root, so a host page could change them.
+
+## Color
+
+| Role | Use for | Not for |
+|---|---|---|
+| `bg-surface` | Drawer, export bar, logo, toolbar, library page | Controls |
+| `bg-surface-hover` | Hover on a pressable surface (the logo) | Rows |
+| `bg-control` / `-hover` | Anything you press or toggle; skeletons | Panels |
+| `bg-danger` / `-pressed` | Delete-all button; its hold-to-confirm fill | Error messages |
+| `bg-success-subtle` | Just-succeeded state on Backup, Restore, Copy, Download | |
+| `bg-selection` with `text-inverse` | Text selection | Selected rows (use `font-active`) |
+| `text-primary` | Content, icons, the active item | |
+| `text-muted` | Meta, placeholders, idle items on `bg-surface` | Text on `bg-control` |
+| `text-muted-raised` | Idle items on `bg-control` | Text on `bg-surface`; hovered controls |
+| `text-danger` | Inline errors, trash icon | Fills |
+| `border-divider` | Between rows and groups | Outlining a floating surface |
+| `border-muted` | Search underline | |
+| `ring-edge` | 1px outline of a floating surface | Dividers |
+
+`text-muted-raised` exists because `text-muted` is only 3.5:1 on a control. On `bg-control-hover` even the raised grey is 3.7:1, so an idle label turns `text-primary` when its control is hovered.
+
+The highlight palette is user content, not UI. It stays in `src/shared/constants.ts` and never styles interface. Highlight green and `text-success` share a value by coincidence; do not link them.
+
+## Type
+
+| Role | px | Use for |
+|---|---|---|
+| `text-caption` | 12/16 | Settings labels, inline errors |
+| `text-compact` | 14/20 | Drawer content, all buttons |
+| `text-body` | 16/24 | Library meta, notes, search, scopes; drawer group titles |
+| `text-title` | 20/26 | Library page titles |
+| `text-quote` | 20/30 | Highlight quotes in the library |
+
+Two weights: 300 comes with every size, and `font-active` (400) marks the one selected or expanded item. Weight means "active", never "important".
+
+## Space, radius, depth
+
+- Steps: 4, 8, 12, 16, 24, 32, 48. `drawer-inset` (38px) is the drawer list's side padding and nothing else.
+- `rounded-control` for controls, `rounded-panel` for the containers around them, `rounded-tight` for checkboxes.
+- `shadow-bevel` for controls that sit in a surface; `shadow-bevel-raised` for controls that float on the page; `shadow-bevel-pressed` for their `:active` state.
+- `shadow-panel` for floating panels, `shadow-panel-footer` for the export bar. Pair floating ones with `ring-1 ring-edge`.
+
+## Motion
+
+| Token | ms | Use for |
+|---|---|---|
+| `press` | 80 | Going down |
+| `fast` | 150 | Release, hover, toggles, drawer open and close |
+| `base` | 200 | Content fading in, pill open and close |
+| `slow` | 250 | Staggered entry, notes expanding |
+| `hold` / `hold-release` | 1000 / 400 | Hold-to-delete only |
+
+One curve: `out-expo`. `overshoot` is only for releasing hold-to-delete. While the icon is being dragged it follows the pointer with no transition. Every movement has a `prefers-reduced-motion` fallback that only fades.
+
+## Components
+
+Components live in `src/components/ui/` and take no `className`. Parents own placement; components own looks.
+
+| Component | Limits |
+|---|---|
+| Button | 32px tall. Variants `control`, `danger`. At most one `danger` per view |
+| HoldButton | The only way to delete everything. Uses the hold timings |
+| IconButton | 28px. Requires an accessible label |
+| ScopePill | Highlights, Notes, Pages. One active; idle ones `text-muted-raised` |
+| SearchRow | One per page |
+| PageRow | Active: `font-active text-primary`. Idle: `text-muted`. No fill on either |
+| NoteField | Indent 24px, gap 32px, add field on top |
+| Panel | The only thing that applies `shadow-panel ring-1 ring-edge` |
+
+## Breaking a rule
+
+Put `/* ds-exception: reason */` on the line above. `ds-check` lists every exception. When the same one shows up three times, it is a missing token or variant: add it here and in `tokens.ts`, and remove the exceptions.
+
+## Done means
+
+`node scripts/ds-check.ts` prints "clean", and a reviewer who has only this file and screenshots finds no wrong role.

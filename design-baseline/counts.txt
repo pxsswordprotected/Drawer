@@ -1,0 +1,11 @@
+
+466 violations {
+  'raw-color': 46,
+  'inline-style': 38,
+  'raw-html': 43,
+  'raw-motion': 55,
+  'legacy-class': 193,
+  arbitrary: 28,
+  'off-system': 60,
+  'legacy-theme': 3
+}
