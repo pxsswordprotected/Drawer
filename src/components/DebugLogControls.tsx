@@ -1,14 +1,11 @@
 import React, { useState } from 'react';
+import { Button } from './ui/Button';
 import { clearDebugLog, exportDebugLog } from '@/shared/debugLog';
-
-interface DebugLogControlsProps {
-  buttonClass: string;
-}
 
 // Debug builds only: render behind `__DRAWER_DEBUG__` so the normal extension build drops
 // this component and the debug log module. Sits in the Settings "General" row; narrower
 // padding keeps it beside "Reset position" within the drawer's width.
-export const DebugLogControls: React.FC<DebugLogControlsProps> = ({ buttonClass }) => {
+export const DebugLogControls: React.FC = () => {
   const [cleared, setCleared] = useState(false);
 
   const handleClear = async () => {
@@ -19,15 +16,12 @@ export const DebugLogControls: React.FC<DebugLogControlsProps> = ({ buttonClass 
 
   return (
     <>
-      <button onClick={() => void exportDebugLog()} className={`${buttonClass} px-3`}>
+      <Button size="sm" onClick={() => void exportDebugLog()}>
         Export log
-      </button>
-      <button
-        onClick={() => void handleClear()}
-        className={`${buttonClass} px-3 ${cleared ? 'pointer-events-none' : ''}`}
-      >
+      </Button>
+      <Button size="sm" blocked={cleared} onClick={() => void handleClear()}>
         {cleared ? 'Cleared' : 'Clear'}
-      </button>
+      </Button>
     </>
   );
 };

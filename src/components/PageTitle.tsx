@@ -74,6 +74,7 @@ export const PageTitle = forwardRef<PageTitleHandle, PageTitleProps>(function Pa
   return (
     <>
       {isEditing ? (
+        // kept raw: one-off, the page title's rename field
         <textarea
           ref={textareaRef}
           value={value}

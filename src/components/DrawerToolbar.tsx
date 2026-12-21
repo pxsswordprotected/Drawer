@@ -1,6 +1,6 @@
 import React from 'react';
 import { Folder, Settings } from 'lucide-react';
-import styles from './DrawerToolbar.module.css';
+import { IconButton } from './ui/IconButton';
 import drawerStyles from './HighlightsDrawer.module.css';
 import { DRAWER_CONFIG } from '../shared/constants';
 
@@ -29,12 +29,6 @@ const toolbarStyle = {
   width: `${TOOLBAR_WIDTH}px`,
   padding: `${PADDING_Y}px 0`,
   gap: `${GAP}px`,
-} as const;
-
-const iconButtonStyle = {
-  width: `${ICON_BUTTON_SIZE}px`,
-  height: `${ICON_BUTTON_SIZE}px`,
-  lineHeight: 0, // kept: no line box around the icon
 } as const;
 
 export const DrawerToolbar: React.FC<DrawerToolbarProps> = ({
@@ -67,34 +61,19 @@ export const DrawerToolbar: React.FC<DrawerToolbarProps> = ({
     }}
   >
     {/* Export */}
-    <button
-      onClick={onExportToggle}
-      className={`flex items-center justify-center cursor-pointer ${isExportActive ? 'text-primary' : 'text-muted'} hover:text-primary transition-colors ${styles.iconButton}`}
-      style={iconButtonStyle}
-      aria-label="Toggle export mode"
-    >
+    <IconButton label="Toggle export mode" active={isExportActive} onClick={onExportToggle}>
       <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256">
         <path d="M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z" />
       </svg>
-    </button>
+    </IconButton>
     {/* Folders */}
-    <button
-      onClick={onFoldersClick}
-      className={`flex items-center justify-center cursor-pointer ${isFoldersActive ? 'text-primary' : 'text-muted'} hover:text-primary transition-colors ${styles.iconButton}`}
-      style={iconButtonStyle}
-      aria-label="Folders"
-    >
+    <IconButton label="Folders" active={isFoldersActive} onClick={onFoldersClick}>
       <Folder size={18} strokeWidth={1.5} />
-    </button>
+    </IconButton>
     {/* Settings */}
-    <button
-      onClick={onSettingsClick}
-      className={`flex items-center justify-center cursor-pointer ${isSettingsActive ? 'text-primary' : 'text-muted'} hover:text-primary transition-colors ${styles.iconButton}`}
-      style={iconButtonStyle}
-      aria-label="Settings"
-    >
+    <IconButton label="Settings" active={isSettingsActive} onClick={onSettingsClick}>
       <Settings size={18} strokeWidth={1.5} />
-    </button>
+    </IconButton>
   </div>
   );
 };

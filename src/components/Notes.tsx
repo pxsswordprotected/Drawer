@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useDrawerStore } from '@/store/drawerStore';
 import { Note } from '@/shared/types';
+import { NoteField } from './ui/NoteField';
 
 interface NoteInputProps {
   highlightId: string;
@@ -44,29 +45,17 @@ export const NoteInput: React.FC<NoteInputProps> = ({
     [handleSubmit]
   );
 
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
-    }
-  }, [value]);
-
   return (
-    <textarea
+    <NoteField
       ref={textareaRef}
       value={value}
+      textSize={textSize}
+      muted={!value && !isFocused}
       onChange={(e) => setValue(e.target.value)}
       onKeyDown={handleKeyDown}
       onFocus={() => setIsFocused(true)}
       onBlur={() => setIsFocused(false)}
       placeholder={hasNotes ? 'Add note' : 'No notes yet'}
-      // overflow-hidden: the height is fitted to the text, so a scrollbar is never needed, and a
-      // classic one appearing while it is measured would narrow the text and add an empty last line
-      className={`w-full bg-transparent ${value || isFocused ? 'text-primary' : 'text-muted'} ${textSize} resize-none overflow-hidden outline-none`}
-      style={{
-        minHeight: '20px', // kept: the autosize measures from this
-      }}
-      rows={1}
     />
   );
 };
@@ -121,27 +110,14 @@ export const NoteItem: React.FC<NoteItemProps> = ({
     [handleSubmit, text]
   );
 
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
-    }
-  }, [value]);
-
   return (
-    <textarea
+    <NoteField
       ref={textareaRef}
       value={value}
+      textSize={textSize}
       onChange={(e) => setValue(e.target.value)}
       onKeyDown={handleKeyDown}
       onBlur={handleSubmit}
-      // overflow-hidden: see NoteInput
-      className={`w-full bg-transparent text-primary ${textSize} resize-none overflow-hidden outline-none`}
-      style={{
-        minHeight: '20px',
-        cursor: 'text',
-      }}
-      rows={1}
     />
   );
 };

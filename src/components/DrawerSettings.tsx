@@ -1,15 +1,13 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useDrawerStore } from '@/store/drawerStore';
-import { COLOR_OPTIONS, highlighterStyle } from './ColorSwatch';
+import { COLOR_OPTIONS } from './ColorSwatch';
 import { storageService } from '@/shared/storage';
 import { downloadJson } from '@/shared/exportHighlights';
 import { DebugLogControls } from './DebugLogControls';
-import { duration, ease } from '@/design/tokens';
-
-// Padding and fill are added per button: Backup and Restore swap the fill when they succeed
-const buttonClass =
-  'h-8 rounded-control text-compact font-default text-primary shadow-bevel transition-colors cursor-pointer flex items-center justify-center';
-const idleFill = 'bg-control hover:bg-control-hover';
+import { duration } from '@/design/tokens';
+import { Button } from './ui/Button';
+import { HoldButton } from './ui/HoldButton';
+import { Swatch } from './ui/Swatch';
 
 export const DrawerSettings: React.FC = () => {
   const resetLogoPosition = useDrawerStore((state) => state.resetLogoPosition);
@@ -37,7 +35,7 @@ export const DrawerSettings: React.FC = () => {
       resetTimerRef.current = setTimeout(() => {
         setIsDeleted(false);
       }, 2000);
-    }, 1000);
+    }, duration.hold);
   };
 
   const stopDelete = () => {
@@ -96,11 +94,11 @@ export const DrawerSettings: React.FC = () => {
           <span className="text-primary text-compact font-default">Color</span>
           <div className="flex items-center gap-4">
             {COLOR_OPTIONS.map((opt) => (
-              <button
+              <Swatch
                 key={opt.value}
+                color={opt.value}
+                selected={defaultColor === opt.value}
                 onClick={() => setDefaultColor(opt.value)}
-                className="cursor-pointer"
-                style={highlighterStyle(opt.value, defaultColor === opt.value)}
                 aria-label={`${opt.name} highlight color`}
               />
             ))}
@@ -112,11 +110,9 @@ export const DrawerSettings: React.FC = () => {
       <div className="flex flex-col gap-2">
         <span className="text-muted text-caption font-default">General</span>
         <div className="flex items-center gap-2">
-          <button onClick={resetLogoPosition} className={`${buttonClass} ${idleFill} px-4`}>
-            Reset position
-          </button>
+          <Button onClick={resetLogoPosition}>Reset position</Button>
           {/* Debug log (debug builds only) */}
-          {__DRAWER_DEBUG__ && <DebugLogControls buttonClass={`${buttonClass} ${idleFill}`} />}
+          {__DRAWER_DEBUG__ && <DebugLogControls />}
         </div>
       </div>
 
@@ -124,74 +120,33 @@ export const DrawerSettings: React.FC = () => {
       <div className="flex flex-col gap-2">
         <span className="text-muted text-caption font-default">Data</span>
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            done={backupSuccess}
+            blocked={allHighlights.length === 0 || backupSuccess}
             onClick={() => !backupSuccess && handleBackup()}
-            className={`${buttonClass} ${backupSuccess ? 'bg-success-subtle' : idleFill} px-4 relative overflow-hidden ${allHighlights.length === 0 || backupSuccess ? 'pointer-events-none' : ''}`}
           >
-            <span className={backupSuccess ? 'invisible' : ''}>Backup</span>
-            {backupSuccess && (
-              <svg className="absolute text-success" width="14" height="11" viewBox="0 0 14 11" fill="none">
-                <path
-                  d="M1 5.5L5 9.5L13 1.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinejoin="miter"
-                  strokeLinecap="square"
-                />
-              </svg>
-            )}
-          </button>
-          <button
+            Backup
+          </Button>
+          <Button
+            done={restoreSuccess}
+            blocked={restoreSuccess}
             onClick={() => !restoreSuccess && fileInputRef.current?.click()}
-            className={`${buttonClass} ${restoreSuccess ? 'bg-success-subtle' : idleFill} px-4 relative overflow-hidden ${restoreSuccess ? 'pointer-events-none' : ''}`}
           >
-            <span className={restoreSuccess ? 'invisible' : ''}>Restore</span>
-            {restoreSuccess && (
-              <svg className="absolute text-success" width="14" height="11" viewBox="0 0 14 11" fill="none">
-                <path
-                  d="M1 5.5L5 9.5L13 1.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinejoin="miter"
-                  strokeLinecap="square"
-                />
-              </svg>
-            )}
-          </button>
-          <button
+            Restore
+          </Button>
+          <HoldButton
+            variant="solid"
+            label="Delete all"
+            holding={isHolding}
+            holdMs={duration.hold}
+            done={isDeleted}
+            empty={allHighlights.length === 0}
             onPointerDown={allHighlights.length > 0 && !isDeleted ? startDelete : undefined}
             onPointerUp={allHighlights.length > 0 && !isDeleted ? stopDelete : undefined}
             onPointerLeave={allHighlights.length > 0 && !isDeleted ? stopDelete : undefined}
             onPointerCancel={allHighlights.length > 0 && !isDeleted ? stopDelete : undefined}
-            // kept: scale-[97%] is the press feedback amount, not a spacing value
-            className={`h-8 rounded-control bg-danger px-4 text-compact font-default text-primary flex items-center justify-center overflow-hidden relative select-none transition-transform duration-press ${
-              isHolding ? 'scale-[97%]' : 'scale-100'
-            } ${
-              // Only fade out if it's empty AND we are NOT showing the "Deleted" success message
-              !isDeleted && allHighlights.length === 0 ? 'opacity-40' : ''
-            } ${
-              // Only make it clickable if it's not deleted and has highlights
-              !isDeleted && allHighlights.length > 0 ? 'cursor-pointer' : 'pointer-events-none'
-            }`}
-          >
-            <span className={`relative z-10  ${isDeleted ? 'invisible' : ''}`}>Delete all</span>
-            {isDeleted && (
-              <span className="absolute inset-0 flex items-center justify-center z-10 text-primary">
-                Deleted
-              </span>
-            )}
-            <div
-              aria-hidden
-              className="absolute -inset-px pointer-events-none bg-danger-pressed"
-              style={{
-                clipPath:
-                  isHolding || isDeleted ? 'inset(0px 0% 0px 0px)' : 'inset(0px 100% 0px 0px)',
-                transitionProperty: 'clip-path, background-color',
-                transitionDuration: `${isHolding ? duration.hold : duration['hold-release']}ms`,
-                transitionTimingFunction: isHolding ? ease.linear : ease.overshoot,
-              }}
-            />
-          </button>
+          />
+          {/* kept raw: one-off, the hidden file picker Restore opens */}
           <input
             ref={fileInputRef}
             type="file"

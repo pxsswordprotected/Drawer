@@ -1,33 +1,15 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import styles from './SearchBar.module.css';
+import styles from './ScopePill.module.css';
 
 const SCOPES = ['Highlights', 'Notes', 'Pages'] as const;
 type Scope = (typeof SCOPES)[number];
-
-/** The search row. Searching is not built yet: the box and the scope picker only hold their values. */
-export const SearchBar: React.FC = () => {
-  const [query, setQuery] = useState('');
-  return (
-    <div className="flex items-center gap-4 pb-4 border-b border-muted">
-      <input
-        type="text"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search…"
-        aria-label="Search"
-        className="flex-1 min-w-0 bg-transparent text-body text-primary placeholder:text-muted outline-none"
-      />
-      <ScopePicker />
-    </div>
-  );
-};
 
 /**
  * What the search looks through. Closed, it is a pill showing the current scope; a click opens it to
  * the right with every scope, and picking one closes it around that one. The scopes keep their order:
  * the row slides so the current one sits in the closed pill.
  */
-const ScopePicker: React.FC = () => {
+export const ScopePill: React.FC = () => {
   const [scope, setScope] = useState<Scope>('Highlights');
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);

@@ -2,6 +2,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { useDrawerStore } from '@/store/drawerStore';
 import { TrashIcon } from '@/shared/TrashIcon';
 import { ChevronDownIcon } from '@/shared/ChevronDownIcon';
+import { IconButton } from './ui/IconButton';
 import styles from './HighlightsDrawer.module.css';
 
 interface FolderListProps {
@@ -116,6 +117,7 @@ const AddPageRow: React.FC<{
       onKeyDown={onKeyDown}
       className="relative flex items-center border-b border-divider py-3"
     >
+      {/* kept raw: one-off, the add-page dropdown's trigger */}
       <button
         type="button"
         role="combobox"
@@ -223,6 +225,7 @@ export const FolderList: React.FC<FolderListProps> = ({ pages, onOpenPage }) => 
           {pinned && openFolder ? (
             <span className="min-w-0 truncate text-compact text-muted">{openFolder.name}</span>
           ) : (
+            // kept raw: one-off, the new-folder field
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -262,17 +265,16 @@ export const FolderList: React.FC<FolderListProps> = ({ pages, onOpenPage }) => 
                       {members.length}
                     </span>
                   </p>
-                  <button
-                    type="button"
-                    aria-label={`Delete folder ${folder.name}`}
-                    className={styles.pageRightAction}
+                  <IconButton
+                    variant="row"
+                    label={`Delete folder ${folder.name}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       void deleteFolder(folder.id);
                     }}
                   >
                     <TrashIcon size={14} />
-                  </button>
+                  </IconButton>
                 </div>
 
                 {isOpen && (
@@ -291,17 +293,16 @@ export const FolderList: React.FC<FolderListProps> = ({ pages, onOpenPage }) => 
                           onClick={() => onOpenPage(page.url)}
                         >
                           <p className={`${titleClass} ${styles.folderPageTitle}`}>{page.title}</p>
-                          <button
-                            type="button"
-                            aria-label={`Remove ${page.title} from ${folder.name}`}
-                            className={styles.pageRightAction}
+                          <IconButton
+                            variant="row"
+                            label={`Remove ${page.title} from ${folder.name}`}
                             onClick={(e) => {
                               e.stopPropagation();
                               void setSiteFolder(page.url, null);
                             }}
                           >
                             <TrashIcon size={14} tone="neutral" />
-                          </button>
+                          </IconButton>
                         </div>
                       </div>
                     ))}

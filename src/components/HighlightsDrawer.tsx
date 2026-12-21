@@ -2,7 +2,11 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useMe
 import { useDrawerStore } from '@/store/drawerStore';
 import { useShallow } from 'zustand/react/shallow';
 import { Highlight, ExportScope } from '@/shared/types';
-import { DRAWER_CONFIG, PANEL_SURFACE_CLASS } from '@/shared/constants';
+import { DRAWER_CONFIG } from '@/shared/constants';
+import { Button, ButtonDone } from './ui/Button';
+import { GutterCheckbox } from './ui/GutterCheckbox';
+import { Panel } from './ui/Panel';
+import { ToggleRow } from './ui/ToggleRow';
 import styles from './HighlightsDrawer.module.css';
 import { setDrawerElement, setDrawerLayout } from '@/shared/drawerDom';
 import { HighlightItemExpandable } from './HighlightItemExpandable';
@@ -853,10 +857,11 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
         }}
       >
         {/* Inner div — visuals + animation */}
-        <div
+        <Panel
           ref={innerRef}
           tabIndex={0}
-          className={`${PANEL_SURFACE_CLASS} w-full h-full ${isClosing ? styles.drawerClosing : styles.drawerEntering}`}
+          kind="drawer"
+          closing={isClosing}
           style={{
             contain: 'paint',
             outline: 'none',
@@ -990,24 +995,12 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                           exportSelectedIds.has(h.id)
                                         );
                                         return (
-                                          <input
-                                            type="checkbox"
+                                          <GutterCheckbox
                                             checked={allInGroup}
-                                            ref={(el) => {
-                                              if (el) el.indeterminate = someInGroup && !allInGroup;
-                                            }}
-                                            onChange={(e) => {
-                                              e.stopPropagation();
-                                              toggleExportPage(group.highlights);
-                                            }}
-                                            onClick={(e) => e.stopPropagation()}
+                                            indeterminate={someInGroup && !allInGroup}
                                             disabled={exportScreen === 'options'}
-                                            className={`${styles.checkbox} ${exportExiting ? styles.checkboxExiting : styles.checkboxEntering}`}
-                                            style={{
-                                              position: 'absolute',
-                                              left: -24,
-                                              top: '5px',
-                                            }}
+                                            exiting={exportExiting}
+                                            onChange={() => toggleExportPage(group.highlights)}
                                           />
                                         );
                                       })()}
@@ -1064,18 +1057,11 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                         <HighlightItemExpandable
                                           checkboxSlot={
                                             exportMode ? (
-                                              <input
-                                                type="checkbox"
+                                              <GutterCheckbox
                                                 checked={exportSelectedIds.has(highlight.id)}
-                                                onChange={() => toggleExportHighlight(highlight.id)}
-                                                onClick={(e) => e.stopPropagation()}
                                                 disabled={exportScreen === 'options'}
-                                                className={`${styles.checkbox} ${exportExiting ? styles.checkboxExiting : styles.checkboxEntering}`}
-                                                style={{
-                                                  position: 'absolute',
-                                                  left: -24,
-                                                  top: '5px',
-                                                }}
+                                                exiting={exportExiting}
+                                                onChange={() => toggleExportHighlight(highlight.id)}
                                               />
                                             ) : undefined
                                           }
@@ -1165,6 +1151,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                       >
                         <div className="flex items-center justify-between">
                           {/* Scope cycle button: vertical dots + active label */}
+                          {/* kept raw: one-off, the export scope cycler with its three dots */}
                           <button
                             onClick={cycleExportScope}
                             // kept off-scale: py-[6px] keeps this as tall as the 32px Next button
@@ -1196,13 +1183,14 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                             </span>
                           </button>
                           {/* Next button */}
-                          <button
+                          <Button
+                            size="sm"
+                            nudge
                             onClick={() => setExportScreen('options')}
                             disabled={exportSelectedIds.size === 0}
-                            className="h-8 rounded-control px-3 pt-px text-compact font-default bg-control text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center tabular-nums"
                           >
                             Next
-                          </button>
+                          </Button>
                         </div>
                       </div>
                       {/* Options screen */}
@@ -1214,91 +1202,56 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                             pt-2 (the nearest step) would move every row down 1px */}
                         <div className="mb-px flex flex-col gap-2 pt-[7px] pl-[10px] pr-[2px]">
                           {/* Options */}
-                          <label className="flex items-center justify-between cursor-pointer">
-                            <span className="text-primary text-compact font-default">Include notes</span>
-                            <input
-                              type="checkbox"
-                              checked={exportIncludeNotes}
-                              onChange={(e) => setExportIncludeNotes(e.target.checked)}
-                              className={styles.toggle}
-                            />
-                          </label>
-                          <label className="flex items-center justify-between cursor-pointer">
-                            <span className="text-primary text-compact font-default">
-                              Include timestamps
-                            </span>
-                            <input
-                              type="checkbox"
-                              checked={exportIncludeTimestamps}
-                              onChange={(e) => setExportIncludeTimestamps(e.target.checked)}
-                              className={styles.toggle}
-                            />
-                          </label>
-                          <label className="flex items-center justify-between cursor-pointer">
-                            <span className="text-primary text-compact font-default">
-                              Include page titles
-                            </span>
-                            <input
-                              type="checkbox"
-                              checked={exportIncludePageTitles}
-                              onChange={(e) => setExportIncludePageTitles(e.target.checked)}
-                              className={styles.toggle}
-                            />
-                          </label>
+                          <ToggleRow
+                            label="Include notes"
+                            checked={exportIncludeNotes}
+                            onChange={setExportIncludeNotes}
+                          />
+                          <ToggleRow
+                            label="Include timestamps"
+                            checked={exportIncludeTimestamps}
+                            onChange={setExportIncludeTimestamps}
+                          />
+                          <ToggleRow
+                            label="Include page titles"
+                            checked={exportIncludePageTitles}
+                            onChange={setExportIncludePageTitles}
+                          />
                           {/* Back + Export action buttons */}
                           <div className="flex gap-2">
                             {/* Back arrow button */}
-                            <button
+                            <Button
+                              size="square"
+                              quiet
                               onClick={() => setExportScreen('select')}
                               disabled={exportSuccess !== null}
-                              className="h-8 w-8 shrink-0 rounded-control flex items-center justify-center bg-control text-muted hover:text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
                             >
                               &larr;
-                            </button>
+                            </Button>
                             <div style={{ flex: '2 1 0', minWidth: 0 }}>
                               {exportSuccess === 'copy' ? (
-                                <div className="h-8 w-full rounded-control bg-success-subtle text-success flex items-center justify-center shadow-bevel">
-                                  <svg width="14" height="11" viewBox="0 0 14 11" fill="none">
-                                    <path
-                                      d="M1 5.5L5 9.5L13 1.5"
-                                      stroke="currentColor"
-                                      strokeWidth="1.5"
-                                      strokeLinejoin="miter"
-                                      strokeLinecap="square"
-                                    />
-                                  </svg>
-                                </div>
+                                <ButtonDone />
                               ) : (
-                                <button
+                                <Button
+                                  size="full"
                                   onClick={handleExportCopy}
                                   disabled={exportSuccess !== null}
-                                  className="h-8 w-full rounded-control text-compact font-default bg-control text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center"
                                 >
                                   Copy
-                                </button>
+                                </Button>
                               )}
                             </div>
                             <div style={{ flex: '3 1 0', minWidth: 0 }}>
                               {exportSuccess === 'download' ? (
-                                <div className="h-8 w-full rounded-control bg-success-subtle text-success flex items-center justify-center shadow-bevel">
-                                  <svg width="14" height="11" viewBox="0 0 14 11" fill="none">
-                                    <path
-                                      d="M1 5.5L5 9.5L13 1.5"
-                                      stroke="currentColor"
-                                      strokeWidth="1.5"
-                                      strokeLinejoin="miter"
-                                      strokeLinecap="square"
-                                    />
-                                  </svg>
-                                </div>
+                                <ButtonDone />
                               ) : (
-                                <button
+                                <Button
+                                  size="full"
                                   onClick={handleExportDownload}
                                   disabled={exportSuccess !== null}
-                                  className="h-8 w-full rounded-control text-compact font-default bg-control text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center"
                                 >
                                   Download
-                                </button>
+                                </Button>
                               )}
                             </div>
                           </div>
@@ -1308,7 +1261,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                   </div>
                 )}
             </div>
-        </div>
+        </Panel>
       </div>
     </div>
   );

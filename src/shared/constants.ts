@@ -43,10 +43,6 @@ export const DRAWER_CONFIG = {
   HEIGHT: 270, // also the hover tooltip's max height
 } as const;
 
-/** Visual shell shared by the drawer and the hover tooltip */
-export const PANEL_SURFACE_CLASS =
-  'relative bg-surface rounded-panel overflow-hidden shadow-[0_2px_5px_-1px_rgba(0,0,0,0.35)] ring-1 ring-edge';
-
 export const XPATH_CONFIG = {
   TEXT_CONTEXT_LENGTH: 50, // Characters before/after for fallback matching
 } as const;

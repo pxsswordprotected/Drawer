@@ -78,14 +78,20 @@ Components live in `src/components/ui/` and take no `className`. Parents own pla
 
 | Component | Limits |
 |---|---|
-| Button | 32px tall. Variants `control`, `danger`. At most one `danger` per view |
-| HoldButton | The only way to delete everything. Uses the hold timings |
-| IconButton | 28px. Requires an accessible label |
+| Button | 32px tall. Sizes `md`, `sm`, `full`, `square`; `quiet` for a secondary action |
+| HoldButton | The only way to delete. `solid` for everything, `menuitem` in a menu |
+| MenuItem | A row of a context menu |
+| IconButton | 28px in the toolbar, or a row's hover action. Requires a label |
+| GutterCheckbox | Export selection, left of a list row |
+| ToggleRow | A labelled switch |
+| Swatch | A highlight color |
 | ScopePill | Highlights, Notes, Pages. One active; idle ones `text-muted-raised` |
 | SearchRow | One per page |
 | PageRow | Active: `font-active text-primary`. Idle: `text-muted`. No fill on either |
 | NoteField | Indent 24px, gap 32px, add field on top |
-| Panel | The only thing that applies `shadow-panel ring-1 ring-edge` |
+| Panel | The drawer and notes tooltip surface |
+
+A control used once stays where it is, marked `kept raw:`.
 
 ## Done means
 

@@ -22,6 +22,7 @@ export const SelectionPlusIcon: React.FC<SelectionPlusIconProps> = ({
   if (!visible) return null;
 
   return (
+    // kept raw: one-off, the Add button that follows the selection
     <button
       onClick={onClick}
       disabled={disabled}

@@ -9,7 +9,9 @@ import {
   startMarkDeleteSweep,
 } from '@/content/pageHighlighter';
 import { scrollParent } from '@/shared/scrollParent';
-import { duration, ease } from '@/design/tokens';
+import { ease } from '@/design/tokens';
+import { HoldButton } from './ui/HoldButton';
+import { MenuItem } from './ui/MenuItem';
 import { PageTitle, type PageTitleHandle } from './PageTitle';
 import { usePageHint } from './usePageHint';
 
@@ -216,8 +218,6 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
     }
   };
 
-  const itemClass = `block w-full cursor-pointer rounded-control px-2 py-2 text-left text-compact outline-none hover:bg-control-hover ${keyNav ? 'focus:bg-control-hover' : ''}`;
-
   return (
     <>
       <PageTitle ref={titleRef} url={url} title={title} isCollapsed={isCollapsed} />
@@ -244,36 +244,29 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
           }}
           className="absolute z-30 cursor-default rounded-panel bg-control p-1 shadow-bevel-raised ring-1 ring-edge"
         >
-          <button
-            type="button"
-            role="menuitem"
-            className={`${itemClass} text-primary ${copyPhase === 'off' ? '!bg-transparent' : ''}`}
-            style={
-              copyPhase === 'lit' || copyPhase === 'relit' || copyPhase === 'leaving'
-                ? // kept: text.primary at a runtime strength, matched to the marks' blink
-                  { backgroundColor: `rgb(245 245 245 / ${ITEM_LIT_PCT}%)` }
-                : undefined
-            }
+          <MenuItem
+            keyNav={keyNav}
+            flash={copyPhase === 'off' ? 'off' : copyPhase === 'idle' ? undefined : 'on'}
+            litPct={ITEM_LIT_PCT}
             onClick={() => void copyPage()}
           >
             Copy
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className={`${itemClass} text-primary`}
+          </MenuItem>
+          <MenuItem
+            keyNav={keyNav}
             onClick={() => {
               closeMenu();
               titleRef.current?.rename();
             }}
           >
             Rename
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            // kept: scale-[97%] is the press feedback amount, not a spacing value
-            className={`${itemClass} relative select-none overflow-hidden text-danger transition-transform duration-press ${holding ? 'scale-[97%]' : 'scale-100'}`}
+          </MenuItem>
+          <HoldButton
+            variant="menuitem"
+            label="Delete"
+            keyNav={keyNav}
+            holding={holding}
+            holdMs={HOLD_DELETE_MS}
             onPointerDown={(e) => {
               if (e.button === 0) startHold();
             }}
@@ -285,22 +278,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
             }}
             onKeyUp={stopHold}
             onBlur={stopHold}
-          >
-            <span>Delete</span>
-            {/* The fill carries its own light label, clipped with it: red text would vanish on red */}
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0 bg-danger px-2 py-2 text-compact text-primary"
-              style={{
-                clipPath: holding ? 'inset(0px 0% 0px 0px)' : 'inset(0px 100% 0px 0px)',
-                transitionProperty: 'clip-path',
-                transitionDuration: `${holding ? HOLD_DELETE_MS : duration['hold-release']}ms`,
-                transitionTimingFunction: holding ? ease.linear : ease.overshoot,
-              }}
-            >
-              Delete
-            </span>
-          </button>
+          />
         </div>
       )}
     </>

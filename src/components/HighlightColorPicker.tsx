@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDrawerStore } from '@/store/drawerStore';
-import { COLOR_OPTIONS, highlighterStyle } from './ColorSwatch';
+import { COLOR_OPTIONS } from './ColorSwatch';
+import { Swatch } from './ui/Swatch';
 import styles from './HighlightTooltip.module.css';
 
 const SWATCH = 16;
@@ -92,31 +93,27 @@ export const HighlightColorPicker: React.FC<{ highlightId: string; color: string
       {others.map((opt, i) => {
         const offset = STEP * (others.length - i);
         return (
-          <button
+          <Swatch
             key={opt.value}
-            type="button"
-            className={`${styles.swatch} ${styles.other}`}
+            color={opt.value}
+            size={SWATCH}
+            inPicker="other"
+            offset={offset}
             aria-label={`${opt.name} highlight color`}
             tabIndex={open ? 0 : -1}
-            style={
-              {
-                ...highlighterStyle(opt.value, false, SWATCH),
-                right: offset,
-                '--slide': `${offset}px`,
-              } as React.CSSProperties
-            }
             onPointerDown={keepFocus}
             onClick={() => pick(opt.value)}
           />
         );
       })}
-      <button
+      <Swatch
         ref={triggerRef}
-        type="button"
-        className={`${styles.swatch} ${styles.current}`}
+        color={color}
+        selected
+        size={SWATCH}
+        inPicker="current"
         aria-label={`${current?.name ?? 'Custom'} highlight color`}
         aria-expanded={open}
-        style={highlighterStyle(color, true, SWATCH)}
         onPointerDown={keepFocus}
         onFocus={() => {
           if (!suppressed) setOpen(true);

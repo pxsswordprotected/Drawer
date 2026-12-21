@@ -256,7 +256,7 @@ try {
         const round = (n) => Math.round(n * 10) / 10;
         rows.push({
           path,
-          is: `${el.tagName.toLowerCase()} ${el.getAttribute('class') ?? ''}`.slice(0, 140),
+          is: `${el.tagName.toLowerCase()} ${el.getAttribute('class') ?? ''}`,
           text: el.childElementCount ? '' : el.textContent.slice(0, 24),
           box: [round(r.x), round(r.y), round(r.width), round(r.height)],
           paint: [

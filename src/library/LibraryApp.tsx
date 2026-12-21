@@ -3,18 +3,9 @@ import { useDrawerStore } from '@/store/drawerStore';
 import type { Highlight, PageTitles } from '@/shared/types';
 import { NoteInput, NoteItem, newestFirst } from '@/components/Notes';
 import { forgetQuote, paintQuote } from '@/content/pageHighlighter';
-import { previewTargets, watchPageTitles } from '@/components/pagePreview';
-import { isLinkModifier, openSavedPage } from '@/shared/openPage';
-import { isWebUrl } from '@/shared/pageUrl';
-import { SearchBar } from './SearchBar';
-
-interface SavedPage {
-  url: string;
-  title: string;
-  domain: string;
-  highlights: Highlight[]; // oldest first
-  lastSaved: number; // newest highlight's time
-}
+import { watchPageTitles } from '@/components/pagePreview';
+import { PageRow, type SavedPage } from '@/components/ui/PageRow';
+import { SearchRow } from '@/components/ui/SearchRow';
 
 // "1 May 2026", "20 Dec 2026", "3 Sept 2026": day, short month, year, whatever the browser's language
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -91,7 +82,7 @@ export const LibraryApp: React.FC = () => {
   return (
     <div className="h-screen px-12 pt-12 flex overflow-hidden">
       <aside className="w-library-list shrink-0 flex flex-col min-h-0">
-        <SearchBar />
+        <SearchRow />
         <nav
           ref={navRef}
           aria-label="Saved pages"
@@ -126,76 +117,6 @@ export const LibraryApp: React.FC = () => {
           ))}
         </div>
       </main>
-    </div>
-  );
-};
-
-const PageRow: React.FC<{
-  page: SavedPage;
-  selected: boolean;
-  onSelect: (row: HTMLElement) => void;
-}> = ({ page, selected, onSelect }) => {
-  const count = page.highlights.length;
-  const linkable = isWebUrl(page.url);
-  return (
-    // The button covers the whole row (after:inset-0); the domain link sits above it
-    <div
-      ref={(row) => {
-        if (row && linkable) previewTargets.set(row, page.url);
-      }}
-      data-linkable={linkable ? '' : undefined}
-      className="group/row relative py-6 border-b border-divider"
-    >
-      <button
-        type="button"
-        onClick={(e) => {
-          // Cmd/Ctrl-click opens the page instead of selecting it
-          if (linkable && isLinkModifier(e)) void openSavedPage(page.url);
-          else onSelect(e.currentTarget);
-        }}
-        aria-current={selected || undefined}
-        className="block w-full text-left after:absolute after:inset-0"
-      >
-        <span
-          title={selected ? undefined : page.title}
-          className={`text-title transition-colors duration-fast ${
-            linkable
-              ? 'group-data-[link-mod]/nav:group-hover/row:underline group-data-[link-mod]/nav:group-hover/row:underline-offset-4'
-              : ''
-          } ${
-            selected
-              ? 'block font-active text-primary'
-              : 'line-clamp-2 text-muted group-hover/row:text-primary'
-          }`}
-        >
-          {page.title}
-        </span>
-      </button>
-      <span
-        className={`block mt-2 text-body ${selected ? 'text-primary' : 'text-muted'}`}
-      >
-        {count} {count === 1 ? 'highlight' : 'highlights'} ·{' '}
-        {linkable ? (
-          // Switches to the tab already showing the page, else opens it in a new tab. Shift/Alt
-          // clicks keep the browser's own behaviour (new window, download).
-          <a
-            href={page.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Open ${page.title}`}
-            onClick={(e) => {
-              if (e.button !== 0 || e.shiftKey || e.altKey) return;
-              e.preventDefault();
-              void openSavedPage(page.url);
-            }}
-            className="relative underline-offset-4 hover:underline"
-          >
-            {page.domain}
-          </a>
-        ) : (
-          page.domain
-        )}
-      </span>
     </div>
   );
 };

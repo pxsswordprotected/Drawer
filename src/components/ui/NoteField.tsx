@@ -1,0 +1,46 @@
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  type TextareaHTMLAttributes,
+} from 'react';
+
+type Props = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className' | 'style' | 'value'> & {
+  value: string;
+  textSize: string; // Tailwind text size class
+  /** Nothing typed and not focused: its placeholder state */
+  muted?: boolean;
+};
+
+/** A note's text, edited in place: it grows to fit what is in it */
+export const NoteField = forwardRef<HTMLTextAreaElement, Props>(function NoteField(
+  { value, textSize, muted = false, ...props },
+  ref
+) {
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(ref, () => textarea.current!, []);
+
+  useEffect(() => {
+    if (textarea.current) {
+      textarea.current.style.height = 'auto';
+      textarea.current.style.height = `${textarea.current.scrollHeight}px`;
+    }
+  }, [value]);
+
+  return (
+    <textarea
+      ref={textarea}
+      value={value}
+      // overflow-hidden: the height is fitted to the text, so a scrollbar is never needed, and a
+      // classic one appearing while it is measured would narrow the text and add an empty last line
+      className={`w-full bg-transparent ${muted ? 'text-muted' : 'text-primary'} ${textSize} resize-none overflow-hidden outline-none`}
+      style={{
+        minHeight: '20px', // kept: the autosize measures from this
+        cursor: 'text',
+      }}
+      rows={1}
+      {...props}
+    />
+  );
+});

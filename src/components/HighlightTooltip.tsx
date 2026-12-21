@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom';
 import { getPageRoot, pageOrigin } from '@/content/shadowRoot';
 import { useDrawerStore } from '@/store/drawerStore';
-import { DRAWER_CONFIG, PANEL_SURFACE_CLASS } from '@/shared/constants';
+import { DRAWER_CONFIG } from '@/shared/constants';
+import { Panel } from './ui/Panel';
 import { CONNECTOR_STYLE } from '@/shared/connectorStyle';
 import type { TooltipEntry } from '@/shared/types';
 import { placeTooltip, TOOLTIP_GAP } from '@/content/tooltipGeometry';
@@ -241,9 +242,10 @@ const TooltipPanel: React.FC<TooltipPanelProps> = ({
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
     >
-      <div
+      <Panel
         key={target.highlightId}
-        className={`${PANEL_SURFACE_CLASS} relative flex flex-col selection:bg-selection selection:text-inverse ${closing ? styles.drawerClosing : styles.drawerEntering}`}
+        kind="tooltip"
+        closing={closing}
         style={{
           contain: 'paint',
           outline: 'none',
@@ -256,6 +258,7 @@ const TooltipPanel: React.FC<TooltipPanelProps> = ({
         }}
       >
         {pinned && (
+          // kept raw: one-off, the pin in the header's gutter
           <button
             type="button"
             data-tooltip-unpin
@@ -270,7 +273,7 @@ const TooltipPanel: React.FC<TooltipPanelProps> = ({
           </button>
         )}
         <TooltipBody highlight={highlight} above={above} />
-      </div>
+      </Panel>
     </div>
   );
 };
@@ -310,6 +313,7 @@ const CopyLabel: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
   }, []);
 
   return (
+    // kept raw: one-off, the "Notes" label that is also the copy button
     <button
       ref={ref}
       type="button"
