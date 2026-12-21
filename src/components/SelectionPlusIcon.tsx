@@ -31,13 +31,13 @@ export const SelectionPlusIcon: React.FC<SelectionPlusIconProps> = ({
       onPointerLeave={onHoverEnd}
       // Ready ring: Enter saves while this is up (see useSelectionHandler), so it reads as
       // focused. Light border for dark pages, dark halo for light ones.
-      className={`fixed z-[999] rounded-full p-1.5 shadow-lg cursor-pointer border disabled:cursor-default ${
-        disabled ? 'border-white/20' : 'border-white/60 ring-2 ring-bg-main/30'
+      // kept off-scale: p-[6px] makes the button 30px, the ICON_SIZE useSelectionHandler places it by
+      className={`fixed z-[999] rounded-full bg-surface p-[6px] shadow-float cursor-pointer border disabled:cursor-default ${
+        disabled ? 'border-ready-disabled' : 'border-ready ring-2 ring-ready-halo'
       }`}
       style={{
         left: `${x}px`,
         top: `${y}px`,
-        backgroundColor: '#1A1A1A',
       }}
     >
       <svg

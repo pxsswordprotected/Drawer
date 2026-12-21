@@ -245,7 +245,7 @@
   inset: 4px -8px;
   border-radius: 8px;
   pointer-events: none;
-  background: rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.1); /* kept: a white wash; ring-edge has the value but is for lines */
   animation: copyBlink 345ms linear both; /* the menu item's timing: 65ms steps, then a 150ms fade */
 }
 
@@ -334,10 +334,11 @@
 .checkbox {
   appearance: none;
   -webkit-appearance: none;
+  /* kept off-scale: the sizes and offsets of the checkbox and toggle below are their drawing */
   width: 14px;
   height: 14px;
-  border-radius: 4px;
-  border: 1px solid #484848;
+  border-radius: theme('borderRadius.tight');
+  border: 1px solid theme('borderColor.divider');
   background: transparent;
   cursor: pointer;
   position: relative;
@@ -348,8 +349,8 @@
 }
 
 .checkbox:checked {
-  background: #f5f5f5;
-  border-color: #f5f5f5;
+  background: theme('textColor.primary');
+  border-color: theme('textColor.primary');
 }
 
 .checkbox:checked::after {
@@ -359,14 +360,14 @@
   top: 1px;
   width: 4px;
   height: 8px;
-  border: solid #1a1a1a;
+  border: solid theme('textColor.inverse');
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
 }
 
 .checkbox:indeterminate {
-  background: #f5f5f5;
-  border-color: #f5f5f5;
+  background: theme('textColor.primary');
+  border-color: theme('textColor.primary');
 }
 
 .checkbox:indeterminate::after {
@@ -376,7 +377,7 @@
   top: 5px;
   width: 6px;
   height: 1.5px;
-  background: #1a1a1a;
+  background: theme('textColor.inverse');
 }
 
 .checkbox:disabled {
@@ -411,19 +412,19 @@
   width: 10px;
   height: 10px;
   border-radius: 9999px;
-  background: #8c8c8c;
+  background: theme('textColor.muted');
   transition:
     transform theme('transitionDuration.fast') theme('transitionTimingFunction.out-expo'),
     background theme('transitionDuration.fast') theme('transitionTimingFunction.out-expo');
 }
 
 .toggle:checked {
-  background: #f5f5f5;
-  box-shadow: inset 1px 1px 2.8px -1px rgba(0, 0, 0, 0.7);
+  background: theme('textColor.primary');
+  box-shadow: inset 1px 1px 2.8px -1px rgba(0, 0, 0, 0.7); /* kept: the bevel inverted, on a light fill */
 }
 
 .toggle:checked::after {
-  background: #1a1a1a;
+  background: theme('textColor.inverse');
   transform: translateX(12px);
 }
 

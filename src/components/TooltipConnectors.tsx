@@ -5,6 +5,7 @@ import { strokeRects } from '@/content/pageHighlighter';
 import { isConnectorRetractDone, useConnectorRetract } from '@/content/connectorRetract';
 import { useDrawerStore } from '@/store/drawerStore';
 import { CONNECTOR_STYLE, type ConnectorStyle } from '@/shared/connectorStyle';
+import { HIGHLIGHT_COLORS } from '@/shared/constants';
 
 export interface ConnectorItem {
   key: string; // the tooltip's key
@@ -160,7 +161,7 @@ interface LineProps {
 const ConnectorLine: React.FC<LineProps> = ({ item, hovered }) => {
   const t: ConnectorStyle = CONNECTOR_STYLE;
   const color = useDrawerStore(
-    (s) => s.allHighlights.find((h) => h.id === item.highlightId)?.color ?? '#ffff02'
+    (s) => s.allHighlights.find((h) => h.id === item.highlightId)?.color ?? HIGHLIGHT_COLORS.yellow
   );
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
@@ -201,6 +202,7 @@ const ConnectorLine: React.FC<LineProps> = ({ item, hovered }) => {
   const width = t.width + (hovered ? t.hoverBoost : 0);
 
   return (
+    // kept: 120ms has no duration token; the connector's timings are its own
     <g data-connector={item.key} style={{ transition: 'opacity 120ms', visibility: 'hidden' }}>
       <path
         pathLength={1}

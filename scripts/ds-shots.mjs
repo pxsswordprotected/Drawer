@@ -6,6 +6,8 @@
  *
  * BROWSER_PATH: a Chromium that still accepts --load-extension (branded Chrome does not).
  * ONLY: a regular expression; capture just the file names that match it.
+ * EXT_DIR: the built extension to load (default dist), e.g. a build of an older commit.
+ * GEOMETRY=1: also write <state>.json with every UI element's box and paint, for exact comparisons.
  */
 import { createServer } from 'node:http';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -117,7 +119,7 @@ await new Promise((done) => server.listen(PORT, '127.0.0.1', done));
 const scratch = mkdtempSync(join(tmpdir(), 'ds-shots-'));
 const badBackup = join(scratch, 'bad-backup.json');
 writeFileSync(badBackup, 'not a backup');
-const extension = resolve('dist');
+const extension = resolve(process.env.EXT_DIR ?? 'dist');
 const browser = await puppeteer.launch({
   executablePath: browserPath,
   userDataDir: join(scratch, 'profile'),
@@ -242,6 +244,36 @@ try {
       el.style.setProperty('opacity', '0', 'important');
     }, selector);
 
+  // Every element of the UI (not the fixture page around it), keyed by its place in the tree
+  const geometry = () =>
+    page.evaluate(() => {
+      const root = document.getElementById('drawer-extension-root')?.shadowRoot ?? document.body;
+      const rows = [];
+      const walk = (el, path) => {
+        if (/^(STYLE|LINK|SCRIPT)$/.test(el.tagName)) return;
+        const r = el.getBoundingClientRect();
+        const s = getComputedStyle(el);
+        const round = (n) => Math.round(n * 10) / 10;
+        rows.push({
+          path,
+          is: `${el.tagName.toLowerCase()} ${el.getAttribute('class') ?? ''}`.slice(0, 140),
+          text: el.childElementCount ? '' : el.textContent.slice(0, 24),
+          box: [round(r.x), round(r.y), round(r.width), round(r.height)],
+          paint: [
+            s.color,
+            s.backgroundColor,
+            s.borderRadius,
+            s.boxShadow,
+            s.borderTopWidth === '0px' ? '' : `${s.borderTopWidth} ${s.borderTopColor}`,
+            `${s.fontSize}/${s.lineHeight}/${s.fontWeight}`,
+          ],
+        });
+        [...el.children].forEach((child, i) => walk(child, `${path}.${i}`));
+      };
+      [...root.children].forEach((child, i) => walk(child, String(i)));
+      return JSON.stringify(rows);
+    });
+
   let prefix = '';
   let currentUrl = '';
   const shot = async (name, clip, run, data) => {
@@ -251,6 +283,7 @@ try {
       await store(data ?? seed(currentUrl));
       await load(currentUrl);
       await run();
+      if (process.env.GEOMETRY) writeFileSync(join(out, `${prefix}-${name}.json`), await geometry());
       const image = Buffer.from(await capture(clip));
       await hide(subjectOf(name));
       await sleep(100);
@@ -412,7 +445,7 @@ try {
       await need('button', 'Restore');
       const input = await page.$('pierce/input[type=file]');
       await input.uploadFile(badBackup);
-      await need('p.text-danger');
+      await need('p.text-danger, p.text-error'); // text-error: builds from before the migration
       await sleep(400);
     });
     await shot('19-settings-backup-success', DRAWER_CLIP, async () => {

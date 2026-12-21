@@ -52,9 +52,9 @@ Work in this order, one commit per step. Stop and ask if a step needs a decision
    | `#1A1A1A` in `SelectionPlusIcon.tsx` | `currentColor` with `text-inverse`, or `bg-surface`, by what it paints |
    | inline `borderRadius: '8px'` | `rounded-control` |
    | inline logo, panel and export bar shadows | `shadow-bevel-pressed`, `shadow-panel ring-1 ring-edge`, `shadow-panel-footer ring-1 ring-edge` |
-   | `pt-[7px]` | `pt-2` |
-   | `-translate-y-[0.6px]` | remove; if the icon looks off, keep it |
-   | any other off-scale spacing step | nearest step |
+   | `pt-[7px]` | kept: it lines the export options up with the select screen |
+   | `-translate-y-[0.6px]` | kept: an optical nudge |
+   | any other off-scale spacing step | nearest step, unless it holds alignment: then keep the exact pixels and mark it `kept off-scale:` |
    | Add button ready ring (`border-white/60`, `border-white/20`, `ring-bg-main/30`, `shadow-lg`) | new tokens that keep today's look: a faint edge disappears on light pages |
    | export scope dots (`bg-text-main`, `bg-text-secondary`) | `bg-current` with `text-primary` or `text-muted` |
    | `text-white` | `text-primary` |

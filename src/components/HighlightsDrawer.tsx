@@ -872,7 +872,8 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
               <div ref={scrollContainerRef} className={`${styles.scrollContainer} h-full`}>
                 <div
                   ref={listRef}
-                  className={`px-drawer-inset py-2 ${exportMode ? 'pb-16' : ''} ${allHighlights.length === 0 && !isLoading ? 'h-full' : ''} ${styles.highlightList}`}
+                  // kept off-scale: pb-[64px] is the room the floating export bar covers
+                  className={`px-drawer-inset py-2 ${exportMode ? 'pb-[64px]' : ''} ${allHighlights.length === 0 && !isLoading ? 'h-full' : ''} ${styles.highlightList}`}
                   data-has-expanded={selectedHighlightId ? '' : undefined}
                   data-group-expanded={expandedGroupUrl ? '' : undefined}
                   data-export-mode={exportMode && !exportExiting ? '' : undefined}
@@ -896,7 +897,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                     </>
                   ) : allHighlights.length === 0 ? (
                     <div className="flex flex-col gap-2 items-center justify-center h-full">
-                      <p className={`text-center text-md transition-all duration-300 ${exportEmptyMessage ? 'font-active text-danger' : 'font-default text-primary'}`}>
+                      <p className={`text-center transition-all duration-slow ${exportEmptyMessage ? 'font-active text-danger' : 'font-default text-primary'}`}>
                         No highlights saved.
                         <br />
                         Select text on the page to start highlighting.
@@ -1145,7 +1146,9 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                 allHighlights.length > 0 &&
                 !(exportExiting && !exportSuccess) && (
                   <div
-                    className={`absolute bottom-3 left-1/2 bg-surface rounded-panel pl-[6px] pr-3.5 py-2.5 shadow-[0_-2px_8px_rgba(0,0,0,0.3)] ring-1 ring-edge ${exportExiting && exportSuccess ? styles.exportBarExiting : styles.exportBarEntering}`}
+                    // kept off-scale: the bar's uneven padding (6 / 14 / 10px) aligns its contents,
+                    // and its 236px width fits the row of buttons
+                    className={`absolute bottom-3 left-1/2 bg-surface rounded-panel pl-[6px] pr-[14px] py-[10px] shadow-panel-footer ring-1 ring-edge ${exportExiting && exportSuccess ? styles.exportBarExiting : styles.exportBarEntering}`}
                     style={{
                       zIndex: 30, // above the sticky folder labels (z-index 20 in .folderLabel)
                       width: '236px',
@@ -1164,8 +1167,8 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                           {/* Scope cycle button: vertical dots + active label */}
                           <button
                             onClick={cycleExportScope}
-                            className="flex items-center gap-1.5 cursor-pointer px-2 py-1.5"
-                            style={{ background: 'none', border: 'none' }}
+                            // kept off-scale: py-[6px] keeps this as tall as the 32px Next button
+                            className="flex items-center gap-[6px] cursor-pointer px-2 py-[6px]"
                             aria-label={`Export scope: ${exportScope === 'current' ? 'Current page' : exportScope === 'all' ? 'All highlights' : 'Selected'}. Click to change.`}
                           >
                             <span className="flex flex-col items-center gap-1" aria-hidden="true">
@@ -1174,15 +1177,16 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                   key={scope}
                                   className={`block rounded-full transition-opacity ${
                                     exportScope === scope
-                                      ? 'w-1.5 h-1.5 bg-text-main'
-                                      : 'w-1 h-1 bg-text-secondary opacity-40'
+                                      ? // kept off-scale: the active dot is 6px beside 4px ones
+                                        'w-[6px] h-[6px] bg-current text-primary'
+                                      : 'w-1 h-1 bg-current text-muted opacity-40'
                                   }`}
                                 />
                               ))}
                             </span>
                             <span
-                              className="text-compact font-default text-primary"
-                              style={{ marginLeft: '6px' }}
+                              // kept off-scale: ml-[6px] on top of the 6px gap, 12px from the dots
+                              className="ml-[6px] text-compact font-default text-primary"
                             >
                               {exportScope === 'current'
                                 ? `Current page (${currentPageHighlights.length})`
@@ -1195,8 +1199,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                           <button
                             onClick={() => setExportScreen('options')}
                             disabled={exportSelectedIds.size === 0}
-                            className="px-3 text-compact font-default bg-control text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center tabular-nums"
-                            style={{ borderRadius: '8px', height: '32px', paddingTop: '1px' }}
+                            className="h-8 rounded-control px-3 pt-px text-compact font-default bg-control text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center tabular-nums"
                           >
                             Next
                           </button>
@@ -1207,10 +1210,9 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                         ref={exportOptionsRef}
                         className={`${styles.exportScreen} ${exportScreen === 'options' ? styles.exportScreenActive : styles.exportScreenInactive}`}
                       >
-                        <div
-                          className="flex flex-col gap-2 pt-[7px] pl-[10px] pr-[2px]"
-                          style={{ marginBottom: '1px' }}
-                        >
+                        {/* kept off-scale: 7 / 10 / 2px line the options up with the select screen;
+                            pt-2 (the nearest step) would move every row down 1px */}
+                        <div className="mb-px flex flex-col gap-2 pt-[7px] pl-[10px] pr-[2px]">
                           {/* Options */}
                           <label className="flex items-center justify-between cursor-pointer">
                             <span className="text-primary text-compact font-default">Include notes</span>
@@ -1249,30 +1251,17 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                             <button
                               onClick={() => setExportScreen('select')}
                               disabled={exportSuccess !== null}
-                              className="flex items-center justify-center bg-control text-muted hover:text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
-                              style={{
-                                borderRadius: '8px',
-                                height: '32px',
-                                width: '32px',
-                                flexShrink: 0,
-                              }}
+                              className="h-8 w-8 shrink-0 rounded-control flex items-center justify-center bg-control text-muted hover:text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
                             >
                               &larr;
                             </button>
                             <div style={{ flex: '2 1 0', minWidth: 0 }}>
                               {exportSuccess === 'copy' ? (
-                                <div
-                                  className="w-full flex items-center justify-center shadow-bevel"
-                                  style={{
-                                    borderRadius: '8px',
-                                    height: '32px',
-                                    background: '#2a3a2a',
-                                  }}
-                                >
+                                <div className="h-8 w-full rounded-control bg-success-subtle text-success flex items-center justify-center shadow-bevel">
                                   <svg width="14" height="11" viewBox="0 0 14 11" fill="none">
                                     <path
                                       d="M1 5.5L5 9.5L13 1.5"
-                                      stroke="#4CAF50"
+                                      stroke="currentColor"
                                       strokeWidth="1.5"
                                       strokeLinejoin="miter"
                                       strokeLinecap="square"
@@ -1283,8 +1272,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                 <button
                                   onClick={handleExportCopy}
                                   disabled={exportSuccess !== null}
-                                  className="w-full text-compact font-default bg-control text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center"
-                                  style={{ borderRadius: '8px', height: '32px' }}
+                                  className="h-8 w-full rounded-control text-compact font-default bg-control text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center"
                                 >
                                   Copy
                                 </button>
@@ -1292,18 +1280,11 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                             </div>
                             <div style={{ flex: '3 1 0', minWidth: 0 }}>
                               {exportSuccess === 'download' ? (
-                                <div
-                                  className="w-full flex items-center justify-center shadow-bevel"
-                                  style={{
-                                    borderRadius: '8px',
-                                    height: '32px',
-                                    background: '#2a3a2a',
-                                  }}
-                                >
+                                <div className="h-8 w-full rounded-control bg-success-subtle text-success flex items-center justify-center shadow-bevel">
                                   <svg width="14" height="11" viewBox="0 0 14 11" fill="none">
                                     <path
                                       d="M1 5.5L5 9.5L13 1.5"
-                                      stroke="#4CAF50"
+                                      stroke="currentColor"
                                       strokeWidth="1.5"
                                       strokeLinejoin="miter"
                                       strokeLinecap="square"
@@ -1314,8 +1295,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                 <button
                                   onClick={handleExportDownload}
                                   disabled={exportSuccess !== null}
-                                  className="w-full text-compact font-default bg-control text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center"
-                                  style={{ borderRadius: '8px', height: '32px' }}
+                                  className="h-8 w-full rounded-control text-compact font-default bg-control text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center"
                                 >
                                   Download
                                 </button>

@@ -8,7 +8,7 @@ type Scope = (typeof SCOPES)[number];
 export const SearchBar: React.FC = () => {
   const [query, setQuery] = useState('');
   return (
-    <div className="flex items-center gap-4 pb-4 border-b border-text-secondary">
+    <div className="flex items-center gap-4 pb-4 border-b border-muted">
       <input
         type="text"
         value={query}

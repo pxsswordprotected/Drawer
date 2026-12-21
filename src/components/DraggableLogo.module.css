@@ -1,8 +1,8 @@
 .logoInner {
   width: 100%;
   height: 100%;
-  background-color: #1a1a1a;
-  border-radius: 8px;
+  background-color: theme('backgroundColor.surface');
+  border-radius: theme('borderRadius.control');
   display: flex;
   align-items: center;
   justify-content: center;
@@ -16,16 +16,14 @@
 }
 
 .logoInner:hover {
-  background-color: #2a2a2a;
+  background-color: theme('backgroundColor.surface-hover');
 }
 
 /* Faster on press, slower on release */
 .logoInner:active {
   transform: scale(0.95);
   transition-duration: theme('transitionDuration.press'), theme('transitionDuration.press'), theme('transitionDuration.fast');
-  box-shadow:
-    inset 1px 1px 2.8px -1px rgba(255, 255, 255, 0.55),
-    0 1px 2px -1px rgba(0, 0, 0, 0.45);
+  box-shadow: theme('boxShadow.bevel-pressed');
 }
 
 /* Drawer open state */

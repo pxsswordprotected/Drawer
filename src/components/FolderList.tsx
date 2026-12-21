@@ -257,6 +257,7 @@ export const FolderList: React.FC<FolderListProps> = ({ pages, onOpenPage }) => 
                 >
                   <p className={isOpen ? openTitleClass : titleClass}>
                     {folder.name}
+                    {/* kept off-scale: -0.6px optical nudge, lines the count up with the folder name */}
                     <span className="text-muted ml-2 inline-block -translate-y-[0.6px] text-caption">
                       {members.length}
                     </span>

@@ -9,6 +9,7 @@ import {
   startMarkDeleteSweep,
 } from '@/content/pageHighlighter';
 import { scrollParent } from '@/shared/scrollParent';
+import { duration, ease } from '@/design/tokens';
 import { PageTitle, type PageTitleHandle } from './PageTitle';
 import { usePageHint } from './usePageHint';
 
@@ -238,7 +239,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
             ...(copyPhase === 'leaving' && {
               opacity: 0,
               pointerEvents: 'none',
-              transition: `opacity ${FADE_MS}ms cubic-bezier(0.19, 1, 0.22, 1)`,
+              transition: `opacity ${FADE_MS}ms ${ease['out-expo']}`,
             }),
           }}
           className="absolute z-30 cursor-default rounded-panel bg-control p-1 shadow-bevel-raised ring-1 ring-edge"
@@ -249,7 +250,8 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
             className={`${itemClass} text-primary ${copyPhase === 'off' ? '!bg-transparent' : ''}`}
             style={
               copyPhase === 'lit' || copyPhase === 'relit' || copyPhase === 'leaving'
-                ? { backgroundColor: `rgb(245 245 245 / ${ITEM_LIT_PCT}%)` }
+                ? // kept: text.primary at a runtime strength, matched to the marks' blink
+                  { backgroundColor: `rgb(245 245 245 / ${ITEM_LIT_PCT}%)` }
                 : undefined
             }
             onClick={() => void copyPage()}
@@ -270,7 +272,8 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
           <button
             type="button"
             role="menuitem"
-            className={`${itemClass} relative select-none overflow-hidden text-danger transition-transform duration-100 ${holding ? 'scale-[97%]' : 'scale-100'}`}
+            // kept: scale-[97%] is the press feedback amount, not a spacing value
+            className={`${itemClass} relative select-none overflow-hidden text-danger transition-transform duration-press ${holding ? 'scale-[97%]' : 'scale-100'}`}
             onPointerDown={(e) => {
               if (e.button === 0) startHold();
             }}
@@ -291,10 +294,8 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
               style={{
                 clipPath: holding ? 'inset(0px 0% 0px 0px)' : 'inset(0px 100% 0px 0px)',
                 transitionProperty: 'clip-path',
-                transitionDuration: holding ? `${HOLD_DELETE_MS}ms` : '400ms',
-                transitionTimingFunction: holding
-                  ? 'linear'
-                  : 'cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                transitionDuration: `${holding ? HOLD_DELETE_MS : duration['hold-release']}ms`,
+                transitionTimingFunction: holding ? ease.linear : ease.overshoot,
               }}
             >
               Delete

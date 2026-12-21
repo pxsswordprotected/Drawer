@@ -29,17 +29,12 @@ const toolbarStyle = {
   width: `${TOOLBAR_WIDTH}px`,
   padding: `${PADDING_Y}px 0`,
   gap: `${GAP}px`,
-  backgroundColor: '#1a1a1a',
-  borderRadius: '8px',
 } as const;
 
 const iconButtonStyle = {
   width: `${ICON_BUTTON_SIZE}px`,
   height: `${ICON_BUTTON_SIZE}px`,
-  background: 'none',
-  border: 'none',
-  padding: 0,
-  lineHeight: 0,
+  lineHeight: 0, // kept: no line box around the icon
 } as const;
 
 export const DrawerToolbar: React.FC<DrawerToolbarProps> = ({
@@ -61,7 +56,7 @@ export const DrawerToolbar: React.FC<DrawerToolbarProps> = ({
   return (
   <div
     // Same keyframes, duration and easing as the drawer, so both land together
-    className={`fixed flex flex-col items-center shadow-bevel-raised ${closing ? `pointer-events-none ${drawerStyles.drawerClosing}` : drawerStyles.drawerEntering}`}
+    className={`fixed flex flex-col items-center rounded-control bg-surface shadow-bevel-raised ${closing ? `pointer-events-none ${drawerStyles.drawerClosing}` : drawerStyles.drawerEntering}`}
     style={{
       left: logoPosition.x - TOOLBAR_WIDTH / 2,
       top,

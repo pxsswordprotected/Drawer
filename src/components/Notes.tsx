@@ -62,10 +62,9 @@ export const NoteInput: React.FC<NoteInputProps> = ({
       placeholder={hasNotes ? 'Add note' : 'No notes yet'}
       // overflow-hidden: the height is fitted to the text, so a scrollbar is never needed, and a
       // classic one appearing while it is measured would narrow the text and add an empty last line
-      className={`w-full bg-transparent text-muted ${textSize} resize-none overflow-hidden outline-none`}
+      className={`w-full bg-transparent ${value || isFocused ? 'text-primary' : 'text-muted'} ${textSize} resize-none overflow-hidden outline-none`}
       style={{
-        minHeight: '20px',
-        color: value || isFocused ? '#F5F5F5' : '#8C8C8C',
+        minHeight: '20px', // kept: the autosize measures from this
       }}
       rows={1}
     />
@@ -151,9 +150,7 @@ export const newestFirst = (notes: Note[]): Note[] =>
   [...notes].sort((a, b) => b.timestamp - a.timestamp);
 
 export const NotesLabel: React.FC = () => (
-  <p className="text-muted text-caption mb-1" style={{ marginTop: '12px' }}>
-    Notes
-  </p>
+  <p className="mt-3 mb-1 text-muted text-caption">Notes</p>
 );
 
 export const AddNoteRow: React.FC<{ highlightId: string; hasNotes: boolean }> = ({

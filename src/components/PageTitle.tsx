@@ -95,7 +95,7 @@ export const PageTitle = forwardRef<PageTitleHandle, PageTitleProps>(function Pa
           // overflow-hidden: the height is fitted to the text, so a scrollbar is never needed, and
           // a classic one appearing while it is measured would narrow the text, wrap it onto an
           // extra line and leave an empty last line behind
-          className={`relative block w-full resize-none overflow-hidden rounded-sm bg-edge text-body text-primary ring-4 ring-edge outline-none ${weight}`}
+          className={`relative block w-full resize-none overflow-hidden rounded-tight bg-control text-body text-primary ring-4 ring-edge outline-none ${weight}`}
         />
       ) : (
         <p

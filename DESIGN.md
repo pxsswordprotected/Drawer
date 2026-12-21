@@ -35,6 +35,7 @@ Tokens compile to literal values. Do not convert them to CSS variables: custom p
 | `border-divider` | Between rows and groups | Outlining a floating surface |
 | `border-muted` | Search underline | |
 | `ring-edge` | 1px outline of a floating surface | Dividers |
+| `border-ready` / `-disabled`, `ring-ready-halo`, `shadow-float` | The Add button's "press Enter" ring | Anything else |
 
 `text-muted-raised` exists because `text-muted` is only 3.5:1 on a control. On `bg-control-hover` even the raised grey is 3.7:1, so an idle label turns `text-primary` when its control is hovered.
 

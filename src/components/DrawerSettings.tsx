@@ -4,14 +4,12 @@ import { COLOR_OPTIONS, highlighterStyle } from './ColorSwatch';
 import { storageService } from '@/shared/storage';
 import { downloadJson } from '@/shared/exportHighlights';
 import { DebugLogControls } from './DebugLogControls';
+import { duration, ease } from '@/design/tokens';
 
+// Padding and fill are added per button: Backup and Restore swap the fill when they succeed
 const buttonClass =
-  'px-4 text-compact font-default bg-control text-primary hover:bg-control-hover shadow-bevel transition-colors cursor-pointer flex items-center justify-center';
-
-const buttonStyle = {
-  borderRadius: '8px',
-  height: '32px',
-} as const;
+  'h-8 rounded-control text-compact font-default text-primary shadow-bevel transition-colors cursor-pointer flex items-center justify-center';
+const idleFill = 'bg-control hover:bg-control-hover';
 
 export const DrawerSettings: React.FC = () => {
   const resetLogoPosition = useDrawerStore((state) => state.resetLogoPosition);
@@ -89,7 +87,8 @@ export const DrawerSettings: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col gap-5 px-drawer-inset py-3 h-full justify-center">
+    // kept off-scale: gap-[20px] between sections of a fixed-height, vertically centred column
+    <div className="flex flex-col gap-[20px] px-drawer-inset py-3 h-full justify-center">
       {/* Highlights */}
       <div className="flex flex-col gap-2">
         <span className="text-muted text-caption font-default">Highlights</span>
@@ -113,11 +112,11 @@ export const DrawerSettings: React.FC = () => {
       <div className="flex flex-col gap-2">
         <span className="text-muted text-caption font-default">General</span>
         <div className="flex items-center gap-2">
-          <button onClick={resetLogoPosition} className={buttonClass} style={buttonStyle}>
+          <button onClick={resetLogoPosition} className={`${buttonClass} ${idleFill} px-4`}>
             Reset position
           </button>
           {/* Debug log (debug builds only) */}
-          {__DRAWER_DEBUG__ && <DebugLogControls buttonClass={buttonClass} buttonStyle={buttonStyle} />}
+          {__DRAWER_DEBUG__ && <DebugLogControls buttonClass={`${buttonClass} ${idleFill}`} />}
         </div>
       </div>
 
@@ -127,15 +126,14 @@ export const DrawerSettings: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             onClick={() => !backupSuccess && handleBackup()}
-            className={`${buttonClass} relative overflow-hidden ${allHighlights.length === 0 || backupSuccess ? 'pointer-events-none' : ''}`}
-            style={{ ...buttonStyle, background: backupSuccess ? '#2a3a2a' : undefined }}
+            className={`${buttonClass} ${backupSuccess ? 'bg-success-subtle' : idleFill} px-4 relative overflow-hidden ${allHighlights.length === 0 || backupSuccess ? 'pointer-events-none' : ''}`}
           >
             <span className={backupSuccess ? 'invisible' : ''}>Backup</span>
             {backupSuccess && (
-              <svg className="absolute" width="14" height="11" viewBox="0 0 14 11" fill="none">
+              <svg className="absolute text-success" width="14" height="11" viewBox="0 0 14 11" fill="none">
                 <path
                   d="M1 5.5L5 9.5L13 1.5"
-                  stroke="#4CAF50"
+                  stroke="currentColor"
                   strokeWidth="1.5"
                   strokeLinejoin="miter"
                   strokeLinecap="square"
@@ -145,15 +143,14 @@ export const DrawerSettings: React.FC = () => {
           </button>
           <button
             onClick={() => !restoreSuccess && fileInputRef.current?.click()}
-            className={`${buttonClass} relative overflow-hidden ${restoreSuccess ? 'pointer-events-none' : ''}`}
-            style={{ ...buttonStyle, background: restoreSuccess ? '#2a3a2a' : undefined }}
+            className={`${buttonClass} ${restoreSuccess ? 'bg-success-subtle' : idleFill} px-4 relative overflow-hidden ${restoreSuccess ? 'pointer-events-none' : ''}`}
           >
             <span className={restoreSuccess ? 'invisible' : ''}>Restore</span>
             {restoreSuccess && (
-              <svg className="absolute" width="14" height="11" viewBox="0 0 14 11" fill="none">
+              <svg className="absolute text-success" width="14" height="11" viewBox="0 0 14 11" fill="none">
                 <path
                   d="M1 5.5L5 9.5L13 1.5"
-                  stroke="#4CAF50"
+                  stroke="currentColor"
                   strokeWidth="1.5"
                   strokeLinejoin="miter"
                   strokeLinecap="square"
@@ -166,7 +163,8 @@ export const DrawerSettings: React.FC = () => {
             onPointerUp={allHighlights.length > 0 && !isDeleted ? stopDelete : undefined}
             onPointerLeave={allHighlights.length > 0 && !isDeleted ? stopDelete : undefined}
             onPointerCancel={allHighlights.length > 0 && !isDeleted ? stopDelete : undefined}
-            className={`px-4 text-compact font-default text-white flex items-center justify-center overflow-hidden relative select-none transition-transform duration-100 ${
+            // kept: scale-[97%] is the press feedback amount, not a spacing value
+            className={`h-8 rounded-control bg-danger px-4 text-compact font-default text-primary flex items-center justify-center overflow-hidden relative select-none transition-transform duration-press ${
               isHolding ? 'scale-[97%]' : 'scale-100'
             } ${
               // Only fade out if it's empty AND we are NOT showing the "Deleted" success message
@@ -175,26 +173,22 @@ export const DrawerSettings: React.FC = () => {
               // Only make it clickable if it's not deleted and has highlights
               !isDeleted && allHighlights.length > 0 ? 'cursor-pointer' : 'pointer-events-none'
             }`}
-            style={{ borderRadius: '8px', height: '32px', backgroundColor: '#DC2626' }}
           >
             <span className={`relative z-10  ${isDeleted ? 'invisible' : ''}`}>Delete all</span>
             {isDeleted && (
-              <span className="absolute inset-0 flex items-center justify-center z-10 text-white">
+              <span className="absolute inset-0 flex items-center justify-center z-10 text-primary">
                 Deleted
               </span>
             )}
             <div
               aria-hidden
-              className="absolute -inset-px pointer-events-none"
+              className="absolute -inset-px pointer-events-none bg-danger-pressed"
               style={{
-                backgroundColor: '#991b1b',
                 clipPath:
                   isHolding || isDeleted ? 'inset(0px 0% 0px 0px)' : 'inset(0px 100% 0px 0px)',
                 transitionProperty: 'clip-path, background-color',
-                transitionDuration: isHolding ? '1000ms' : '400ms',
-                transitionTimingFunction: isHolding
-                  ? 'linear'
-                  : 'cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                transitionDuration: `${isHolding ? duration.hold : duration['hold-release']}ms`,
+                transitionTimingFunction: isHolding ? ease.linear : ease.overshoot,
               }}
             />
           </button>

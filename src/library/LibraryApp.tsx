@@ -120,7 +120,7 @@ export const LibraryApp: React.FC = () => {
         ref={highlightsRef}
         className="flex-1 min-w-0 -mt-4 px-8 pt-4 overflow-y-auto overflow-x-hidden scrollbar-hide"
       >
-        <div className="mx-auto max-w-[800px]">
+        <div className="mx-auto max-w-library-column">
           {selected?.highlights.map((highlight) => (
             <HighlightBlock key={highlight.id} highlight={highlight} />
           ))}

@@ -17,6 +17,9 @@ const p = {
   gray800: '#2A2A2A',
   gray900: '#1A1A1A',
   whiteA10: 'rgba(255, 255, 255, 0.10)',
+  whiteA20: 'rgba(255, 255, 255, 0.20)',
+  whiteA60: 'rgba(255, 255, 255, 0.60)',
+  gray900A30: 'rgba(26, 26, 26, 0.30)',
   blue200: '#B3D7FE',
   green500: '#4CAF50',
   green900: '#2A3A2A',
@@ -46,7 +49,14 @@ export const text = {
   success: p.green500,
 } as const;
 
-export const line = { divider: p.gray500, edge: p.whiteA10 } as const;
+export const line = {
+  divider: p.gray500,
+  edge: p.whiteA10,
+  // The Add button's "press Enter" ring: it has to show on light and dark pages alike
+  ready: p.whiteA60,
+  'ready-disabled': p.whiteA20,
+  'ready-halo': p.gray900A30,
+} as const;
 
 /** [size, line height] in px. Weight 300 is built in. */
 export const type = {
@@ -84,6 +94,7 @@ export const shadow = {
   'bevel-pressed': 'inset 1px 1px 2.8px -1px rgba(255, 255, 255, 0.55), 0 1px 2px -1px rgba(0, 0, 0, 0.45)',
   panel: '0 2px 5px -1px rgba(0, 0, 0, 0.35)',
   'panel-footer': '0 -2px 8px rgba(0, 0, 0, 0.30)',
+  float: '0 10px 15px -3px rgba(0, 0, 0, 0.10), 0 4px 6px -4px rgba(0, 0, 0, 0.10)',
 } as const;
 
 export const duration = { press: 80, fast: 150, base: 200, slow: 250, 'hold-release': 400, hold: 1000 } as const;

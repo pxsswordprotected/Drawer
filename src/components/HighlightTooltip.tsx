@@ -262,7 +262,8 @@ const TooltipPanel: React.FC<TooltipPanelProps> = ({
             aria-label="Unpin notes"
             title="Unpin"
             onClick={() => useDrawerStore.getState().hideTooltip(key)}
-            className={`${tooltipStyles.pin} absolute top-5 left-4 z-10 cursor-pointer text-muted hover:text-danger focus-visible:text-danger after:absolute after:-inset-[4px] after:content-['']`}
+            // kept off-scale: top-[20px] centres the 12px pin on the header's 20px row
+            className={`${tooltipStyles.pin} absolute top-[20px] left-4 z-10 cursor-pointer text-muted hover:text-danger focus-visible:text-danger after:absolute after:-inset-1 after:content-['']`}
           >
             <Pin size={12} fill="currentColor" className={tooltipStyles.pinOn} />
             <PinOff size={12} className={tooltipStyles.pinOff} />
@@ -316,7 +317,7 @@ const CopyLabel: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
       data-copied={copied ? '' : undefined}
       aria-label="Copy highlight and notes"
       onClick={() => void copy(formatHighlightForCopy(highlight))}
-      className={`${tooltipStyles.copy} relative text-caption text-muted hover:text-primary focus-visible:text-primary cursor-pointer after:absolute after:-inset-[4px] after:content-['']`}
+      className={`${tooltipStyles.copy} relative text-caption text-muted hover:text-primary focus-visible:text-primary cursor-pointer after:absolute after:-inset-1 after:content-['']`}
     >
       <span aria-hidden className={`${tooltipStyles.face} ${tooltipStyles.faceRest}`}>
         Notes
@@ -374,7 +375,8 @@ const TooltipBody: React.FC<{ highlight: Highlight; above: boolean }> = ({ highl
 
   const header = (
     <div className="shrink-0 px-drawer-inset pt-4 pb-1">
-      <div className="flex h-5 items-center justify-between">
+      {/* kept off-scale: 20px row, the height of the color swatches (the pin is centred on it too) */}
+      <div className="flex h-[20px] items-center justify-between">
         <CopyLabel highlight={highlight} />
         <HighlightColorPicker highlightId={highlight.id} color={highlight.color} />
       </div>
