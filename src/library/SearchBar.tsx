@@ -98,7 +98,7 @@ const ScopePicker: React.FC = () => {
                   setOpen(!open);
                 }}
                 className={`${styles.option} px-2 py-1 text-base whitespace-nowrap ${
-                  current ? 'text-text-main' : 'text-text-secondary hover:text-text-main'
+                  current ? 'text-text-main' : 'text-text-secondary-raised hover:text-text-main'
                 }`}
               >
                 {s}

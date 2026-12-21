@@ -46,7 +46,8 @@ Source of truth: `tailwind.config.ts` (Tailwind tokens) and `src/shared/constant
 | Token | Value | Used for |
 |---|---|---|
 | `text-text-main` | #F5F5F5 | Primary text, icons, focused note input |
-| `text-text-secondary` | #8C8C8C | Muted text, placeholders, idle icons |
+| `text-text-secondary` | #8C8C8C | Muted text, placeholders, idle icons (5.2:1 on `bg-main`) |
+| `text-text-secondary-raised` | #A0A0A0 | Muted text on a raised control's `bg-button` fill, e.g. the unselected scopes in the library's search pill. `text-secondary` is only 3.5:1 there; this is 4.5:1 |
 | `text-bg-main` | #1A1A1A | Dark text on light fills (despite the name); currently unused |
 
 ### Lines

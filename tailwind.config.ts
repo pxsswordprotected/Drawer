@@ -13,6 +13,7 @@ export default {
         text: {
           main: '#F5F5F5', // Main text
           secondary: '#8C8C8C', // Secondary/muted text
+          'secondary-raised': '#A0A0A0', // Muted text on a raised control's fill (4.5:1 on #373737)
         },
         divider: '#484848', // Dividers/borders
         edge: 'rgba(255, 255, 255, 0.1)', // Faint outline: visible on dark pages, invisible on light ones
