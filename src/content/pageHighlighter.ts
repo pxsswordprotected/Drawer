@@ -74,9 +74,94 @@ const DIM_TRANSITION = `${DIM_VAR} 150ms cubic-bezier(0.19, 1, 0.22, 1)`; // sam
 // Each mark carries its colour in a variable so a recolor is a one-property change that fades
 const COLOR_VAR = '--drawer-mark-color';
 const COLOR_TRANSITION = `${COLOR_VAR} 150ms cubic-bezier(0.19, 1, 0.22, 1)`;
-const MARK_TRANSITION = `${GROW_TRANSITION}, ${DIM_TRANSITION}, ${COLOR_TRANSITION}`;
-const EXIT_MARK_TRANSITION = `${EXIT_TRANSITION}, ${DIM_TRANSITION}, ${COLOR_TRANSITION}`;
 const MARK_SELECTOR = 'mark[data-highlight-id]';
+
+// ─── Marks leave the page's text alone ───
+//
+// A <mark> only wraps text: no padding, margin, border, background or clip. Padding that is not a whole
+// pixel makes the browser round the box and the text separately, which moves a line by a pixel, and a
+// clip-path on the element that holds the text trims descenders. So the stroke is a child layer behind
+// the text instead, sized like the old padded box, and the mark itself changes nothing about the text.
+// A mark still broken over several lines (the page just reflowed, until it is redrawn) paints itself,
+// flat, with no layer.
+const PAINT_TAG = 'drawer-mark-paint';
+
+/**
+ * A mark's paint layer, if it has one: always its first child, read from the DOM so no script instance
+ * can lose track of one. It goes before the text, never after: a layer after a line's trailing space can
+ * land on the next line, which gives the mark a second, empty line box.
+ */
+function paintLayer(mark: HTMLElement): HTMLElement | null {
+  const first = mark.firstElementChild;
+  return first?.localName === PAINT_TAG ? (first as HTMLElement) : null;
+}
+
+/** What carries a mark's stroke: its paint layer, or the mark itself when it has none */
+const surface = (mark: HTMLElement): HTMLElement => paintLayer(mark) ?? mark;
+
+/** The boxes a mark's stroke is drawn in, one per line: where its tooltip and connector attach */
+export function strokeRects(mark: HTMLElement): DOMRect[] {
+  return Array.from(surface(mark).getClientRects());
+}
+
+/** Sets the stroke's size; `sizeTransition` (the background-size part only) replaces its transition when given */
+function setStroke(mark: HTMLElement, size: string, sizeTransition?: string): void {
+  const s = surface(mark);
+  if (sizeTransition) {
+    const list =
+      s === mark ? `${sizeTransition}, ${DIM_TRANSITION}, ${COLOR_TRANSITION}` : sizeTransition;
+    s.style.setProperty('transition', list, 'important');
+  }
+  s.style.setProperty('background-size', size, 'important');
+}
+
+function removePaint(mark: HTMLElement): void {
+  paintLayer(mark)?.remove();
+}
+
+// The text nodes we cut (a selection's ends, line breaks, wrapped lines), each mapped to the node it was
+// cut from. Deleting a highlight sews neighbouring pieces of the same node back together, so the page's
+// text ends up as it was: left in pieces, the browser shapes and paints each piece on its own and the
+// text no longer matches the original down to the pixel. Only our own cuts are ever joined.
+const origin = new WeakMap<Text, Text>();
+
+function cutText(node: Text, offset: number): Text {
+  const tail = node.splitText(offset);
+  const from = origin.get(node) ?? node;
+  origin.set(node, from);
+  origin.set(tail, from);
+  return tail;
+}
+
+/** Joins neighbouring pieces of one cut node among the siblings from `from` up to (not including) `until` */
+function sewText(parent: Node, from: Node | null, until: Node | null): void {
+  let node = from ?? parent.firstChild;
+  while (node && node !== until) {
+    const next: Node | null = node.nextSibling;
+    if (node instanceof Text && next instanceof Text) {
+      const root = origin.get(node);
+      if (root && root === origin.get(next)) {
+        node.appendData(next.data);
+        origin.delete(next);
+        next.remove();
+        continue;
+      }
+    }
+    node = next;
+  }
+}
+
+/** Takes a mark off its text and sews the text back together where we had cut it */
+function unwrapMark(mark: HTMLElement): void {
+  const parent = mark.parentNode;
+  if (!parent) return;
+  removePaint(mark);
+  const before = mark.previousSibling;
+  const stop = mark.nextSibling?.nextSibling ?? null;
+  while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+  parent.removeChild(mark);
+  sewText(parent, before, stop);
+}
 
 /** The mark's colour at `alpha`% opacity, scaled by the base strength, the focus dimming and the line's own strength */
 const tint = (alpha: number) =>
@@ -137,12 +222,7 @@ function attachMarkClickHandler(mark: HTMLElement, highlightId: string): void {
       mark.releasePointerCapture(activePointerId);
     }
 
-    if (activeFragments.length > 0) {
-      activeFragments.forEach((frag) => {
-        frag.style.setProperty('transition', MARK_TRANSITION, 'important');
-        frag.style.setProperty('background-size', '100% 100%', 'important');
-      });
-    }
+    activeFragments.forEach((frag) => setStroke(frag, '100% 100%', GROW_TRANSITION));
     cancelConnectorRetract([highlightId]);
 
     activeFragments = [];
@@ -238,14 +318,9 @@ function attachMarkClickHandler(mark: HTMLElement, highlightId: string): void {
         mark.setPointerCapture(activePointerId);
       }
 
-      activeFragments.forEach((frag) => {
-        frag.style.setProperty(
-          'transition',
-          `background-size ${HOLD_DELETE_MS - FEEDBACK_DELAY_MS}ms linear, ${DIM_TRANSITION}, ${COLOR_TRANSITION}`,
-          'important'
-        );
-        frag.style.setProperty('background-size', '0% 100%', 'important');
-      });
+      activeFragments.forEach((frag) =>
+        setStroke(frag, '0% 100%', `background-size ${HOLD_DELETE_MS - FEEDBACK_DELAY_MS}ms linear`)
+      );
       beginConnectorRetract([highlightId], HOLD_DELETE_MS - FEEDBACK_DELAY_MS);
 
       pressTimer = setTimeout(() => {
@@ -417,10 +492,10 @@ export function applyHighlightToRange(range: Range, highlightId: string, color: 
 
     let targetNode = textNode;
     if (endOffset < textNode.length) {
-      targetNode.splitText(endOffset);
+      cutText(targetNode, endOffset);
     }
     if (startOffset > 0) {
-      targetNode = targetNode.splitText(startOffset);
+      targetNode = cutText(targetNode, startOffset);
     }
     exactNodes.unshift(targetNode);
   }
@@ -443,14 +518,14 @@ export function applyHighlightToRange(range: Range, highlightId: string, color: 
         break;
       }
       if (breakAt > 0) {
-        const lineBreak: Text = rest.splitText(breakAt);
+        const lineBreak: Text = cutText(rest, breakAt);
         lineNodes.push(rest);
         rest = lineBreak;
       }
       // rest now starts with the line break(s): leave them outside any mark
       const run: number = rest.data.match(LINE_BREAK_RUN)![0].length;
       skippedWhitespaceNodes++;
-      rest = run < rest.length ? rest.splitText(run) : null;
+      rest = run < rest.length ? cutText(rest, run) : null;
     }
   }
   exactNodes.length = 0;
@@ -684,9 +759,12 @@ function strokeMetrics(look: MarkLook) {
   return { padTop, padBot, pLeft, pRight, wobble, tone };
 }
 
-/** The mark's whole inline style. `size` is its background-size, `transition` the full transition list. */
-function markCss(look: MarkLook, color: string, size: string, transition: string): string {
-  const { padTop, padBot, pLeft, pRight, wobble, tone } = strokeMetrics(look);
+/**
+ * The stroke's paint: fill, rounded corners and where the fill sits. `size` is its background-size,
+ * `transition` its full transition list.
+ */
+function paintCss(look: MarkLook, size: string, transition: string): string {
+  const { wobble } = strokeMetrics(look);
   const rand = mulberry32(hashSeed(`${look.id}@${look.offset}`));
 
   const rLeft = clamp(0.1 + (rand() * 0.12 - 0.06), 0.04, 0.58);
@@ -709,33 +787,12 @@ function markCss(look: MarkLook, color: string, size: string, transition: string
   const position = `left calc(50% + ${wobble.toFixed(2)}px)`; // the offset moves only the paint, never the text
 
   return `
-       ${COLOR_VAR}: ${color};
-       ${TONE_VAR}: ${tone.toFixed(3)};
        background-color: transparent !important;
        background-image: ${strokeImage(look)} !important;
        border-radius: ${radius} !important;
-       margin: calc(-1 * (${padTop}em + ${CURVE_ROOM_PX}px)) -${pRight}em calc(-1 * (${padBot}em + ${CURVE_ROOM_PX}px)) -${pLeft}em !important;
-       padding: calc(${padTop}em + ${CURVE_ROOM_PX}px) ${pRight}em calc(${padBot}em + ${CURVE_ROOM_PX}px) ${pLeft}em !important;
        box-shadow: none !important;
        -webkit-box-decoration-break: clone !important;
        box-decoration-break: clone !important;
-       color: inherit !important;
-       font: inherit !important;
-       letter-spacing: inherit !important;
-       word-spacing: inherit !important;
-       text-transform: inherit !important;
-       text-shadow: inherit !important;
-       text-decoration: none !important;
-       vertical-align: baseline !important;
-       border: 0 !important;
-       cursor: pointer !important;
-       display: inline !important;
-       opacity: 1 !important;
-       filter: none !important;
-       mix-blend-mode: normal !important;
-       outline: none !important;
-       float: none !important;
-       -webkit-text-fill-color: currentcolor !important;
        background-clip: border-box !important;
        background-origin: padding-box !important;
        background-blend-mode: normal !important;
@@ -745,6 +802,85 @@ function markCss(look: MarkLook, color: string, size: string, transition: string
        background-repeat: no-repeat !important;
        background-size: ${size} !important;
        transition: ${transition} !important;
+     `;
+}
+
+/**
+ * A stroke's paint layer: the box the old padded mark had (the text's box grown by the stroke's padding
+ * and the room the curved outline wanders in), behind the mark's text. It takes the mark's colour and
+ * dimming through `inherit` (they are registered not to inherit, so they would not reach it otherwise).
+ */
+function layerCss(look: MarkLook, size: string, transition: string): string {
+  const { padTop, padBot, pLeft, pRight } = strokeMetrics(look);
+  return `
+       ${COLOR_VAR}: inherit;
+       ${DIM_VAR}: inherit;
+       position: absolute !important;
+       display: block !important;
+       box-sizing: border-box !important;
+       top: calc(-1 * (${padTop}em + ${CURVE_ROOM_PX}px)) !important;
+       bottom: calc(-1 * (${padBot}em + ${CURVE_ROOM_PX}px)) !important;
+       left: -${pLeft}em !important;
+       right: -${pRight}em !important;
+       width: auto !important;
+       height: auto !important;
+       z-index: -1 !important;
+       margin: 0 !important;
+       padding: 0 !important;
+       border: 0 !important;
+       font-size: inherit !important;
+       cursor: pointer !important;
+       pointer-events: auto !important;
+       opacity: 1 !important;
+       filter: none !important;
+       mix-blend-mode: normal !important;
+       transform: none !important;
+       float: none !important;
+       ${paintCss(look, size, transition)}
+     `;
+}
+
+/**
+ * The mark's own inline style: its colour and strength (the stroke reads them) and resets that keep the
+ * page's styling of <mark> off the text. `selfPaint` is the stroke, for a mark that paints itself.
+ */
+function markCss(look: MarkLook, color: string, selfPaint?: string): string {
+  const { tone } = strokeMetrics(look);
+  return `
+       ${COLOR_VAR}: ${color};
+       ${TONE_VAR}: ${tone.toFixed(3)};
+       background: none !important;
+       border: 0 !important;
+       border-radius: 0 !important;
+       margin: 0 !important;
+       padding: 0 !important;
+       box-shadow: none !important;
+       color: inherit !important;
+       font: inherit !important;
+       letter-spacing: inherit !important;
+       word-spacing: inherit !important;
+       text-transform: inherit !important;
+       text-shadow: inherit !important;
+       text-decoration: none !important;
+       white-space: inherit !important;
+       vertical-align: baseline !important;
+       cursor: pointer !important;
+       display: inline !important;
+       position: relative !important;
+       inset: auto !important;
+       isolation: isolate !important;
+       z-index: auto !important;
+       opacity: 1 !important;
+       filter: none !important;
+       mix-blend-mode: normal !important;
+       outline: none !important;
+       float: none !important;
+       transform: none !important;
+       clip-path: none !important;
+       mask: none !important;
+       -webkit-text-fill-color: currentcolor !important;
+       transition: ${DIM_TRANSITION}, ${COLOR_TRANSITION} !important;
+       ${selfPaint ?? ''}
      `;
 }
 
@@ -805,7 +941,7 @@ function splitIntoLines(mark: HTMLElement, id: string, range: Range): HTMLElemen
   for (const node of kids as Text[]) {
     const tails: Text[] = [];
     const cuts = lineStarts(node, range);
-    for (let i = cuts.length - 1; i >= 0; i--) tails.unshift(node.splitText(cuts[i]));
+    for (let i = cuts.length - 1; i >= 0; i--) tails.unshift(cutText(node, cuts[i]));
     pieces.push(node, ...tails);
   }
 
@@ -838,10 +974,15 @@ interface MarkLines {
 
 function measureLines(marks: HTMLElement[]): MarkLines {
   const range = document.createRange();
-  // Text boxes, not the marks' padded boxes: the padding grows with the curve and must not decide what is a line
+  // The text's boxes, not the strokes': a stroke grows with the curve and must not decide what is a line
   const boxes = marks.map((m) => {
-    range.selectNodeContents(m);
-    return visibleBoxes(range)[0] ?? null;
+    for (const child of m.childNodes) {
+      if (child.nodeType !== Node.TEXT_NODE) continue;
+      range.selectNodeContents(child);
+      const box = visibleBoxes(range)[0];
+      if (box) return box;
+    }
+    return null;
   });
   const joined = (i: number) => {
     const a = boxes[i];
@@ -1039,21 +1180,24 @@ function strokeShapes(
  * several marks share a line, lays their fill out for the whole line so it runs unbroken.
  */
 function shapeMarks(marks: HTMLElement[], looks: MarkLook[]): void {
-  const boxes = marks.map((m) => m.getBoundingClientRect());
-  const padding = marks.map((m): [number, number] => {
-    const style = getComputedStyle(m);
-    return [parseFloat(style.paddingLeft), parseFloat(style.paddingRight)];
+  const layers = marks.map(surface);
+  const boxes = layers.map((l) => l.getBoundingClientRect());
+  // How far each stroke reaches past its text to the left and right (nothing for a mark that paints itself)
+  const padding = layers.map((l, i): [number, number] => {
+    if (l === marks[i]) return [0, 0];
+    const style = getComputedStyle(l);
+    return [-parseFloat(style.left), -parseFloat(style.right)];
   });
   const shapes = strokeShapes(
     boxes,
     looks,
     padding,
-    marks.map((m) => visibleBoxes(m).length === 1)
+    marks.map((m, i) => layers[i] !== m && visibleBoxes(m).length === 1)
   );
-  marks.forEach((mark, i) => {
+  layers.forEach((layer, i) => {
     const { image, path } = shapes[i];
-    if (image) mark.style.setProperty('background-image', image, 'important');
-    if (path) mark.style.setProperty('clip-path', `path('${path}')`, 'important');
+    if (image) layer.style.setProperty('background-image', image, 'important');
+    if (path) layer.style.setProperty('clip-path', `path('${path}')`, 'important');
   });
 }
 
@@ -1069,6 +1213,8 @@ function layoutHighlight(id: string, animate: boolean): void {
   if (found.length === 0) return;
   const color = found[0].style.getPropertyValue(COLOR_VAR);
   const range = document.createRange();
+  // Strokes are rebuilt below; the marks must hold only text while they are merged and cut
+  for (const mark of found) removePaint(mark);
 
   const chunks: HTMLElement[] = [];
   for (const mark of found) {
@@ -1111,10 +1257,21 @@ function layoutHighlight(id: string, animate: boolean): void {
   }));
   marks.forEach((mark, i) => {
     const delay = Math.round(placed[i].line * step);
-    const transition = animate
-      ? `background-size ${GROW_MS}ms ${EASE} ${delay}ms, ${DIM_TRANSITION}, ${COLOR_TRANSITION}`
-      : MARK_TRANSITION;
-    mark.style.cssText = markCss(looks[i], color, animate ? '0% 100%' : '100% 100%', transition);
+    const sizeTransition = animate
+      ? `background-size ${GROW_MS}ms ${EASE} ${delay}ms`
+      : GROW_TRANSITION;
+    const size = animate ? '0% 100%' : '100% 100%';
+    if (visibleBoxes(mark).length === 1) {
+      mark.style.cssText = markCss(looks[i], color);
+      const layer = document.createElement(PAINT_TAG);
+      layer.setAttribute('aria-hidden', 'true');
+      layer.style.cssText = layerCss(looks[i], size, sizeTransition);
+      mark.prepend(layer);
+    } else {
+      // Still wrapped: no single box to lay a layer over, so the mark paints itself until it is redrawn
+      const list = `${sizeTransition}, ${DIM_TRANSITION}, ${COLOR_TRANSITION}`;
+      mark.style.cssText = markCss(looks[i], color, paintCss(looks[i], size, list));
+    }
   });
   shapeMarks(marks, looks);
 
@@ -1124,7 +1281,7 @@ function layoutHighlight(id: string, animate: boolean): void {
     // computed this new element's style, so 0% -> 100% often collapsed to "no change" and
     // the mark appeared without animating (always, when restored from a timer).
     void marks[0].offsetWidth;
-    for (const mark of marks) mark.style.setProperty('background-size', '100% 100%', 'important');
+    for (const mark of marks) setStroke(mark, '100% 100%');
   }
   for (const mark of marks) {
     if (handled.has(mark)) continue;
@@ -1358,9 +1515,9 @@ function scheduleRelayout(): void {
 }
 
 /**
- * Removes all <mark> elements for a given highlight ID.
- * Does NOT call .normalize() leaves text nodes fragmented to avoid
- * breaking host page framework state.
+ * Removes all <mark> elements for a given highlight ID. The text goes back as it was: pieces we cut
+ * are sewn together (only ours, never the page's own text nodes, so a framework's references to its
+ * nodes stay valid; the node a piece was cut from is the one that survives).
  */
 export function removeHighlightMarks(
   highlightId: string,
@@ -1372,32 +1529,24 @@ export function removeHighlightMarks(
   const marks = document.querySelectorAll<HTMLElement>(`mark[data-highlight-id="${highlightId}"]`);
 
   marks.forEach((mark) => {
-    const parent = mark.parentNode;
-    if (!parent) return;
+    if (!mark.parentNode) return;
 
     if (skipAnimation) {
-      while (mark.firstChild) {
-        parent.insertBefore(mark.firstChild, mark);
-      }
-      parent.removeChild(mark);
+      unwrapMark(mark);
       return;
     }
 
     // Animate out: reverse the enter animation (100% to 0%). Only the grow-out ends it: the
-    // dim fade can finish first (a group delete also clears the focused highlight).
+    // dim fade can finish first (a group delete also clears the focused highlight). The
+    // stroke's transition ends on its layer and bubbles up to the mark.
     const onEnd = (e: TransitionEvent) => {
       if (e.propertyName !== 'background-size') return;
       mark.removeEventListener('transitionend', onEnd);
-      // Unwrap: move children out, then remove the mark
-      while (mark.firstChild) {
-        parent.insertBefore(mark.firstChild, mark);
-      }
-      parent.removeChild(mark);
+      unwrapMark(mark);
     };
 
     mark.addEventListener('transitionend', onEnd);
-    mark.style.setProperty('transition', EXIT_MARK_TRANSITION, 'important');
-    mark.style.setProperty('background-size', '0% 100%', 'important');
+    setStroke(mark, '0% 100%', EXIT_TRANSITION);
   });
 }
 
@@ -1413,11 +1562,7 @@ const marksOf = (ids: string[]): HTMLElement[] => {
  * over `ms`, the same sweep as holding a single mark, so a drawer control can run in step with it.
  */
 export function startMarkDeleteSweep(ids: string[], ms: number): void {
-  const transition = `background-size ${ms}ms linear, ${DIM_TRANSITION}, ${COLOR_TRANSITION}`;
-  for (const mark of marksOf(ids)) {
-    mark.style.setProperty('transition', transition, 'important');
-    mark.style.setProperty('background-size', '0% 100%', 'important');
-  }
+  for (const mark of marksOf(ids)) setStroke(mark, '0% 100%', `background-size ${ms}ms linear`);
   beginConnectorRetract(ids, ms);
 }
 
@@ -1471,10 +1616,7 @@ export function blinkMarks(ids: string[], whitePct: number, stepMs: number): voi
 
 /** The hold ended early: the marks grow back to full */
 export function cancelMarkDeleteSweep(ids: string[]): void {
-  for (const mark of marksOf(ids)) {
-    mark.style.setProperty('transition', MARK_TRANSITION, 'important');
-    mark.style.setProperty('background-size', '100% 100%', 'important');
-  }
+  for (const mark of marksOf(ids)) setStroke(mark, '100% 100%', GROW_TRANSITION);
   cancelConnectorRetract(ids);
 }
 

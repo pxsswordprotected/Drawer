@@ -1,5 +1,6 @@
 import { useDrawerStore } from '@/store/drawerStore';
 import type { TooltipTarget } from '@/shared/types';
+import { strokeRects } from './pageHighlighter';
 import {
   isInRect,
   isInSafeZone,
@@ -28,7 +29,7 @@ const markAt = (target: EventTarget | null): HTMLElement | null =>
 
 /** The mark's line box under `point`; the nearest line when the point is in a gap between lines */
 function lineAt(mark: HTMLElement, point: Point): Rect {
-  const rects = Array.from(mark.getClientRects());
+  const rects = strokeRects(mark);
   if (rects.length === 0) rects.push(mark.getBoundingClientRect());
   const distance = (r: Rect) => Math.max(r.top - point.y, 0, point.y - r.bottom);
   const containing = rects.find(

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getPageRoot } from '@/content/shadowRoot';
 import { connectHighlight } from '@/content/connectorGeometry';
+import { strokeRects } from '@/content/pageHighlighter';
 import { isConnectorRetractDone, useConnectorRetract } from '@/content/connectorRetract';
 import { useDrawerStore } from '@/store/drawerStore';
 import { CONNECTOR_STYLE, type ConnectorStyle } from '@/shared/connectorStyle';
@@ -65,7 +66,7 @@ export const TooltipConnectors: React.FC<LayerProps> = ({ items, hoverKey }) => 
       if (!panel) return null;
       const marks = Array.from(
         document.querySelectorAll(`mark[data-highlight-id="${item.highlightId}"]`)
-      ).flatMap((m) => Array.from(m.getClientRects()).filter((r) => r.height > 0));
+      ).flatMap((m) => strokeRects(m as HTMLElement).filter((r) => r.height > 0));
       return connectHighlight(marks.map(toLayer), toLayer(panel.getBoundingClientRect()), t);
     });
 
