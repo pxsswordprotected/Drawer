@@ -74,6 +74,9 @@ const DIM_TRANSITION = `${DIM_VAR} 150ms cubic-bezier(0.19, 1, 0.22, 1)`; // sam
 // Each mark carries its colour in a variable so a recolor is a one-property change that fades
 const COLOR_VAR = '--drawer-mark-color';
 const COLOR_TRANSITION = `${COLOR_VAR} 150ms cubic-bezier(0.19, 1, 0.22, 1)`;
+const TONE_TRANSITION = `${TONE_VAR} 150ms cubic-bezier(0.19, 1, 0.22, 1)`; // the fade out of a blink
+// Everything a mark's paint may animate between, besides its size
+const PAINT_TRANSITIONS = `${DIM_TRANSITION}, ${COLOR_TRANSITION}, ${TONE_TRANSITION}`;
 const MARK_SELECTOR = 'mark[data-highlight-id]';
 // Highlights drawn by paintQuote on an extension page: only their look, nothing to click or hold
 const pictures = new Set<string>();
@@ -110,8 +113,7 @@ export function strokeRects(mark: HTMLElement): DOMRect[] {
 function setStroke(mark: HTMLElement, size: string, sizeTransition?: string): void {
   const s = surface(mark);
   if (sizeTransition) {
-    const list =
-      s === mark ? `${sizeTransition}, ${DIM_TRANSITION}, ${COLOR_TRANSITION}` : sizeTransition;
+    const list = s === mark ? `${sizeTransition}, ${PAINT_TRANSITIONS}` : sizeTransition;
     s.style.setProperty('transition', list, 'important');
   }
   s.style.setProperty('background-size', size, 'important');
@@ -886,7 +888,7 @@ function markCss(look: MarkLook, color: string, selfPaint?: string): string {
        clip-path: none !important;
        mask: none !important;
        -webkit-text-fill-color: currentcolor !important;
-       transition: ${DIM_TRANSITION}, ${COLOR_TRANSITION} !important;
+       transition: ${PAINT_TRANSITIONS} !important;
        ${selfPaint ?? ''}
      `;
 }
@@ -1276,7 +1278,7 @@ function layoutHighlight(id: string, animate: boolean): void {
       mark.prepend(layer);
     } else {
       // Still wrapped: no single box to lay a layer over, so the mark paints itself until it is redrawn
-      const list = `${sizeTransition}, ${DIM_TRANSITION}, ${COLOR_TRANSITION}`;
+      const list = `${sizeTransition}, ${PAINT_TRANSITIONS}`;
       mark.style.cssText = markCss(looks[i], color, paintCss(looks[i], size, list));
     }
   });
@@ -1573,27 +1575,29 @@ export function startMarkDeleteSweep(ids: string[], ms: number): void {
   beginConnectorRetract(ids, ms);
 }
 
-// What each blinking mark returns to (a second blink while one runs must not start from the lightened state)
-const blinkBase = new Map<HTMLElement, { color: string; transition: string; priority: string }>();
-const BLINK_COLOR_TRANSITION = `${COLOR_VAR} 15ms linear`; // near-instant, like the menu item's own steps
+// What each blinking mark returns to (a second blink while one runs must not start from the lit state)
+const blinkBase = new Map<HTMLElement, { tone: number; transition: string; priority: string }>();
+// Near-instant, like the menu item's own steps. Listed after the mark's transitions, so it wins
+const BLINK_TONE_TRANSITION = `${TONE_VAR} 15ms linear`;
 
 /**
  * Copy's confirmation, seen on the page: a double blink matching the menu item's. The highlights'
- * colour is mixed with white (`whitePct`) for a step, returned for a step, mixed again for a step, then
- * returned with the usual fade. Steps are crisp (a fast colour transition); the last return fades.
+ * paint is `strength` times as strong for a step, returned for a step, strong again for a step, then
+ * returned with a fade. Strength, not a mix with white: that changes yellow's lightness hardly at
+ * all, and on a light page works against the paint. Steps are crisp; the last return fades.
  */
-export function blinkMarks(ids: string[], whitePct: number, stepMs: number): void {
+export function blinkMarks(ids: string[], strength: number, stepMs: number): void {
   const marks = marksOf(ids);
   for (const mark of marks) {
     const saved = blinkBase.get(mark) ?? {
-      color: mark.style.getPropertyValue(COLOR_VAR),
+      tone: Number(mark.style.getPropertyValue(TONE_VAR)),
       transition: mark.style.getPropertyValue('transition'),
       priority: mark.style.getPropertyPriority('transition'),
     };
     blinkBase.set(mark, saved);
     mark.style.setProperty(
       'transition',
-      saved.transition.replace(COLOR_TRANSITION, BLINK_COLOR_TRANSITION),
+      `${saved.transition}, ${BLINK_TONE_TRANSITION}`,
       saved.priority
     );
   }
@@ -1601,10 +1605,7 @@ export function blinkMarks(ids: string[], whitePct: number, stepMs: number): voi
     for (const mark of marks) {
       const saved = blinkBase.get(mark);
       if (!saved) continue;
-      mark.style.setProperty(
-        COLOR_VAR,
-        lit ? `color-mix(in srgb, ${saved.color}, white ${whitePct}%)` : saved.color
-      );
+      mark.style.setProperty(TONE_VAR, String(lit ? saved.tone * strength : saved.tone));
     }
   };
   paint(true);
@@ -1615,8 +1616,8 @@ export function blinkMarks(ids: string[], whitePct: number, stepMs: number): voi
       const saved = blinkBase.get(mark);
       if (!saved) continue;
       blinkBase.delete(mark);
-      mark.style.setProperty('transition', saved.transition, saved.priority); // the fade back is the usual one
-      mark.style.setProperty(COLOR_VAR, saved.color);
+      mark.style.setProperty('transition', saved.transition, saved.priority); // fades back
+      mark.style.setProperty(TONE_VAR, String(saved.tone));
     }
   }, stepMs * 3);
 }
@@ -1665,6 +1666,8 @@ export function initMarkDimming(): void {
   // Registered so the variable can transition (unregistered, it still works but snaps)
   const registration =
     `@property ${DIM_VAR} { syntax: '<number>'; inherits: false; initial-value: 1; }\n` +
+    // Inherited: it is set on the mark and read by the mark's paint layer
+    `@property ${TONE_VAR} { syntax: '<number>'; inherits: true; initial-value: 1; }\n` +
     `@property ${COLOR_VAR} { syntax: '<color>'; inherits: false; initial-value: transparent; }`;
   const render = (s: DrawerState) => {
     const focusedIds = focusedHighlightIds(s);

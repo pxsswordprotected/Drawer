@@ -25,7 +25,7 @@ const HOLD_DELETE_MS = 2000; // how long Delete is held to remove the page; its 
 const FADE_MS = 150;
 const BLINK_STEP_MS = 65; // one step of the blink: lit, off, lit
 const ITEM_LIT_PCT = 10; // % of white the picked menu item shows while lit
-const MARKS_WHITE_PCT = 35; // % of white each highlight on the page is mixed with
+const MARKS_LIT_STRENGTH = 1.8; // how many times stronger each highlight's paint is while lit
 // (the wash over the page's rows in the list is in HighlightsDrawer.module.css, [data-copy-blink])
 
 interface PageOptionsProps {
@@ -205,7 +205,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
       setTimeout(() => setCopyPhase('leaving'), stepMs * 3),
       setTimeout(() => closeMenu(true), stepMs * 3 + FADE_MS),
     ];
-    blinkMarks(idsRef.current, MARKS_WHITE_PCT, stepMs);
+    blinkMarks(idsRef.current, MARKS_LIT_STRENGTH, stepMs);
     // The drawer's whole page group; the library's row
     const group = anchorRef.current?.closest<HTMLElement>('[data-copy-group]');
     if (group) {
