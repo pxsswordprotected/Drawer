@@ -1,8 +1,51 @@
-/* The scroll mark as a small raised control running in a sunken groove, after the gel scrollbar of
-   early Mac OS X, without its color */
-.track {
+/* A list's scrollbar in two states. At rest, hairlines like the dividers between rows. Awake, a
+   small raised control in a sunken groove, after the gel scrollbar of early Mac OS X without its
+   color. The pill and the groove only ever show together. */
+
+/* The list's edges, sinking into the page */
+.fadeTop {
+  background: linear-gradient(to bottom, theme('backgroundColor.surface'), transparent);
+}
+
+.fadeBottom {
+  background: linear-gradient(to top, theme('backgroundColor.surface'), transparent);
+}
+
+/* At rest it takes no presses */
+.rail {
+  pointer-events: none;
+}
+
+.rail[data-awake] {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.rail[data-dragging] {
+  cursor: grabbing;
+}
+
+.restRail {
+  background: theme('borderColor.divider');
+  opacity: 0.5;
+}
+
+.hair {
+  background: theme('textColor.muted');
+  opacity: 0.7;
+}
+
+.groove {
   background: theme('backgroundColor.control');
   box-shadow: theme('boxShadow.groove');
+  opacity: 0;
+}
+
+/* In and out alike: all but instant, so passing the edge leaves nothing lingering */
+.restRail,
+.hair,
+.groove {
+  transition: opacity theme('transitionDuration.press') theme('transitionTimingFunction.out-expo');
 }
 
 .pill {
@@ -16,17 +59,41 @@
     rgb(0 0 0 / 0.3) 100%
   );
   box-shadow: theme('boxShadow.bevel-raised');
+  opacity: 0;
+  transform: scaleX(0.25); /* it swells out of the hairline */
   transition:
+    opacity theme('transitionDuration.press') theme('transitionTimingFunction.out-expo'),
+    transform theme('transitionDuration.press') theme('transitionTimingFunction.out-expo'),
     background-color theme('transitionDuration.fast') theme('transitionTimingFunction.out-expo'),
-    box-shadow theme('transitionDuration.fast') theme('transitionTimingFunction.out-expo');
+    box-shadow theme('transitionDuration.press') theme('transitionTimingFunction.out-expo');
 }
 
-.grip:hover .pill,
-.grip:active .pill {
+.rail[data-awake] .restRail,
+.rail[data-awake] .hair {
+  opacity: 0;
+}
+
+.rail[data-awake] .groove,
+.rail[data-awake] .pill {
+  opacity: 1;
+}
+
+.rail[data-awake] .pill {
+  transform: none;
+}
+
+.carriage:hover .pill,
+.rail[data-dragging] .pill {
   background-color: theme('backgroundColor.thumb-hover');
 }
 
-.grip:active .pill {
+.rail[data-dragging] .pill {
   box-shadow: theme('boxShadow.bevel-pressed');
-  transition-duration: theme('transitionDuration.press');
+}
+
+/* Only fades */
+@media (prefers-reduced-motion: reduce) {
+  .pill {
+    transform: none;
+  }
 }

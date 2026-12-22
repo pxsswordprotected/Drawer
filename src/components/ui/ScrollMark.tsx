@@ -1,11 +1,28 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import styles from './ScrollMark.module.css';
 
-const TOP_GAP = 4; // where the track starts, from the top of the box
+const TOP_GAP = 4; // where the rail starts, from the top of the box
 const BOTTOM_GAP = 16; // and where it ends, from its bottom
+const FADE = 32; // an edge fade's height (h-8), and the scrolling it takes to come in fully
+const NEAR_INSIDE = 16; // the pointer wakes the mark from this far inside the list's right edge
+const NEAR_OUTSIDE = 32; // to this far outside it
+const SCROLL_END_MS = 250; // no scrolling for this long and it has stopped; spans a wheel's notches
+const INTENT_MS = 200; // scrolling this soon after a wheel, touch or key is the reader's own
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Tab']);
+
+const clamp = (v: number) => Math.max(0, Math.min(1, v));
+
+/** How strong an edge fade is with `beyond` px of list past that edge: eased in and out */
+const fadeFor = (beyond: number) => {
+  const t = clamp(beyond / FADE);
+  return String(t * t * (3 - 2 * t));
+};
 
 interface Props {
-  /** The scroll box it reports on. Both sit in the same positioned parent, this one after it */
+  /**
+   * The scroll box it reports on. Both sit in the same positioned parent, this one after it, and
+   * the parent's right edge is the list's
+   */
   scroller: RefObject<HTMLElement>;
   /** Items in the box now, and in all: the ones not drawn yet are still to be scrolled through */
   drawn: number;
@@ -15,15 +32,22 @@ interface Props {
 }
 
 /**
- * A scrollbar cut down to one short pill: it sits as far down its box as the box has been scrolled
- * through, and is gone when everything fits. It can be dragged, and while it is held the groove it
- * runs in shows.
+ * A list's scrollbar, quiet until wanted, and the soft edges of the list it belongs to. At rest it
+ * is a hairline on a fainter one. Scrolling, or bringing the pointer near, wakes it into a pill in
+ * its groove, which can be dragged, or pressed anywhere along to jump there. Scrolling the list
+ * from the code (a new search, keeping a clicked row in place) does not wake it. The edges fade
+ * where there is more list past them. All of it is gone when everything fits.
  */
 export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
   const railRef = useRef<HTMLDivElement>(null);
-  const thumbRef = useRef<HTMLDivElement>(null);
-  // While held: how far through the drag has asked to be, and where on the mark it was taken hold of
+  const carriageRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  // While held: how far through the drag has asked to be, and where on the pill it was taken hold of
   const drag = useRef<{ through: number; grip: number } | null>(null);
+  const near = useRef(false);
+  const intent = useRef(-Infinity); // when the reader last did something that scrolls
+  const scrolling = useRef<ReturnType<typeof setTimeout>>(); // set while the reader is scrolling
 
   // How far the box can scroll. Undrawn items are taken to be as tall as the drawn ones, so more
   // being drawn moves nothing
@@ -37,17 +61,31 @@ export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
   const place = useCallback(() => {
     const box = scroller.current;
     const rail = railRef.current;
-    const thumb = thumbRef.current;
-    if (!box || !rail || !thumb) return;
+    const carriage = carriageRef.current;
+    const top = topRef.current;
+    const bottom = bottomRef.current;
+    if (!box || !rail || !carriage || !top || !bottom) return;
     const distance = travel();
-    rail.hidden = distance < 1;
+    rail.hidden = top.hidden = bottom.hidden = distance < 1;
     if (rail.hidden) return;
+
     const length = box.clientHeight - TOP_GAP - BOTTOM_GAP;
     rail.style.top = `${box.offsetTop + TOP_GAP}px`;
     rail.style.height = `${length}px`;
-    // Under a drag the mark stays with the pointer, even before the rows there are drawn
-    const through = drag.current?.through ?? Math.min(1, box.scrollTop / distance);
-    thumb.style.transform = `translateY(${through * (length - thumb.offsetHeight)}px)`;
+    // Under a drag the pill stays with the pointer, even before the rows there are drawn
+    const through = drag.current?.through ?? clamp(box.scrollTop / distance);
+    carriage.style.transform = `translateY(${through * (length - carriage.offsetHeight)}px)`;
+
+    for (const fade of [top, bottom]) {
+      fade.style.left = `${box.offsetLeft}px`;
+      fade.style.width = `${box.offsetWidth}px`;
+    }
+    top.style.top = `${box.offsetTop}px`;
+    bottom.style.top = `${box.offsetTop + box.clientHeight - FADE}px`;
+    top.style.opacity = fadeFor(box.scrollTop);
+    // The box's own bottom padding is not more list
+    const padding = parseFloat(getComputedStyle(box).paddingBottom);
+    bottom.style.opacity = fadeFor(distance - box.scrollTop - padding);
   }, [scroller, travel]);
 
   const follow = useCallback(() => {
@@ -58,63 +96,159 @@ export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
   // Whatever was just drawn may have changed the box's height, or be what a drag was waiting for
   useLayoutEffect(follow);
 
+  // Shows the pill in its groove
+  const wake = useCallback(() => {
+    railRef.current!.dataset.awake = '';
+  }, []);
+
+  // Back to hairlines at once, unless something still wants the pill
+  const rest = useCallback(() => {
+    if (!near.current && !drag.current && !scrolling.current) {
+      delete railRef.current!.dataset.awake;
+    }
+  }, []);
+
+  useEffect(() => () => clearTimeout(scrolling.current), []);
+
   useEffect(() => {
     const box = scroller.current;
-    if (!box) return;
+    const list = box?.parentElement;
+    if (!box || !list) return;
+
+    const meant = () => {
+      intent.current = performance.now();
+    };
+    const scrolled = () => {
+      place();
+      if (performance.now() - intent.current > INTENT_MS) return;
+      meant(); // a glide goes on after the finger has left
+      wake();
+      clearTimeout(scrolling.current);
+      scrolling.current = setTimeout(() => {
+        scrolling.current = undefined;
+        rest();
+      }, SCROLL_END_MS);
+    };
+    // A press on a row is not scrolling, though keeping the row in place may scroll the list
+    const pressed = () => {
+      intent.current = -Infinity;
+    };
+    const keyed = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement).matches('input, textarea');
+      const space = e.key === ' ' && e.target === document.body;
+      if (e.key === 'Tab' || space || (!typing && SCROLL_KEYS.has(e.key))) meant();
+    };
+    const setNear = (next: boolean) => {
+      if (next === near.current) return;
+      near.current = next;
+      if (next) wake();
+      else rest();
+    };
+    const pointed = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const edge = list.getBoundingClientRect().right;
+      const { top, bottom } = box.getBoundingClientRect();
+      setNear(
+        !railRef.current!.hidden &&
+          e.clientX >= edge - NEAR_INSIDE &&
+          e.clientX <= edge + NEAR_OUTSIDE &&
+          e.clientY >= top &&
+          e.clientY <= bottom
+      );
+    };
+    const left = () => setNear(false);
+
     const resized = new ResizeObserver(place);
     resized.observe(box);
-    box.addEventListener('scroll', place, { passive: true });
+    const passive = { passive: true };
+    box.addEventListener('scroll', scrolled, passive);
+    box.addEventListener('wheel', meant, passive);
+    box.addEventListener('touchmove', meant, passive);
+    box.addEventListener('pointerdown', pressed, passive);
+    window.addEventListener('keydown', keyed, true);
+    window.addEventListener('pointermove', pointed, passive);
+    document.documentElement.addEventListener('pointerleave', left);
     return () => {
       resized.disconnect();
-      box.removeEventListener('scroll', place);
+      box.removeEventListener('scroll', scrolled);
+      box.removeEventListener('wheel', meant);
+      box.removeEventListener('touchmove', meant);
+      box.removeEventListener('pointerdown', pressed);
+      window.removeEventListener('keydown', keyed, true);
+      window.removeEventListener('pointermove', pointed);
+      document.documentElement.removeEventListener('pointerleave', left);
     };
-  }, [scroller, place]);
+  }, [scroller, place, wake, rest]);
+
+  const scrub = (pointerY: number) => {
+    const held = drag.current!;
+    const rail = railRef.current!.getBoundingClientRect();
+    const room = rail.height - carriageRef.current!.offsetHeight;
+    held.through = clamp((pointerY - held.grip - rail.top) / room);
+    onReach(Math.ceil(held.through * total));
+    follow();
+  };
 
   const release = () => {
     drag.current = null;
     delete railRef.current!.dataset.dragging;
     place();
+    rest();
   };
 
   return (
-    // kept off-scale: the 16px press target puts its 8px pill 7px from the list
-    <div
-      ref={railRef}
-      aria-hidden
-      data-scroll-mark
-      className="group/rail pointer-events-none absolute -right-[19px] w-4"
-    >
-      {/* kept off-scale: the groove, 2px wider than the pill on each side */}
-      <span
-        className={`${styles.track} absolute -inset-y-[2px] left-[2px] w-3 rounded-full opacity-0 transition-opacity duration-fast group-data-[dragging]/rail:opacity-100`}
+    <>
+      <div
+        ref={topRef}
+        aria-hidden
+        data-scroll-fade="top"
+        className={`${styles.fadeTop} pointer-events-none absolute z-10 h-8`}
       />
       <div
-        ref={thumbRef}
-        className={`${styles.grip} pointer-events-auto absolute inset-x-0 top-0 flex h-8 cursor-grab touch-none justify-center active:cursor-grabbing`}
+        ref={bottomRef}
+        aria-hidden
+        data-scroll-fade="bottom"
+        className={`${styles.fadeBottom} pointer-events-none absolute z-10 h-8`}
+      />
+      {/* kept off-scale: the 24px press target is centred 11px right of the list */}
+      <div
+        ref={railRef}
+        aria-hidden
+        data-scroll-mark
+        className={`${styles.rail} absolute -right-[23px] z-10 w-6 touch-none`}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
-          e.preventDefault(); // no text selection while dragging
-          e.currentTarget.setPointerCapture(e.pointerId);
+          e.preventDefault(); // no text selection while scrubbing
+          e.currentTarget.setPointerCapture(e.pointerId); // the drag holds wherever the pointer goes
+          const pill = carriageRef.current!.getBoundingClientRect();
+          const onPill = e.clientY >= pill.top && e.clientY <= pill.bottom;
           drag.current = {
-            through: Math.min(1, scroller.current!.scrollTop / travel()),
-            grip: e.clientY - e.currentTarget.getBoundingClientRect().top,
+            through: clamp(scroller.current!.scrollTop / travel()),
+            grip: onPill ? e.clientY - pill.top : pill.height / 2,
           };
-          railRef.current!.dataset.dragging = '';
+          e.currentTarget.dataset.dragging = '';
+          wake();
+          if (!onPill) scrub(e.clientY); // pressed on the groove: the pill comes to the pointer
         }}
         onPointerMove={(e) => {
-          if (!drag.current) return;
-          const rail = railRef.current!.getBoundingClientRect();
-          const at = e.clientY - drag.current.grip - rail.top;
-          const through = at / (rail.height - e.currentTarget.offsetHeight);
-          drag.current.through = Math.max(0, Math.min(1, through));
-          onReach(Math.ceil(drag.current.through * total));
-          follow();
+          if (drag.current) scrub(e.clientY);
         }}
         // Fires after a release and after a cancelled touch alike
         onLostPointerCapture={release}
+        // Over the scrollbar, the wheel still scrolls its list
+        onWheel={(e) => {
+          intent.current = performance.now();
+          scroller.current!.scrollTop += e.deltaY;
+        }}
       >
-        <span className={`${styles.pill} h-full w-2 rounded-full`} />
+        {/* kept off-scale: the resting hairlines, and the 12px groove 2px past the pill's ends */}
+        <span className={`${styles.restRail} absolute inset-y-0 left-[11px] w-px`} />
+        <span className={`${styles.groove} absolute -inset-y-[2px] left-[6px] w-3 rounded-full`} />
+        <div ref={carriageRef} className={`${styles.carriage} absolute inset-x-0 top-0 h-8`}>
+          <span className={`${styles.hair} absolute inset-y-0 left-[11px] w-px`} />
+          <span className={`${styles.pill} absolute inset-y-0 left-2 w-2 rounded-full`} />
+        </div>
       </div>
-    </div>
+    </>
   );
 }
