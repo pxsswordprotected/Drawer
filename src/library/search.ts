@@ -3,7 +3,7 @@ import { HIGHLIGHT_COLORS } from '@/shared/constants';
 import type { Highlight } from '@/shared/types';
 import { readCue, type Cue } from './searchCues';
 import type { Hits } from './searchMarks';
-import { matchQuality, stem, words } from './searchText';
+import { UNSPACED, matchQuality, stem, words } from './searchText';
 
 /** The ways to narrow a search. None chosen (null) searches all of them. */
 export const SCOPES = ['highlights', 'notes', 'pages'] as const;
@@ -21,6 +21,8 @@ export interface PageMatch {
   highlights: Highlight[];
   /** How many things on this page matched */
   matches: number;
+  /** How many of those matched only in the text around a highlight, which is not on screen */
+  nearby: number;
 }
 
 export interface SearchOutcome {
@@ -70,6 +72,10 @@ const WEIGHTS = {
   context: 0.5, // the text around a highlight
 };
 type Kind = keyof typeof WEIGHTS;
+
+// The text around a highlight is unseen, so a hit there has to be asked for: "da" finding a
+// "David" nobody can see reads as a wrong result
+const CONTEXT_MIN_LETTERS = 3;
 
 interface Field {
   kind: Kind;
@@ -220,6 +226,7 @@ function matchPage(
   const onHighlight = page.highlights.map(() => terms.map((term) => term.words.map(() => 0)));
   const noteHits = page.highlights.map(() => new Set<number>());
   const textHit = page.highlights.map(() => false); // quote or surrounding text
+  const quoteHit = page.highlights.map(() => false);
 
   for (let f = start; f < end; f++) {
     const { kind, highlight, note } = index.fields[f];
@@ -228,6 +235,11 @@ function matchPage(
       for (let w = 0; w < terms[t].words.length; w++) {
         const q = quality[t][w][f] * WEIGHTS[kind];
         if (!q) continue;
+        const typed = terms[t].words[w];
+        if (kind === 'context' && typed.length < CONTEXT_MIN_LETTERS && !UNSPACED.test(typed)) {
+          continue;
+        }
+        if (kind === 'quote') quoteHit[highlight] = true;
         const best = highlight < 0 ? onPage : onHighlight[highlight];
         best[t][w] = Math.max(best[t][w], q);
         if (note >= 0) noteHits[highlight].add(note);
@@ -273,8 +285,10 @@ function matchPage(
 
   let highlightCount = 0;
   let noteCount = 0;
+  let nearby = 0;
   for (const h of hitting) {
     if (textHit[h] || !hasItemHit(h)) highlightCount++;
+    if (textHit[h] && !quoteHit[h] && !noteHits[h].size) nearby++;
     noteCount += noteHits[h].size;
     if (scope === 'notes' && !hasItemHit(h)) noteCount += page.highlights[h].notes.length;
   }
@@ -292,7 +306,7 @@ function matchPage(
   // Recency only separates pages that match about as well
   const days = (Date.now() - page.lastSaved) / 86_400_000;
   return {
-    match: { page, matches, highlights: shown.map((h) => page.highlights[h]) },
+    match: { page, matches, nearby, highlights: shown.map((h) => page.highlights[h]) },
     score: score + 0.2 / (1 + days / 30),
     covered,
   };
@@ -374,7 +388,7 @@ export function searchPages(
 
   if (!terms.length) {
     for (const { page } of index.pages) {
-      outcome.results.push({ page, highlights: page.highlights, matches: 0 });
+      outcome.results.push({ page, highlights: page.highlights, matches: 0, nearby: 0 });
       counts.highlights += page.highlights.length;
       for (const highlight of page.highlights) counts.notes += highlight.notes.length;
       counts.pages++;

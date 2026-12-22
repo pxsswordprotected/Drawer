@@ -187,7 +187,7 @@ export const LibraryApp: React.FC = () => {
               )}
             </div>
           )}
-          {listed.map(({ page, matches }) => (
+          {listed.map(({ page, matches, nearby }) => (
             <PageRow
               key={page.url}
               page={page}
@@ -195,6 +195,7 @@ export const LibraryApp: React.FC = () => {
               onSelect={(row) => selectPage(page.url, row)}
               // Under Pages the page itself is the match, so its row keeps the highlight count
               matches={searching && scope !== 'pages' ? matches : undefined}
+              nearby={nearby}
             />
           ))}
           {!isLoading && pages.length === 0 && (

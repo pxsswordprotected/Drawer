@@ -18,9 +18,18 @@ export const PageRow: React.FC<{
   onSelect: (row: HTMLElement) => void;
   /** While searching: how much on this page matched, shown instead of its highlight count */
   matches?: number;
-}> = ({ page, selected, onSelect, matches }) => {
-  const count = matches ?? page.highlights.length;
-  const noun = matches === undefined ? 'highlight' : 'match';
+  /** Of those, how many only in the unseen text around a highlight */
+  nearby?: number;
+}> = ({ page, selected, onSelect, matches, nearby = 0 }) => {
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const summary =
+    matches === undefined
+      ? count(page.highlights.length, 'highlight', 'highlights')
+      : !nearby
+        ? count(matches, 'match', 'matches')
+        : nearby === matches
+          ? count(nearby, 'nearby match', 'nearby matches')
+          : `${count(matches - nearby, 'match', 'matches')}, ${nearby} nearby`;
   const linkable = isWebUrl(page.url);
   return (
     // The button covers the whole row (after:inset-0); the domain link sits above it
@@ -59,7 +68,7 @@ export const PageRow: React.FC<{
         </span>
       </button>
       <span className={`block mt-2 text-body ${selected ? 'text-primary' : 'text-muted'}`}>
-        {count} {count === 1 ? noun : noun === 'match' ? 'matches' : 'highlights'} ·{' '}
+        {summary} ·{' '}
         {linkable ? (
           // Switches to the tab already showing the page, else opens it in a new tab. Shift/Alt
           // clicks keep the browser's own behaviour (new window, download).

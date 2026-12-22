@@ -65,7 +65,7 @@ export function editDistance(a: string, b: string, max: number): number {
 }
 
 /** Scripts written without spaces: a "word" is a whole run, so a match may start inside it */
-const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+export const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
 
 /**
  * How well a typed word matches a saved one: whole 1, its beginning 0.9, same stem 0.7, and with
