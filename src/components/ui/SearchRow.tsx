@@ -91,7 +91,7 @@ export const SearchRow: React.FC<Props> = ({
                 else e.currentTarget.blur();
               }
             }}
-            placeholder="Search…"
+            placeholder={scope ? `Search ${scope}…` : 'Search…'}
             aria-label="Search"
             className="relative block w-full bg-transparent text-primary placeholder:text-muted outline-none"
           />
