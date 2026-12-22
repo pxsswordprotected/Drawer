@@ -285,20 +285,27 @@ const HighlightBlock: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
     <article className="py-12 first:pt-0 border-b border-divider last:border-b-0">
       <HighlightQuote id={highlight.id} text={highlight.text} color={highlight.color} />
       <p className="mt-6 text-body text-muted">{dateFormat.format(highlight.timestamp)}</p>
-      {/* The notes sit one step in from the quote and its date, 32px apart (a flex column, so a
+      {/* The notes sit one step in from the quote and its date, 28px apart (a flex column, so a
           note's text field leaves no baseline gap below it). The add field stays on top and the
           list is newest-first, so a new note lands directly beneath it. */}
-      <div className="mt-12 pl-6 flex flex-col gap-8">
+      {/* kept off-scale: 28px between notes */}
+      <div className="mt-12 pl-6 flex flex-col gap-[28px]">
         <NoteInput highlightId={highlight.id} hasNotes={notes.length > 0} textSize="text-body" />
         {notes.map((note) => (
-          <NoteItem
-            key={note.id}
-            noteId={note.id}
-            highlightId={highlight.id}
-            text={note.text}
-            textSize="text-body"
-            mirrored
-          />
+          <div key={note.id} className="relative">
+            {/* kept off-scale: a 2px bullet, 8px left of the text, level with its first line */}
+            <span
+              aria-hidden
+              className="absolute -left-[10px] top-[12px] h-[2px] w-[2px] rounded-full bg-current text-primary"
+            />
+            <NoteItem
+              noteId={note.id}
+              highlightId={highlight.id}
+              text={note.text}
+              textSize="text-body"
+              mirrored
+            />
+          </div>
         ))}
       </div>
     </article>
