@@ -1,4 +1,11 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useDrawerStore } from '@/store/drawerStore';
 import type { Highlight, PageTitles } from '@/shared/types';
 import { NoteInput, NoteItem, newestFirst } from '@/components/Notes';
@@ -6,7 +13,8 @@ import { forgetQuote, paintQuote } from '@/content/pageHighlighter';
 import { watchPageTitles } from '@/components/pagePreview';
 import { PageRow, type SavedPage } from '@/components/ui/PageRow';
 import { SearchRow } from '@/components/ui/SearchRow';
-import { SCOPE_LABELS, indexPages, searchPages, type Scope } from './search';
+import { TextAction } from '@/components/ui/TextAction';
+import { SCOPE_LABELS, browseSuggestions, buildIndex, searchPages, type Scope } from './search';
 
 // "1 May 2026", "20 Dec 2026", "3 Sept 2026": day, short month, year, whatever the browser's language
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -46,33 +54,68 @@ function savedPages(highlights: Highlight[], pageTitles: PageTitles): SavedPage[
   return [...byUrl.values()].sort((a, b) => b.lastSaved - a.lastSaved);
 }
 
+const ROWS_PER_DRAW = 50;
+
 export const LibraryApp: React.FC = () => {
   const allHighlights = useDrawerStore((s) => s.allHighlights);
   const pageTitles = useDrawerStore((s) => s.pageTitles);
+  const folders = useDrawerStore((s) => s.folders);
+  const siteFolders = useDrawerStore((s) => s.siteFolders);
   const isLoading = useDrawerStore((s) => s.isLoading);
   const pages = useMemo(() => savedPages(allHighlights, pageTitles), [allHighlights, pageTitles]);
-  const [query, setQuery] = useState('');
+  const [typed, setTyped] = useState('');
+  // The box shows each keystroke at once; the results follow in a render typing can interrupt
+  const query = useDeferredValue(typed);
   const [scope, setScope] = useState<Scope | null>(null);
-  const index = useMemo(() => indexPages(pages), [pages]);
-  const { results, counts, total } = useMemo(
-    () => searchPages(index, query, scope),
-    [index, query, scope]
-  );
+  // Times and colors the reader has turned off for this search
+  const [cuesOff, setCuesOff] = useState<ReadonlySet<string>>(new Set());
   const searching = query.trim() !== '';
+  if (!searching && cuesOff.size) setCuesOff(new Set());
+  const index = useMemo(() => {
+    const names = new Map(folders.map((folder) => [folder.id, folder.name]));
+    return buildIndex(pages, (url) => names.get(siteFolders[url]));
+  }, [pages, folders, siteFolders]);
+  const { tier, results, counts, total, partial, cues } = useMemo(
+    () => searchPages(index, query, scope, cuesOff),
+    [index, query, scope, cuesOff]
+  );
+  const suggestions = useMemo(
+    () => (tier === 'none' ? browseSuggestions(index) : []),
+    [tier, index]
+  );
+  const toggleCue = (key: string) => {
+    const next = new Set(cuesOff);
+    if (!next.delete(key)) next.add(key);
+    setCuesOff(next);
+  };
   const [selectedUrl, setSelectedUrl] = useState<string | null>(null);
   // The chosen page if it is listed, else the first one that is (a search can hide the choice; it
   // comes back when the search is cleared)
   const selected = results.find((result) => result.page.url === selectedUrl) ?? results[0];
   const shownUrl = selected?.page.url;
 
+  // A long list is drawn a screenful or several at a time: more as the end comes near. Any change
+  // to the search starts over, and the selected row is always among those drawn.
+  const view = `${query}\n${scope}\n${[...cuesOff]}`;
+  const [drawn, setDrawn] = useState({ view: '', rows: ROWS_PER_DRAW });
+  const rows = drawn.view === view ? drawn.rows : ROWS_PER_DRAW;
+  const listed = results.slice(0, selected ? Math.max(rows, results.indexOf(selected) + 1) : rows);
+  const drawMore = () => {
+    const nav = navRef.current!;
+    const left = nav.scrollHeight - nav.scrollTop - nav.clientHeight;
+    if (left < nav.clientHeight && listed.length < results.length) {
+      setDrawn({ view, rows: listed.length + ROWS_PER_DRAW });
+    }
+  };
+
   const highlightsRef = useRef<HTMLElement>(null);
   useEffect(() => {
     highlightsRef.current?.scrollTo({ top: 0 });
-  }, [shownUrl, query, scope]);
+  }, [shownUrl, query, scope, cuesOff]);
   // New results are read from the top
   useEffect(() => {
     navRef.current?.scrollTo({ top: 0 });
-  }, [searching, query, scope]);
+  }, [searching, query, scope, cuesOff]);
 
   // The selected row shows its whole title and the one before it folds back to two lines, so rows
   // change height. Where the clicked row sat is kept, and put back once the new heights are laid
@@ -98,8 +141,8 @@ export const LibraryApp: React.FC = () => {
     <div className="h-screen px-12 pt-12 flex overflow-hidden">
       <aside className="w-library-list shrink-0 flex flex-col min-h-0">
         <SearchRow
-          query={query}
-          onQueryChange={setQuery}
+          query={typed}
+          onQueryChange={setTyped}
           scope={scope}
           onScopeChange={setScope}
           counts={counts}
@@ -107,9 +150,33 @@ export const LibraryApp: React.FC = () => {
         <nav
           ref={navRef}
           aria-label="Saved pages"
+          onScroll={drawMore}
           className="group/nav flex-1 min-h-0 overflow-y-auto scrollbar-hide pb-12"
         >
-          {results.map(({ page, matches }) => (
+          {/* What the search did beyond the words as typed: said quietly, above what it found */}
+          {(cues.length > 0 || tier === 'close' || partial) && (
+            <div className="text-body text-muted">
+              {tier === 'close' && <p>Showing close matches</p>}
+              {partial && (
+                <p className="break-words">
+                  Matched {partial.matched} of {partial.of} words
+                  {partial.missing.length > 0 &&
+                    ` — not found: ${partial.missing.map((word) => `“${word}”`).join(', ')}`}
+                </p>
+              )}
+              {cues.length > 0 && (
+                <div className="flex flex-wrap gap-x-3">
+                  <span>Also matching</span>
+                  {cues.map((cue) => (
+                    <TextAction key={cue.key} pressed={cue.on} onClick={() => toggleCue(cue.key)}>
+                      {cue.label}
+                    </TextAction>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          {listed.map(({ page, matches }) => (
             <PageRow
               key={page.url}
               page={page}
@@ -122,28 +189,40 @@ export const LibraryApp: React.FC = () => {
           {!isLoading && pages.length === 0 && (
             <p className="text-body text-muted">No saved pages yet</p>
           )}
-          {/* Never a dead end: point at the scopes that do match, or offer to start over */}
+          {/* Never a dead end: point at the scope that does match, or at ways into the library */}
           {pages.length > 0 && results.length === 0 && (
             // kept off-scale: 20px, which with the 12px under the search line is 32px
-            <div className="mt-[20px] text-body text-muted">
+            <div className="mt-[20px] flex flex-col items-start gap-2 text-body text-muted">
               <p className="break-words">
                 {scope && total
                   ? `No matches in ${SCOPE_LABELS[scope]} for “${query.trim()}”.`
                   : `Nothing matches “${query.trim()}”.`}
               </p>
-              {/* kept raw: one-off, the way out of an empty search */}
-              <button
-                type="button"
-                // As on the scope line: the press must not take focus from the search box
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  if (!total) setQuery('');
-                  setScope(null);
-                }}
-                className="mt-2 text-primary underline underline-offset-4"
-              >
-                {total ? `Show all ${total}` : 'Clear search'}
-              </button>
+              {scope && total > 0 ? (
+                <TextAction onClick={() => setScope(null)}>Show all {total}</TextAction>
+              ) : (
+                <>
+                  {suggestions.map((suggestion) => (
+                    <TextAction
+                      key={suggestion.query}
+                      onClick={() => {
+                        setScope(null);
+                        setTyped(suggestion.query);
+                      }}
+                    >
+                      Browse {suggestion.label} ({suggestion.count})
+                    </TextAction>
+                  ))}
+                  <TextAction
+                    onClick={() => {
+                      setScope(null);
+                      setTyped('');
+                    }}
+                  >
+                    Clear search
+                  </TextAction>
+                </>
+              )}
             </div>
           )}
         </nav>
