@@ -1078,7 +1078,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                       </div>
                                       {!isLastInGroup && selectedHighlightId !== highlight.id && (
                                         <div
-                                          className={`border-t border-divider mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
+                                          className={`border-t border-etched shadow-etch-lip mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
                                           style={{
                                             width: '300px',
                                             ...(isStaggering

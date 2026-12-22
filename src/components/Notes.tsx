@@ -156,8 +156,8 @@ export const NoteRows: React.FC<NoteRowsProps> = ({ highlightId, notes, borderSi
         className={`py-3 flex items-center ${
           i < notes.length - 1
             ? borderSide === 'bottom'
-              ? 'border-b border-divider'
-              : 'border-t border-divider'
+              ? 'border-b border-etched shadow-etch-lip'
+              : 'border-t border-etched shadow-etch-lip-inset'
             : ''
         }`}
       >
@@ -183,7 +183,7 @@ export const NotesSection: React.FC<NotesSectionProps> = ({ highlightId, notes }
       <div className="space-y-0">
         <AddNoteRow highlightId={highlightId} hasNotes={sortedNotes.length > 0} />
 
-        {sortedNotes.length > 0 && <div className="border-t border-divider" />}
+        {sortedNotes.length > 0 && <div className="border-t border-etched shadow-etch-lip" />}
 
         <NoteRows highlightId={highlightId} notes={sortedNotes} borderSide="bottom" />
       </div>

@@ -406,7 +406,7 @@ const TooltipBody: React.FC<{ highlight: Highlight; above: boolean }> = ({ highl
       {header}
       {list}
       <div className="shrink-0 px-drawer-inset pb-2">
-        {hasNotes && <div className="border-t border-divider" />}
+        {hasNotes && <div className="border-t border-etched shadow-etch-lip" />}
         <AddNoteRow highlightId={highlight.id} hasNotes={hasNotes} />
       </div>
     </>
@@ -415,7 +415,7 @@ const TooltipBody: React.FC<{ highlight: Highlight; above: boolean }> = ({ highl
       {header}
       <div className="shrink-0 px-drawer-inset">
         <AddNoteRow highlightId={highlight.id} hasNotes={hasNotes} />
-        {hasNotes && <div className="border-t border-divider" />}
+        {hasNotes && <div className="border-t border-etched shadow-etch-lip" />}
       </div>
       {list}
     </>

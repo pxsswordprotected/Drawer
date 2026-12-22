@@ -32,9 +32,9 @@ Tokens compile to literal values. Do not convert them to CSS variables: custom p
 | `text-primary` | Content, icons, the active item | |
 | `text-muted` | Meta, placeholders, idle items on `bg-surface` | Text on `bg-control` (3.5:1) |
 | `text-danger` | Inline errors, trash icon | Fills |
-| `border-divider` | Between rows and groups | Outlining a floating surface |
-| `border-muted` | Search underline | |
-| `border-etched` with `shadow-etch-lip` | The line between pages, cut into the surface: library rows, and the drawer’s page list and Folders view | Dividers between highlights |
+| `border-divider` | The checkbox outline; the scroll rail at rest | Dividing lines |
+| `border-muted` | Search underline: the one fixed rule, left flat | Dividing lines |
+| `border-etched` with `shadow-etch-lip` | Every line that divides content (pages, folders, highlights, notes), cut into the surface. A top border on a row with content takes `shadow-etch-lip-inset` | The search underline |
 | `ring-edge` | 1px outline of a floating surface | Dividers |
 | `border-ready` / `-disabled`, `ring-ready-halo`, `shadow-float` | The Add button's "press Enter" ring | Anything else |
 

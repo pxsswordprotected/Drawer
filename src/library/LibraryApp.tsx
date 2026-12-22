@@ -293,7 +293,7 @@ export const LibraryApp: React.FC = () => {
 const HighlightBlock: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
   const notes = useMemo(() => newestFirst(highlight.notes), [highlight.notes]);
   return (
-    <article className="py-12 first:pt-0 border-b border-divider last:border-b-0">
+    <article className="py-12 first:pt-0 border-b border-etched shadow-etch-lip last:border-b-0 last:shadow-none">
       <HighlightQuote id={highlight.id} text={highlight.text} color={highlight.color} />
       <p className="mt-6 text-body text-muted">{dateFormat.format(highlight.timestamp)}</p>
       {/* The notes sit one step in from the quote and its date, 28px apart (a flex column, so a
