@@ -1,0 +1,32 @@
+/* The scroll mark as a small raised control running in a sunken groove, after the gel scrollbar of
+   early Mac OS X, without its color */
+.track {
+  background: theme('backgroundColor.control');
+  box-shadow: theme('boxShadow.groove');
+}
+
+.pill {
+  background-color: theme('backgroundColor.thumb');
+  /* kept: a cylinder lit from the left, white and black laid over whatever the fill is */
+  background-image: linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0) 0%,
+    rgb(255 255 255 / 0.2) 32%,
+    rgb(255 255 255 / 0.04) 58%,
+    rgb(0 0 0 / 0.3) 100%
+  );
+  box-shadow: theme('boxShadow.bevel-raised');
+  transition:
+    background-color theme('transitionDuration.fast') theme('transitionTimingFunction.out-expo'),
+    box-shadow theme('transitionDuration.fast') theme('transitionTimingFunction.out-expo');
+}
+
+.grip:hover .pill,
+.grip:active .pill {
+  background-color: theme('backgroundColor.thumb-hover');
+}
+
+.grip:active .pill {
+  box-shadow: theme('boxShadow.bevel-pressed');
+  transition-duration: theme('transitionDuration.press');
+}

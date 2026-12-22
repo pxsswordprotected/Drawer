@@ -432,7 +432,7 @@
 
 .toggle:checked {
   background: theme('textColor.primary');
-  box-shadow: inset 1px 1px 2.8px -1px rgba(0, 0, 0, 0.7); /* kept: the bevel inverted, on a light fill */
+  box-shadow: theme('boxShadow.groove');
 }
 
 .toggle:checked::after {

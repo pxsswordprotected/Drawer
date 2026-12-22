@@ -12,6 +12,7 @@ import { NoteInput, NoteItem, newestFirst } from '@/components/Notes';
 import { forgetQuote, paintQuote } from '@/content/pageHighlighter';
 import { watchPageTitles } from '@/components/pagePreview';
 import { PageRow, type SavedPage } from '@/components/ui/PageRow';
+import { ScrollMark } from '@/components/ui/ScrollMark';
 import { SearchRow } from '@/components/ui/SearchRow';
 import { TextAction } from '@/components/ui/TextAction';
 import {
@@ -158,7 +159,7 @@ export const LibraryApp: React.FC = () => {
 
   return (
     <div ref={rootRef} className="h-screen px-12 pt-12 flex overflow-hidden">
-      <aside className="w-library-list shrink-0 flex flex-col min-h-0">
+      <aside className="relative w-library-list shrink-0 flex flex-col min-h-0">
         <SearchRow
           query={typed}
           onQueryChange={setTyped}
@@ -259,6 +260,14 @@ export const LibraryApp: React.FC = () => {
             </div>
           )}
         </nav>
+        <ScrollMark
+          scroller={navRef}
+          drawn={listed.length}
+          total={results.length}
+          onReach={(upTo) => {
+            if (upTo > listed.length) setDrawn({ view, rows: upTo + ROWS_PER_DRAW });
+          }}
+        />
       </aside>
 
       {/* The scroll box fills everything between the page list and the right margin; the column

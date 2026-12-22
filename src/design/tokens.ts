@@ -9,6 +9,7 @@
 /* Layer 1: primitives. Raw values, no meaning. Never referenced outside this file. */
 const p = {
   gray50: '#F5F5F5',
+  gray300: '#A8A8A8',
   gray400: '#8C8C8C',
   gray500: '#484848',
   gray600: '#444444',
@@ -33,6 +34,9 @@ export const background = {
   'surface-hover': p.gray800,
   control: p.gray700,
   'control-hover': p.gray600,
+  // The scroll pill: a bare shape on the surface, so lighter than a control with a label
+  thumb: p.gray400,
+  'thumb-hover': p.gray300,
   selection: p.blue200,
   danger: p.red600,
   'danger-pressed': p.red800,
@@ -90,6 +94,8 @@ export const shadow = {
   bevel,
   'bevel-raised': `${bevel}, 0 2px 5px -1px rgba(0, 0, 0, 0.35)`,
   'bevel-pressed': 'inset 1px 1px 2.8px -1px rgba(255, 255, 255, 0.55), 0 1px 2px -1px rgba(0, 0, 0, 0.45)',
+  // The bevel inverted: something sunk into its surface
+  groove: 'inset 1px 1px 2.8px -1px rgba(0, 0, 0, 0.7)',
   panel: '0 2px 5px -1px rgba(0, 0, 0, 0.35)',
   'panel-footer': '0 -2px 8px rgba(0, 0, 0, 0.30)',
   float: '0 10px 15px -3px rgba(0, 0, 0, 0.10), 0 4px 6px -4px rgba(0, 0, 0, 0.10)',
