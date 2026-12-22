@@ -14,7 +14,14 @@ import { watchPageTitles } from '@/components/pagePreview';
 import { PageRow, type SavedPage } from '@/components/ui/PageRow';
 import { SearchRow } from '@/components/ui/SearchRow';
 import { TextAction } from '@/components/ui/TextAction';
-import { SCOPE_LABELS, browseSuggestions, buildIndex, searchPages, type Scope } from './search';
+import {
+  SCOPE_LABELS,
+  browseSuggestions,
+  buildIndex,
+  searchPages,
+  type ColorName,
+  type Scope,
+} from './search';
 import { markHits } from './searchMarks';
 
 // "1 May 2026", "20 Dec 2026", "3 Sept 2026": day, short month, year, whatever the browser's language
@@ -68,21 +75,22 @@ export const LibraryApp: React.FC = () => {
   // The box shows each keystroke at once; the results follow in a render typing can interrupt
   const query = useDeferredValue(typed);
   const [scope, setScope] = useState<Scope | null>(null);
+  const [colors, setColors] = useState<ColorName[]>([]);
   // Times and colors the reader has turned off for this search
   const [cuesOff, setCuesOff] = useState<ReadonlySet<string>>(new Set());
-  const searching = query.trim() !== '';
+  const searching = query.trim() !== '' || colors.length > 0;
   if (!searching && cuesOff.size) setCuesOff(new Set());
   const index = useMemo(() => {
     const names = new Map(folders.map((folder) => [folder.id, folder.name]));
     return buildIndex(pages, (url) => names.get(siteFolders[url]));
   }, [pages, folders, siteFolders]);
   const { tier, results, counts, total, partial, cues, hits } = useMemo(
-    () => searchPages(index, query, scope, cuesOff),
-    [index, query, scope, cuesOff]
+    () => searchPages(index, query, scope, cuesOff, colors),
+    [index, query, scope, cuesOff, colors]
   );
   const suggestions = useMemo(
-    () => (tier === 'none' ? browseSuggestions(index) : []),
-    [tier, index]
+    () => (results.length === 0 ? browseSuggestions(index) : []),
+    [results, index]
   );
   const toggleCue = (key: string) => {
     const next = new Set(cuesOff);
@@ -97,7 +105,7 @@ export const LibraryApp: React.FC = () => {
 
   // A long list is drawn a screenful or several at a time: more as the end comes near. Any change
   // to the search starts over, and the selected row is always among those drawn.
-  const view = `${query}\n${scope}\n${[...cuesOff]}`;
+  const view = `${query}\n${scope}\n${colors}\n${[...cuesOff]}`;
   const [drawn, setDrawn] = useState({ view: '', rows: ROWS_PER_DRAW });
   const rows = drawn.view === view ? drawn.rows : ROWS_PER_DRAW;
   const listed = results.slice(0, selected ? Math.max(rows, results.indexOf(selected) + 1) : rows);
@@ -122,11 +130,11 @@ export const LibraryApp: React.FC = () => {
   const highlightsRef = useRef<HTMLElement>(null);
   useEffect(() => {
     highlightsRef.current?.scrollTo({ top: 0 });
-  }, [shownUrl, query, scope, cuesOff]);
+  }, [shownUrl, query, scope, colors, cuesOff]);
   // New results are read from the top
   useEffect(() => {
     navRef.current?.scrollTo({ top: 0 });
-  }, [searching, query, scope, cuesOff]);
+  }, [searching, query, scope, colors, cuesOff]);
 
   // The selected row shows its whole title and the one before it folds back to two lines, so rows
   // change height. Where the clicked row sat is kept, and put back once the new heights are laid
@@ -156,6 +164,8 @@ export const LibraryApp: React.FC = () => {
           onQueryChange={setTyped}
           scope={scope}
           onScopeChange={setScope}
+          colors={colors}
+          onColorsChange={setColors}
           counts={counts}
         />
         <nav
@@ -208,18 +218,26 @@ export const LibraryApp: React.FC = () => {
               <p className="break-words">
                 {scope && total
                   ? `No matches in ${SCOPE_LABELS[scope]} for “${query.trim()}”.`
-                  : `Nothing matches “${query.trim()}”.`}
+                  : !query.trim()
+                    ? `No ${colors.join(' or ')} highlights.`
+                    : colors.length
+                      ? `Nothing matches “${query.trim()}” in ${colors.join(' or ')} highlights.`
+                      : `Nothing matches “${query.trim()}”.`}
               </p>
               {scope && total > 0 ? (
                 <TextAction onClick={() => setScope(null)}>Show all {total}</TextAction>
               ) : (
                 <>
+                  {colors.length > 0 && query.trim() !== '' && (
+                    <TextAction onClick={() => setColors([])}>Search every color</TextAction>
+                  )}
                   {suggestions.map((suggestion) => (
                     <TextAction
-                      key={suggestion.query}
+                      key={suggestion.label}
                       onClick={() => {
                         setScope(null);
-                        setTyped(suggestion.query);
+                        setColors(suggestion.color ? [suggestion.color] : []);
+                        setTyped(suggestion.query ?? '');
                       }}
                     >
                       Browse {suggestion.label} ({suggestion.count})
@@ -228,6 +246,7 @@ export const LibraryApp: React.FC = () => {
                   <TextAction
                     onClick={() => {
                       setScope(null);
+                      setColors([]);
                       setTyped('');
                     }}
                   >

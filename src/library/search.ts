@@ -15,6 +15,10 @@ export const SCOPE_LABELS: Record<Scope, string> = {
   pages: 'Pages',
 };
 
+/** Highlight colors, each of which can also be typed as a filter: "blue:" */
+export type ColorName = keyof typeof HIGHLIGHT_COLORS;
+export const COLOR_NAMES = Object.keys(HIGHLIGHT_COLORS) as ColorName[];
+
 export interface PageMatch {
   page: SavedPage;
   /** The page's highlights to show: the matching ones, or all of them when the page itself matched */
@@ -43,22 +47,35 @@ export interface SearchOutcome {
   hits: Hits;
 }
 
-/** A leading "notes:" (any case, singular too): the scope it names, and what is left to search */
-export function readOperator(text: string): { scope: Scope; rest: string } | null {
-  const match = /^\s*(highlight|note|page)s?:\s*/i.exec(text);
+export type Operator = { rest: string } & ({ scope: Scope } | { color: ColorName });
+
+/**
+ * A leading "notes:" or "blue:" (any case, scopes singular too): the filter it names, and what is
+ * left to search
+ */
+export function readOperator(text: string): Operator | null {
+  const match = /^\s*([a-z]+):\s*/i.exec(text);
   if (!match) return null;
-  return { scope: `${match[1].toLowerCase()}s` as Scope, rest: text.slice(match[0].length) };
+  const word = match[1].toLowerCase();
+  const rest = text.slice(match[0].length);
+  const scope = SCOPES.find((s) => s === word || s === `${word}s`);
+  if (scope) return { scope, rest };
+  const color = COLOR_NAMES.find((c) => c === word);
+  return color ? { color, rest } : null;
 }
 
 /**
  * An operator half typed, from its third letter on so that "no" or "hi" stay plain words:
- * "Pag" is Pages, still to come "es:".
+ * "Pag" is one of `operators` ("pages"), still to come "es:".
  */
-export function completeOperator(text: string): { scope: Scope; suffix: string } | null {
+export function completeOperator(
+  text: string,
+  operators: readonly string[]
+): { word: string; suffix: string } | null {
   if (text.length < 3) return null;
   const typed = text.toLowerCase();
-  const scope = SCOPES.find((s) => `${s}:`.startsWith(typed));
-  return scope ? { scope, suffix: `${scope}:`.slice(typed.length) } : null;
+  const word = operators.find((o) => `${o}:`.startsWith(typed));
+  return word ? { word, suffix: `${word}:`.slice(typed.length) } : null;
 }
 
 // Where a word was found, and how much that says about what was meant
@@ -208,10 +225,18 @@ const inScope = (kind: Kind, scope: Scope | null) =>
       ? kind === 'note'
       : scope === 'highlights' && kind !== 'note';
 
+/** Whether a highlight passes the color filters typed: any of them, or all when there are none */
+type ColorFilter = (highlight: Highlight) => boolean;
+
+const colorFilter = (colors: readonly ColorName[]): ColorFilter => {
+  const allowed = new Set(colors.map((c) => HIGHLIGHT_COLORS[c].toLowerCase()));
+  return (highlight) => !allowed.size || allowed.has(highlight.color.toLowerCase());
+};
+
 /**
  * One page under one scope: null unless at least `need` terms are on it. Words may be spread over
  * the page ("kubernetes" in one highlight, "caching" in another); a color and a time must both be
- * true of one highlight.
+ * true of one highlight. Highlights the color filter turns away are as if never saved.
  */
 function matchPage(
   index: SearchIndex,
@@ -219,8 +244,11 @@ function matchPage(
   terms: Term[],
   { quality }: Comparison,
   scope: Scope | null,
-  need: number
+  need: number,
+  passes: ColorFilter
 ) {
+  const kept = page.highlights.map(passes);
+  if (!kept.includes(true)) return null;
   // The best weighted quality of each term's words: in the page's fields, and in each highlight's
   const onPage = terms.map((term) => term.words.map(() => 0));
   const onHighlight = page.highlights.map(() => terms.map((term) => term.words.map(() => 0)));
@@ -230,7 +258,7 @@ function matchPage(
 
   for (let f = start; f < end; f++) {
     const { kind, highlight, note } = index.fields[f];
-    if (highlight >= 0 && !inScope(kind, scope)) continue;
+    if (highlight >= 0 && (!kept[highlight] || !inScope(kind, scope))) continue;
     for (let t = 0; t < terms.length; t++) {
       for (let w = 0; w < terms[t].words.length; w++) {
         const q = quality[t][w][f] * WEIGHTS[kind];
@@ -251,7 +279,7 @@ function matchPage(
   const typedOn = (t: number, h: number) =>
     terms[t].words.every((_, w) => onPage[t][w] > 0 || onHighlight[h][t][w] > 0);
   const hasCues = terms.some((term) => term.cue);
-  const all = page.highlights.map((_, h) => h);
+  const all = page.highlights.map((_, h) => h).filter((h) => kept[h]);
   const eligible = all.filter((h) =>
     terms.every((term, t) => !term.cue || term.cue.matches(page.highlights[h]) || typedOn(t, h))
   );
@@ -317,15 +345,24 @@ const run = (
   terms: Term[],
   found: Comparison,
   scope: Scope | null,
-  need: number
+  need: number,
+  passes: ColorFilter
 ) =>
   found.pages
-    .map((i) => matchPage(index, index.pages[i], terms, found, scope, need))
+    .map((i) => matchPage(index, index.pages[i], terms, found, scope, need, passes))
     .filter((page) => page !== null)
     .sort((a, b) => b.score - a.score || b.match.page.lastSaved - a.match.page.lastSaved);
 
-const anyPage = (index: SearchIndex, terms: Term[], found: Comparison, need: number) =>
-  found.pages.some((i) => matchPage(index, index.pages[i], terms, found, null, need) !== null);
+const anyPage = (
+  index: SearchIndex,
+  terms: Term[],
+  found: Comparison,
+  need: number,
+  passes: ColorFilter
+) =>
+  found.pages.some(
+    (i) => matchPage(index, index.pages[i], terms, found, null, need, passes) !== null
+  );
 
 // Too common to count once not every word can be had
 const FILLER = new Set(
@@ -335,13 +372,13 @@ const FILLER = new Set(
 );
 
 /** Which terms to require, how many of them, and how forgivingly: the first level that finds any */
-function reach(index: SearchIndex, terms: Term[]) {
+function reach(index: SearchIndex, terms: Term[], passes: ColorFilter) {
   const exact = compare(index, terms, false);
-  if (anyPage(index, terms, exact, terms.length)) {
+  if (anyPage(index, terms, exact, terms.length, passes)) {
     return { tier: 'exact' as const, terms, comparison: exact, need: terms.length };
   }
   const close = compare(index, terms, true);
-  if (anyPage(index, terms, close, terms.length)) {
+  if (anyPage(index, terms, close, terms.length, passes)) {
     return { tier: 'close' as const, terms, comparison: close, need: terms.length };
   }
   const content = terms.filter((term) => term.cue || !FILLER.has(term.text));
@@ -354,7 +391,7 @@ function reach(index: SearchIndex, terms: Term[]) {
     // With filler dropped, "all of what is left" is still a step down worth trying
     const most = content.length < terms.length ? content.length : content.length - 1;
     for (let need = most; need > 0; need--) {
-      if (anyPage(index, content, comparison, need)) {
+      if (anyPage(index, content, comparison, need, passes)) {
         return { tier: 'partial' as const, terms: content, comparison, need };
       }
     }
@@ -363,17 +400,20 @@ function reach(index: SearchIndex, terms: Term[]) {
 }
 
 /**
- * What a query finds. An empty one matches everything, newest first, whatever the scope. `off`
- * holds the cues the reader has turned off.
+ * What a query finds among the highlights of the `colors` typed (all of them when none). An empty
+ * query matches everything left, newest first, whatever the scope. `off` holds the cues the reader
+ * has turned off.
  */
 export function searchPages(
   index: SearchIndex,
   query: string,
   scope: Scope | null,
   off: ReadonlySet<string> = new Set(),
+  colors: readonly ColorName[] = [],
   now = new Date()
 ): SearchOutcome {
   const { terms, cues } = readQuery(query, now, off);
+  const passes = colorFilter(colors);
   const counts: Record<Scope, number> = { highlights: 0, notes: 0, pages: 0 };
   const outcome: SearchOutcome = {
     tier: 'exact',
@@ -382,21 +422,27 @@ export function searchPages(
     total: 0,
     hits: { words: [], typos: false },
     cues: cues
-      .filter((cue) => index.pages.some(({ page }) => page.highlights.some(cue.matches)))
+      .filter((cue) =>
+        index.pages.some(({ page }) => page.highlights.some((h) => passes(h) && cue.matches(h)))
+      )
       .map(({ key, label }) => ({ key, label, on: !off.has(key) })),
   };
 
   if (!terms.length) {
     for (const { page } of index.pages) {
-      outcome.results.push({ page, highlights: page.highlights, matches: 0, nearby: 0 });
-      counts.highlights += page.highlights.length;
-      for (const highlight of page.highlights) counts.notes += highlight.notes.length;
+      const highlights = colors.length ? page.highlights.filter(passes) : page.highlights;
+      if (!highlights.length) continue;
+      const matches = colors.length ? highlights.length : 0;
+      outcome.results.push({ page, highlights, matches, nearby: 0 });
+      counts.highlights += highlights.length;
+      for (const highlight of highlights) counts.notes += highlight.notes.length;
       counts.pages++;
     }
   } else {
-    const found = reach(index, terms);
+    const found = reach(index, terms, passes);
     if (!found) return { ...outcome, tier: 'none' };
-    const under = (s: Scope | null) => run(index, found.terms, found.comparison, s, found.need);
+    const under = (s: Scope | null) =>
+      run(index, found.terms, found.comparison, s, found.need, passes);
     const narrowed = {
       highlights: under('highlights'),
       notes: under('notes'),
@@ -426,10 +472,18 @@ export function searchPages(
   return outcome;
 }
 
-/** Ways into the library when a search finds nothing, each a query that is known to find some */
+export interface Suggestion {
+  label: string;
+  count: number;
+  /** What choosing it types into the box, or the color filter it adds */
+  query?: string;
+  color?: ColorName;
+}
+
+/** Ways into the library when a search finds nothing, each known to find some */
 export function browseSuggestions(index: SearchIndex, now = new Date()) {
   const highlights = index.pages.flatMap(({ page }) => page.highlights);
-  const suggestions: { label: string; query: string; count: number }[] = [];
+  const suggestions: Suggestion[] = [];
   const offer = (label: string, query: string, count: number) => {
     if (count) suggestions.push({ label, query, count });
   };
@@ -446,13 +500,17 @@ export function browseSuggestions(index: SearchIndex, now = new Date()) {
     sites.set(page.domain, (sites.get(page.domain) ?? 0) + page.highlights.length);
   }
   for (const [domain, count] of top(sites)) offer(domain, domain, count);
-  const colors = new Map<string, number>();
-  for (const [name, hex] of Object.entries(HIGHLIGHT_COLORS)) {
-    const count = highlights.filter((h) => h.color.toLowerCase() === hex.toLowerCase()).length;
+  const colors = new Map<ColorName, number>();
+  for (const name of COLOR_NAMES) {
+    const count = highlights.filter(colorFilter([name])).length;
     if (count) colors.set(name, count);
   }
-  for (const [name, count] of top(colors)) {
-    offer(`${name[0].toUpperCase()}${name.slice(1)} highlights`, name, count);
+  for (const [name, count] of [...colors].sort((a, b) => b[1] - a[1]).slice(0, 2)) {
+    suggestions.push({
+      label: `${name[0].toUpperCase()}${name.slice(1)} highlights`,
+      color: name,
+      count,
+    });
   }
   return suggestions;
 }

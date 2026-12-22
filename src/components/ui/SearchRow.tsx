@@ -1,11 +1,23 @@
 import React, { useRef, useState } from 'react';
-import { SCOPES, SCOPE_LABELS, completeOperator, readOperator, type Scope } from '@/library/search';
+import {
+  COLOR_NAMES,
+  SCOPES,
+  SCOPE_LABELS,
+  completeOperator,
+  readOperator,
+  type ColorName,
+  type Operator,
+  type Scope,
+} from '@/library/search';
 
 interface Props {
   query: string;
   onQueryChange: (query: string) => void;
   scope: Scope | null;
   onScopeChange: (scope: Scope | null) => void;
+  /** The color filters typed, in order */
+  colors: readonly ColorName[];
+  onColorsChange: (colors: ColorName[]) => void;
   counts: Record<Scope, number>;
 }
 
@@ -16,7 +28,8 @@ interface Props {
  * always reserved, so nothing below moves when it comes and goes.
  *
  * The chosen scope also sits in the box as a chip ahead of the text. It can be typed: "notes:" at
- * the start becomes that chip, and only what follows is searched. A half-typed one is finished in
+ * the start becomes that chip, and only what follows is searched. Colors are filters typed the
+ * same way ("blue:"), and several together mean any of them. A half-typed operator is finished in
  * grey, and Tab takes it.
  */
 export const SearchRow: React.FC<Props> = ({
@@ -24,17 +37,47 @@ export const SearchRow: React.FC<Props> = ({
   onQueryChange,
   scope,
   onScopeChange,
+  colors,
+  onColorsChange,
   counts,
 }) => {
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const open = focused || query !== '' || scope !== null;
-  const completion = focused && !scope ? completeOperator(query) : null;
+  const filtered = scope !== null || colors.length > 0;
+  const open = focused || query !== '' || filtered;
+  const completion = focused
+    ? completeOperator(query, [
+        ...(scope ? [] : SCOPES),
+        ...COLOR_NAMES.filter((color) => !colors.includes(color)),
+      ])
+    : null;
 
-  const takeOperator = (typed: Scope, rest: string) => {
-    onScopeChange(typed);
+  // Takes every operator at the front of the text: a paste may bring several
+  const takeOperators = (first: Operator) => {
+    let next: Operator | null = first;
+    let rest = first.rest;
+    const added = [...colors];
+    while (next) {
+      if ('scope' in next) onScopeChange(next.scope);
+      else if (!added.includes(next.color)) added.push(next.color);
+      rest = next.rest;
+      next = readOperator(rest);
+    }
+    if (added.length !== colors.length) onColorsChange(added);
     onQueryChange(rest);
   };
+
+  const chips = [
+    ...(scope ? [SCOPE_LABELS[scope]] : []),
+    ...colors.map((color) => `${color[0].toUpperCase()}${color.slice(1)}`),
+  ];
+  // One color is named; several are left to their chips, which leave the text less room
+  const searched = [
+    colors.length === 1 ? colors[0] : '',
+    scope ?? (colors.length ? 'highlights' : ''),
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div
@@ -44,15 +87,15 @@ export const SearchRow: React.FC<Props> = ({
         setFocused(false);
       }}
     >
-      <label className="flex gap-3 pb-4 border-b border-muted text-body">
-        {/* The chosen scope, as a chip one line tall so the rule below stays put. Its text is the
-            color of the chosen scope under the box: it is that filter */}
-        {scope && (
-          <span className="rounded-tight bg-control px-2 text-primary whitespace-nowrap">
-            {SCOPE_LABELS[scope]}
+      <label className="flex flex-wrap gap-3 pb-4 border-b border-muted text-body">
+        {/* The filters, as chips one line tall so the rule below stays put (until there are too
+            many for one line). Their text is the color of the chosen scope under the box */}
+        {chips.map((chip) => (
+          <span key={chip} className="rounded-tight bg-control px-2 text-primary whitespace-nowrap">
+            {chip}
           </span>
-        )}
-        <span className="relative flex-1 min-w-0">
+        ))}
+        <span className="relative flex-1 min-w-12">
           {completion && (
             // Sits under the input's own text: the typed part holds the place, unseen
             <span aria-hidden className="absolute inset-0 overflow-hidden whitespace-pre">
@@ -68,26 +111,30 @@ export const SearchRow: React.FC<Props> = ({
             value={query}
             onChange={(e) => {
               const typed = readOperator(e.target.value);
-              if (typed) takeOperator(typed.scope, typed.rest);
+              if (typed) takeOperators(typed);
               // After a chip the space people type is already there
-              else onQueryChange(scope ? e.target.value.trimStart() : e.target.value);
+              else onQueryChange(filtered ? e.target.value.trimStart() : e.target.value);
             }}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return;
               const atStart = e.currentTarget.selectionEnd === 0;
               if (e.key === 'Tab' && !e.shiftKey && completion) {
                 e.preventDefault();
-                takeOperator(completion.scope, '');
-              } else if (e.key === 'Backspace' && atStart && scope) {
+                takeOperators(readOperator(`${completion.word}:`)!);
+              } else if (e.key === 'Backspace' && atStart && filtered) {
+                // Removes the last chip
                 e.preventDefault();
-                onScopeChange(null);
+                if (colors.length) onColorsChange(colors.slice(0, -1));
+                else onScopeChange(null);
               } else if (e.key === 'Escape') {
                 if (query) onQueryChange('');
-                else if (scope) onScopeChange(null);
-                else e.currentTarget.blur();
+                else if (filtered) {
+                  onScopeChange(null);
+                  onColorsChange([]);
+                } else e.currentTarget.blur();
               }
             }}
-            placeholder={scope ? `Search ${scope}…` : 'Search…'}
+            placeholder={searched ? `Search ${searched}…` : 'Search…'}
             aria-label="Search"
             className="relative block w-full bg-transparent text-primary placeholder:text-muted outline-none"
           />
