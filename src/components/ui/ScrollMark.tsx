@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import styles from './ScrollMark.module.css';
 
-const TOP_GAP = 4; // where the rail starts, from the top of the box
-const BOTTOM_GAP = 16; // and where it ends, from its bottom
+const BOTTOM_GAP = 16; // where the rail ends, from the bottom of the box; it starts with the list
 const FADE = 32; // an edge fade's height (h-8), and the scrolling it takes to come in fully
 const SCROLL_END_MS = 250; // no scrolling for this long and it has stopped; spans a wheel's notches
 const INTENT_MS = 200; // scrolling this soon after a wheel, touch or key is the reader's own
@@ -67,8 +66,10 @@ export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
     rail.hidden = top.hidden = bottom.hidden = distance < 1;
     if (rail.hidden) return;
 
-    const length = box.clientHeight - TOP_GAP - BOTTOM_GAP;
-    rail.style.top = `${box.offsetTop + TOP_GAP}px`;
+    // The box's own padding is not list: the rail starts below the top one
+    const { paddingTop, paddingBottom } = getComputedStyle(box);
+    const length = box.clientHeight - parseFloat(paddingTop) - BOTTOM_GAP;
+    rail.style.top = `${box.offsetTop + parseFloat(paddingTop)}px`;
     rail.style.height = `${length}px`;
     // Under a drag the pill stays with the pointer, even before the rows there are drawn
     const through = drag.current?.through ?? clamp(box.scrollTop / distance);
@@ -81,9 +82,7 @@ export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
     top.style.top = `${box.offsetTop}px`;
     bottom.style.top = `${box.offsetTop + box.clientHeight - FADE}px`;
     top.style.opacity = fadeFor(box.scrollTop);
-    // The box's own bottom padding is not more list
-    const padding = parseFloat(getComputedStyle(box).paddingBottom);
-    bottom.style.opacity = fadeFor(distance - box.scrollTop - padding);
+    bottom.style.opacity = fadeFor(distance - box.scrollTop - parseFloat(paddingBottom));
   }, [scroller, travel]);
 
   const follow = useCallback(() => {

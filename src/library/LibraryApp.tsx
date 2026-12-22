@@ -159,7 +159,8 @@ export const LibraryApp: React.FC = () => {
 
   return (
     <div ref={rootRef} className="h-screen px-12 pt-12 flex overflow-hidden">
-      <aside className="relative w-library-list shrink-0 flex flex-col min-h-0">
+      {/* isolate: what the selected row's tint lies behind */}
+      <aside className="relative isolate w-library-list shrink-0 flex flex-col min-h-0">
         <SearchRow
           query={typed}
           onQueryChange={setTyped}
@@ -173,9 +174,9 @@ export const LibraryApp: React.FC = () => {
           ref={navRef}
           aria-label="Saved pages"
           onScroll={drawMore}
-          // The negative margins and matching padding move nothing: they give a row's rename ring
-          // and copy wash room inside the scroll box, which would otherwise cut them off
-          className="group/nav -mx-2 -mt-1 flex-1 min-h-0 overflow-y-auto scrollbar-hide px-2 pt-1 pb-12"
+          // The negative margins and matching padding move nothing: they give a row's tint, rename
+          // ring and copy wash room inside the scroll box, which would otherwise cut them off
+          className="group/nav -mx-2 -mt-3 flex-1 min-h-0 overflow-y-auto scrollbar-hide px-2 pt-3 pb-12"
         >
           {/* What the search did beyond the words as typed: said quietly, above what it found */}
           {(cues.length > 0 || tier === 'close' || partial) && (
