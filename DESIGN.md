@@ -88,6 +88,7 @@ Components live in `src/components/ui/` and take no `className`. Parents own pla
 | PageRow | Active: `font-active text-primary`. Idle: `text-muted`. No fill on either. While searching it counts matches; ones found only in the text around a highlight read “nearby”. Right-click (not on the domain link) opens the page’s menu |
 | Page menu | `PageOptions`: Copy, Rename, hold-to-delete. The same on a drawer title and a library row. While Delete is held, the page’s title draws in to 70% about the middle of its text over the 2s hold, and springs back (`hold-release`) if let go; under reduced motion it fades instead. Only the drawer shows the “Right-click for options” hint (library titles already have their own tooltip) |
 | RenameField | A page title being renamed, at the title’s own size and weight |
+| ScrollMark | The library list’s only scrollbar: a 2×24px `text-muted` mark 10px right of the list, as far down as the list has been scrolled, counting rows not yet drawn. Not draggable; gone when everything fits |
 | TextAction | A line of text that acts, in search results. A link (underlined) or, with `pressed`, a toggle |
 | NoteField | Indent 24px, gap 28px, add field on top. In the library each saved note has a 2px `text-primary` bullet 8px to its left |
 | Panel | The drawer and notes tooltip surface |
