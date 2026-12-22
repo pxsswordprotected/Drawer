@@ -272,8 +272,8 @@
 
 /* A line against the selected row's tint looks stuck on, so the ones above and below it go unseen.
    They keep their place: nothing moves as the selection does */
-.libraryRow[data-selected],
-.libraryRow:has(+ .libraryRow[data-selected]) {
+.libraryRow[data-lines-hidden],
+.libraryRow:has(+ .libraryRow[data-lines-hidden]) {
   border-bottom-color: transparent;
   box-shadow: none;
 }

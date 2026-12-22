@@ -24,6 +24,7 @@ import {
   type Scope,
 } from './search';
 import { markHits } from './searchMarks';
+import { usePageRowDials } from './usePageRowDials';
 
 // "1 May 2026", "20 Dec 2026", "3 Sept 2026": day, short month, year, whatever the browser's language
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -77,6 +78,7 @@ export const LibraryApp: React.FC = () => {
   const query = useDeferredValue(typed);
   const [scope, setScope] = useState<Scope | null>(null);
   const [colors, setColors] = useState<ColorName[]>([]);
+  const rowDials = usePageRowDials();
   // Times and colors the reader has turned off for this search
   const [cuesOff, setCuesOff] = useState<ReadonlySet<string>>(new Set());
   const searching = query.trim() !== '' || colors.length > 0;
@@ -206,6 +208,7 @@ export const LibraryApp: React.FC = () => {
               key={page.url}
               page={page}
               selected={page.url === shownUrl}
+              dials={rowDials}
               onSelect={(row) => selectPage(page.url, row)}
               // Under Pages the page itself is the match, so its row keeps the highlight count
               matches={searching && scope !== 'pages' ? matches : undefined}

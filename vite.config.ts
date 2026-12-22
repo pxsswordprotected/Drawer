@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { dialkit } from 'dialkit/vite';
 import { execFileSync } from 'child_process';
 import path from 'path';
 
@@ -103,6 +104,7 @@ export default defineConfig(({ mode }) => {
     define,
     plugins: [
       ...plugins,
+      dialkit(), // lets the DialKit panel save into the source; the dev server only
       designSystemPage(),
       {
         name: 'serve-test-page-at-root',

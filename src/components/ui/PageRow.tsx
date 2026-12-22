@@ -5,6 +5,7 @@ import styles from '@/components/HighlightsDrawer.module.css';
 import { useDrawerStore } from '@/store/drawerStore';
 import { RenameField } from './RenameField';
 import { isLinkModifier, openSavedPage } from '@/shared/openPage';
+import type { PageRowDials } from '@/library/usePageRowDials';
 import { isWebUrl } from '@/shared/pageUrl';
 import type { Highlight } from '@/shared/types';
 
@@ -24,7 +25,9 @@ export const PageRow: React.FC<{
   matches?: number;
   /** Of those, how many only in the unseen text around a highlight */
   nearby?: number;
-}> = ({ page, selected, onSelect, matches, nearby = 0 }) => {
+  /** The tunable parts of the row's look */
+  dials: PageRowDials;
+}> = ({ page, selected, onSelect, matches, nearby = 0, dials }) => {
   const [renaming, setRenaming] = useState(false);
   const setPageTitle = useDrawerStore((s) => s.setPageTitle);
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -47,18 +50,26 @@ export const PageRow: React.FC<{
       data-linkable={linkable ? '' : undefined}
       data-page-header
       data-copy-group
-      data-selected={selected || undefined}
+      data-lines-hidden={(selected && dials.hideLinesBesideSelected) || undefined}
       // The first row's top space is the search line's reserved slot. The divider under each row is
       // etched: a dark cut with a lit lower lip
-      className={`${styles.libraryRow} group/row relative py-6 first:pt-0 border-b border-etched shadow-etch-lip`}
+      className={`${styles.libraryRow} group/row relative py-[var(--row-pad)] first:pt-0 border-b border-etched shadow-etch-lip`}
+      style={{ '--row-pad': `${dials.rowPadding}px` } as React.CSSProperties}
     >
-      {/* The selected row's tint, as a Mac list marks its selection. It runs 8px past the text on
-          each side (12px above the first row, which has no space of its own there) and lies behind
-          the whole list: the list's parent is its stacking context */}
+      {/* The selected row's tint, as a Mac list marks its selection. It runs past the text on each
+          side (12px above the first row, which has no space of its own there) and lies behind the
+          whole list: the list's parent is its stacking context */}
       {selected && (
         <span
           aria-hidden
-          className="absolute -inset-x-2 inset-y-0 -z-10 rounded-tight bg-row-selected group-first/row:-top-3"
+          className="absolute inset-y-0 -z-10 group-first/row:-top-3"
+          // kept: live values while the row is being tuned (usePageRowDials)
+          style={{
+            left: -dials.sideReach,
+            right: -dials.sideReach,
+            borderRadius: dials.corners,
+            background: dials.tint,
+          }}
         />
       )}
       {renaming ? (
