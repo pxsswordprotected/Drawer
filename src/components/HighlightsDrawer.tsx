@@ -889,12 +889,12 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                         className="bg-control rounded-control animate-pulse"
                         style={{ height: '64px' }}
                       />
-                      <div className="border-t border-divider mx-auto" style={{ width: '300px' }} />
+                      <div className="border-t border-etched shadow-etch-lip mx-auto" style={{ width: '300px' }} />
                       <div
                         className="bg-control rounded-control animate-pulse"
                         style={{ height: '48px' }}
                       />
-                      <div className="border-t border-divider mx-auto" style={{ width: '300px' }} />
+                      <div className="border-t border-etched shadow-etch-lip mx-auto" style={{ width: '300px' }} />
                       <div
                         className="bg-control rounded-control animate-pulse"
                         style={{ height: '56px' }}
@@ -927,7 +927,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                             {prevGroup &&
                               expandedGroupUrl !== prevGroup.url && (
                                 <div
-                                  className={`border-t border-divider mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
+                                  className={`border-t border-etched shadow-etch-lip mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
                                   style={{
                                     width: '300px',
                                     ...(isStaggering

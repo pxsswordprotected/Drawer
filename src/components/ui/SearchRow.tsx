@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   COLOR_NAMES,
   SCOPES,
@@ -11,6 +11,7 @@ import {
 } from '@/library/search';
 import { HIGHLIGHT_COLORS } from '@/shared/constants';
 import { background } from '@/design/tokens';
+import { isLinkModifier } from '@/shared/openPage';
 
 /** How much of the highlight color a color chip's fill takes on: a hint, with the text still clear */
 const CHIP_TINT = 14; // %
@@ -47,6 +48,20 @@ export const SearchRow: React.FC<Props> = ({
 }) => {
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Cmd+K (Ctrl+K off the Mac) comes to the box from anywhere on the page, with what is in it
+  // selected so that typing starts over
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      // The same modifier that opens links: the platform's command key
+      if (e.key.toLowerCase() !== 'k' || !isLinkModifier(e) || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
   const filtered = scope !== null || colors.length > 0;
   const completion = focused
     ? completeOperator(query, [
