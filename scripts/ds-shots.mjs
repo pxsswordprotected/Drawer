@@ -538,31 +538,15 @@ try {
     },
     data()
   );
-  await shot(
-    '04-scope-open',
-    null,
-    async () => {
-      await click('button[data-scope="Highlights"]');
-      await away();
-    },
-    data()
-  );
-  for (const [name, scope] of [
-    ['05-scope-notes', 'Notes'],
-    ['06-scope-pages', 'Pages'],
-  ]) {
-    await shot(
-      name,
-      null,
-      async () => {
-        await click('button[data-scope="Highlights"]');
-        await click(`button[data-scope="${scope}"]`);
-        await away();
-        await sleep(800); // the pill's text settles after it closes
-      },
-      data()
-    );
-  }
+  const search = async (text) => {
+    await click('input[aria-label="Search"]');
+    if (text) await page.keyboard.type(text);
+    await need('[role="group"][aria-label="Search in"]');
+    await away();
+  };
+  await shot('04-search-focused', null, async () => search(''), data());
+  await shot('05-search-results', null, async () => search('the'), data());
+  await shot('06-search-empty', null, async () => search('zzz'), data());
   await shot('07-empty', null, async () => sleep(400), {});
 } finally {
   await browser.close();

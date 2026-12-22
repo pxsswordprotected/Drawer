@@ -9,7 +9,6 @@
 /* Layer 1: primitives. Raw values, no meaning. Never referenced outside this file. */
 const p = {
   gray50: '#F5F5F5',
-  gray300: '#A0A0A0',
   gray400: '#8C8C8C',
   gray500: '#484848',
   gray600: '#444444',
@@ -43,7 +42,6 @@ export const background = {
 export const text = {
   primary: p.gray50,
   muted: p.gray400,
-  'muted-raised': p.gray300,
   inverse: p.gray900,
   danger: p.red400,
   success: p.green500,
@@ -114,7 +112,6 @@ export const pairs: [keyof typeof text, keyof typeof background, number][] = [
   ['primary', 'danger', 4.5],
   ['primary', 'danger-pressed', 4.5],
   ['muted', 'surface', 4.5],
-  ['muted-raised', 'control', 4.5],
   ['inverse', 'selection', 4.5],
   ['danger', 'surface', 4.5],
   ['success', 'surface', 4.5],

@@ -8,7 +8,7 @@ repeatMode: always
 Use a role, not a value. Pick by purpose from `src/design/tokens.ts`:
 
 - fills: `bg-surface` (panel or page), `bg-control` (anything you press), `bg-danger` (destructive)
-- text: `text-primary`, `text-muted` (on surface), `text-muted-raised` (on control), `text-danger`
+- text: `text-primary`, `text-muted` (on surface only), `text-danger`
 - lines: `border-divider` (between rows), `ring-edge` (outline of a floating surface)
 
 In CSS modules: `theme('backgroundColor.surface')`, `theme('textColor.muted')`.

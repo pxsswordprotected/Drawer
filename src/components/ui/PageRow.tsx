@@ -16,8 +16,11 @@ export const PageRow: React.FC<{
   page: SavedPage;
   selected: boolean;
   onSelect: (row: HTMLElement) => void;
-}> = ({ page, selected, onSelect }) => {
-  const count = page.highlights.length;
+  /** While searching: how much on this page matched, shown instead of its highlight count */
+  matches?: number;
+}> = ({ page, selected, onSelect, matches }) => {
+  const count = matches ?? page.highlights.length;
+  const noun = matches === undefined ? 'highlight' : 'match';
   const linkable = isWebUrl(page.url);
   return (
     // The button covers the whole row (after:inset-0); the domain link sits above it
@@ -26,7 +29,8 @@ export const PageRow: React.FC<{
         if (row && linkable) previewTargets.set(row, page.url);
       }}
       data-linkable={linkable ? '' : undefined}
-      className="group/row relative py-6 border-b border-divider"
+      // The first row's top space is the search line's reserved slot
+      className="group/row relative py-6 first:pt-0 border-b border-divider"
     >
       <button
         type="button"
@@ -54,7 +58,7 @@ export const PageRow: React.FC<{
         </span>
       </button>
       <span className={`block mt-2 text-body ${selected ? 'text-primary' : 'text-muted'}`}>
-        {count} {count === 1 ? 'highlight' : 'highlights'} ·{' '}
+        {count} {count === 1 ? noun : noun === 'match' ? 'matches' : 'highlights'} ·{' '}
         {linkable ? (
           // Switches to the tab already showing the page, else opens it in a new tab. Shift/Alt
           // clicks keep the browser's own behaviour (new window, download).

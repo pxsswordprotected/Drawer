@@ -27,7 +27,7 @@ const lum = (h: string) => {
 const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
 const btn = `background:${B.control};color:${T.primary};box-shadow:${S.bevel}`;
-const pill = `<span class="btn" style="${btn};padding:0;font-size:16px"><span style="padding:4px 8px">Highlights</span><span style="padding:4px 8px;color:${T['muted-raised']}">Notes</span><span style="padding:4px 8px;color:${T['muted-raised']}">Pages</span></span>`;
+const scopes = `<div style="display:flex;gap:16px;color:${T.muted}"><span>Highlights 8</span><span>Notes 4</span><span>Pages 2</span></div>`;
 const edge = `0 0 0 1px ${L.edge}`;
 const overlay = (bg: string) => `<div class="stage" style="background:${bg}">
   <div style="width:260px;background:${B.surface};border-radius:${t.radius.panel}px;box-shadow:${edge}, ${S.panel};padding:8px 24px;font-size:14px;line-height:20px">
@@ -53,8 +53,8 @@ code{font:400 13px/20px ui-monospace,Menlo,monospace}.m{color:${T.muted};font-si
 <h1>Drawer design system</h1><p class="intro">Generated from <code>src/design/tokens.ts</code>. The reasons are in <code>DESIGN.md</code>.</p>
 ${section('Two surfaces', 'The overlay lands on any site, so it carries its own edge and shadow. The library owns its background, so it uses lines.', `
 <div class="two">${overlay('#ffffff')}${overlay('#0b0b0c')}</div>
-<div class="lib" style="margin-top:24px"><div style="display:flex;align-items:center;justify-content:space-between;color:${T.muted};border-bottom:1px solid ${T.muted};padding-bottom:16px">Search…${pill}</div>
-<div style="padding:16px 0;border-bottom:1px solid ${L.divider}"><div style="font-size:20px;line-height:26px;font-weight:400">The Cost of a Thought</div><div style="margin-top:8px">3 highlights · essays.example.com</div></div>
+<div class="lib" style="margin-top:24px"><div style="color:${T.primary};border-bottom:1px solid ${T.muted};padding-bottom:16px">thought</div>${scopes}
+<div style="padding:0 0 16px;border-bottom:1px solid ${L.divider}"><div style="font-size:20px;line-height:26px;font-weight:400">The Cost of a Thought</div><div style="margin-top:8px">3 highlights · essays.example.com</div></div>
 <div style="padding:16px 0;color:${T.muted}"><div style="font-size:20px;line-height:26px">How Linear Builds Software</div><div style="margin-top:8px">5 highlights · linear.example.app</div></div></div>
 <div style="display:flex;gap:16px;margin-top:24px"><button class="btn" style="${btn}">Next</button><button class="btn" style="${btn};opacity:.4" disabled>Next</button><button class="btn" style="${btn};background:${B.danger}">Delete all</button></div>`)}
 ${section('Color', 'Each utility has its own list of roles, so a text color cannot be used as a fill.', `<h3>Fills</h3>${rows(B, (k, v) => row(sw(v), `bg-${k}`, v, uses(`bg-${k}`)))}

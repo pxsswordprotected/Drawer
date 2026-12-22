@@ -29,15 +29,12 @@ Tokens compile to literal values. Do not convert them to CSS variables: custom p
 | `bg-success-subtle` | Just-succeeded state on Backup, Restore, Copy, Download | |
 | `bg-selection` with `text-inverse` | Text selection | Selected rows (use `font-active`) |
 | `text-primary` | Content, icons, the active item | |
-| `text-muted` | Meta, placeholders, idle items on `bg-surface` | Text on `bg-control` |
-| `text-muted-raised` | Idle items on `bg-control` | Text on `bg-surface`; hovered controls |
+| `text-muted` | Meta, placeholders, idle items on `bg-surface` | Text on `bg-control` (3.5:1) |
 | `text-danger` | Inline errors, trash icon | Fills |
 | `border-divider` | Between rows and groups | Outlining a floating surface |
 | `border-muted` | Search underline | |
 | `ring-edge` | 1px outline of a floating surface | Dividers |
 | `border-ready` / `-disabled`, `ring-ready-halo`, `shadow-float` | The Add button's "press Enter" ring | Anything else |
-
-`text-muted-raised` exists because `text-muted` is only 3.5:1 on a control. On `bg-control-hover` even the raised grey is 3.7:1, so an idle label turns `text-primary` when its control is hovered.
 
 The highlight palette is user content, not UI. It stays in `src/shared/constants.ts` and never styles interface. Highlight green and `text-success` share a value by coincidence; do not link them.
 
@@ -66,7 +63,7 @@ Two weights: 300 comes with every size, and `font-active` (400) marks the one se
 |---|---|---|
 | `press` | 80 | Going down |
 | `fast` | 150 | Release, hover, toggles, drawer open and close |
-| `base` | 200 | Content fading in, pill open and close |
+| `base` | 200 | Content fading in |
 | `slow` | 250 | Staggered entry, notes expanding |
 | `hold` / `hold-release` | 1000 / 400 | Hold-to-delete only |
 
@@ -85,8 +82,7 @@ Components live in `src/components/ui/` and take no `className`. Parents own pla
 | GutterCheckbox | Export selection, left of a list row |
 | ToggleRow | A labelled switch |
 | Swatch | A highlight color |
-| ScopePill | Highlights, Notes, Pages. One active; idle ones `text-muted-raised` |
-| SearchRow | One per page |
+| SearchRow | One per page. At rest: box and rule only. Focused or typing: Highlights, Notes, Pages with counts, in a reserved 24px line 4px under the rule. Toggles: none on searches everything; the one on is `text-primary`. An empty search’s message sits 32px below the line |
 | PageRow | Active: `font-active text-primary`. Idle: `text-muted`. No fill on either |
 | NoteField | Indent 24px, gap 32px, add field on top |
 | Panel | The drawer and notes tooltip surface |

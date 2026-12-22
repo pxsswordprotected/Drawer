@@ -6,6 +6,7 @@ import { forgetQuote, paintQuote } from '@/content/pageHighlighter';
 import { watchPageTitles } from '@/components/pagePreview';
 import { PageRow, type SavedPage } from '@/components/ui/PageRow';
 import { SearchRow } from '@/components/ui/SearchRow';
+import { SCOPE_LABELS, indexPages, searchPages, type Scope } from './search';
 
 // "1 May 2026", "20 Dec 2026", "3 Sept 2026": day, short month, year, whatever the browser's language
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -50,14 +51,28 @@ export const LibraryApp: React.FC = () => {
   const pageTitles = useDrawerStore((s) => s.pageTitles);
   const isLoading = useDrawerStore((s) => s.isLoading);
   const pages = useMemo(() => savedPages(allHighlights, pageTitles), [allHighlights, pageTitles]);
+  const [query, setQuery] = useState('');
+  const [scope, setScope] = useState<Scope | null>(null);
+  const index = useMemo(() => indexPages(pages), [pages]);
+  const { results, counts, total } = useMemo(
+    () => searchPages(index, query, scope),
+    [index, query, scope]
+  );
+  const searching = query.trim() !== '';
   const [selectedUrl, setSelectedUrl] = useState<string | null>(null);
-  // The chosen page; the newest one until a page is chosen, or once the chosen one is deleted
-  const selected = pages.find((page) => page.url === selectedUrl) ?? pages[0];
+  // The chosen page if it is listed, else the first one that is (a search can hide the choice; it
+  // comes back when the search is cleared)
+  const selected = results.find((result) => result.page.url === selectedUrl) ?? results[0];
+  const shownUrl = selected?.page.url;
 
   const highlightsRef = useRef<HTMLElement>(null);
   useEffect(() => {
     highlightsRef.current?.scrollTo({ top: 0 });
-  }, [selected?.url]);
+  }, [shownUrl, query, scope]);
+  // New results are read from the top
+  useEffect(() => {
+    navRef.current?.scrollTo({ top: 0 });
+  }, [searching, query, scope]);
 
   // The selected row shows its whole title and the one before it folds back to two lines, so rows
   // change height. Where the clicked row sat is kept, and put back once the new heights are laid
@@ -67,7 +82,7 @@ export const LibraryApp: React.FC = () => {
   useEffect(() => watchPageTitles(navRef.current!, ':scope > button > span'), []);
   const clickedTop = useRef<number | null>(null);
   const selectPage = (url: string, row: HTMLElement) => {
-    if (url === selected?.url) return;
+    if (url === shownUrl) return;
     clickedTop.current = row.getBoundingClientRect().top;
     setSelectedUrl(url);
   };
@@ -77,27 +92,58 @@ export const LibraryApp: React.FC = () => {
       navRef.current.scrollTop += row.getBoundingClientRect().top - clickedTop.current;
     }
     clickedTop.current = null;
-  }, [selected?.url]);
+  }, [shownUrl]);
 
   return (
     <div className="h-screen px-12 pt-12 flex overflow-hidden">
       <aside className="w-library-list shrink-0 flex flex-col min-h-0">
-        <SearchRow />
+        <SearchRow
+          query={query}
+          onQueryChange={setQuery}
+          scope={scope}
+          onScopeChange={setScope}
+          counts={counts}
+        />
         <nav
           ref={navRef}
           aria-label="Saved pages"
           className="group/nav flex-1 min-h-0 overflow-y-auto scrollbar-hide pb-12"
         >
-          {pages.map((page) => (
+          {results.map(({ page, matches }) => (
             <PageRow
               key={page.url}
               page={page}
-              selected={page.url === selected?.url}
+              selected={page.url === shownUrl}
               onSelect={(row) => selectPage(page.url, row)}
+              // Under Pages the page itself is the match, so its row keeps the highlight count
+              matches={searching && scope !== 'pages' ? matches : undefined}
             />
           ))}
           {!isLoading && pages.length === 0 && (
-            <p className="pt-6 text-body text-muted">No saved pages yet</p>
+            <p className="text-body text-muted">No saved pages yet</p>
+          )}
+          {/* Never a dead end: point at the scopes that do match, or offer to start over */}
+          {pages.length > 0 && results.length === 0 && (
+            <div className="mt-8 text-body text-muted">
+              <p className="break-words">
+                {scope && total
+                  ? `No matches in ${SCOPE_LABELS[scope]} for “${query.trim()}”.`
+                  : `Nothing matches “${query.trim()}”.`}
+              </p>
+              {/* kept raw: one-off, the way out of an empty search */}
+              <button
+                type="button"
+                // As on the scope line: the press must not take focus from the search box
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  if (!total) setQuery('');
+                  setScope(null);
+                }}
+                className="mt-2 text-primary underline underline-offset-4"
+              >
+                {total ? `Show all ${total}` : 'Clear search'}
+              </button>
+            </div>
           )}
         </nav>
       </aside>
