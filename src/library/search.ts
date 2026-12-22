@@ -32,12 +32,6 @@ const fold = (text: string) =>
     .replace(/\s+/g, ' ')
     .toLowerCase();
 
-/** The chosen scope, and whether it was typed as an operator ("Notes:") or picked below the box */
-export interface Filter {
-  scope: Scope;
-  typed: boolean;
-}
-
 /** A leading "notes:" (any case, singular too): the scope it names, and what is left to search */
 export function readOperator(text: string): { scope: Scope; rest: string } | null {
   const match = /^\s*(highlight|note|page)s?:\s*/i.exec(text);

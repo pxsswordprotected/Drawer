@@ -6,7 +6,7 @@ import { forgetQuote, paintQuote } from '@/content/pageHighlighter';
 import { watchPageTitles } from '@/components/pagePreview';
 import { PageRow, type SavedPage } from '@/components/ui/PageRow';
 import { SearchRow } from '@/components/ui/SearchRow';
-import { SCOPE_LABELS, indexPages, searchPages, type Filter } from './search';
+import { SCOPE_LABELS, indexPages, searchPages, type Scope } from './search';
 
 // "1 May 2026", "20 Dec 2026", "3 Sept 2026": day, short month, year, whatever the browser's language
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -52,8 +52,7 @@ export const LibraryApp: React.FC = () => {
   const isLoading = useDrawerStore((s) => s.isLoading);
   const pages = useMemo(() => savedPages(allHighlights, pageTitles), [allHighlights, pageTitles]);
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter | null>(null);
-  const scope = filter?.scope ?? null;
+  const [scope, setScope] = useState<Scope | null>(null);
   const index = useMemo(() => indexPages(pages), [pages]);
   const { results, counts, total } = useMemo(
     () => searchPages(index, query, scope),
@@ -101,8 +100,8 @@ export const LibraryApp: React.FC = () => {
         <SearchRow
           query={query}
           onQueryChange={setQuery}
-          filter={filter}
-          onFilterChange={setFilter}
+          scope={scope}
+          onScopeChange={setScope}
           counts={counts}
         />
         <nav
@@ -139,7 +138,7 @@ export const LibraryApp: React.FC = () => {
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   if (!total) setQuery('');
-                  setFilter(null);
+                  setScope(null);
                 }}
                 className="mt-2 text-primary underline underline-offset-4"
               >

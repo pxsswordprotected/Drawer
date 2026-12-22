@@ -53,7 +53,7 @@ Two weights: 300 comes with every size, and `font-active` (400) marks the one se
 ## Space, radius, depth
 
 - Steps: 4, 8, 12, 16, 24, 32, 48. `drawer-inset` (38px) is the drawer list's side padding and nothing else.
-- `rounded-control` for controls, `rounded-panel` for the containers around them, `rounded-tight` for checkboxes.
+- `rounded-control` for controls, `rounded-panel` for the containers around them, `rounded-tight` for checkboxes and the search token.
 - `shadow-bevel` for controls that sit in a surface; `shadow-bevel-raised` for controls that float on the page; `shadow-bevel-pressed` for their `:active` state.
 - `shadow-panel` for floating panels, `shadow-panel-footer` for the export bar. Pair floating ones with `ring-1 ring-edge`.
 
@@ -82,7 +82,7 @@ Components live in `src/components/ui/` and take no `className`. Parents own pla
 | GutterCheckbox | Export selection, left of a list row |
 | ToggleRow | A labelled switch |
 | Swatch | A highlight color |
-| SearchRow | One per page. At rest: box and rule only. Focused or typing: Highlights, Notes, Pages with counts, in a reserved 24px line 4px under the rule, then 12px before the list. Toggles: none on searches everything; the one on is `text-primary`. Typing `notes:` first (or Tab on the grey completion) puts a `text-primary` token in the box. The placeholder names the chosen scope (“Search notes…”). An empty search’s message sits 32px below the line |
+| SearchRow | One per page. At rest: box and rule only. Focused or typing: Highlights, Notes, Pages with counts, in a reserved 24px line 4px under the rule, then 12px before the list. Toggles: none on searches everything; the one on is `text-primary`. The scope that is on also shows in the box as a 24px `bg-control rounded-tight` chip with `text-primary`, 12px before the text; typing `notes:` first (or Tab on the grey completion) chooses it too. The placeholder names the chosen scope (“Search notes…”). An empty search’s message sits 32px below the line |
 | PageRow | Active: `font-active text-primary`. Idle: `text-muted`. No fill on either |
 | NoteField | Indent 24px, gap 32px, add field on top |
 | Panel | The drawer and notes tooltip surface |

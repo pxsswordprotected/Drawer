@@ -1,18 +1,11 @@
 import React, { useRef, useState } from 'react';
-import {
-  SCOPES,
-  SCOPE_LABELS,
-  completeOperator,
-  readOperator,
-  type Filter,
-  type Scope,
-} from '@/library/search';
+import { SCOPES, SCOPE_LABELS, completeOperator, readOperator, type Scope } from '@/library/search';
 
 interface Props {
   query: string;
   onQueryChange: (query: string) => void;
-  filter: Filter | null;
-  onFilterChange: (filter: Filter | null) => void;
+  scope: Scope | null;
+  onScopeChange: (scope: Scope | null) => void;
   counts: Record<Scope, number>;
 }
 
@@ -22,25 +15,24 @@ interface Props {
  * everything is searched; a click narrows to one, a second click widens again. The line's height is
  * always reserved, so nothing below moves when it comes and goes.
  *
- * A scope can also be typed: "notes:" at the start becomes a token ahead of the text, and only what
- * follows is searched. A half-typed one is finished in grey, and Tab takes it.
+ * The chosen scope also sits in the box as a chip ahead of the text. It can be typed: "notes:" at
+ * the start becomes that chip, and only what follows is searched. A half-typed one is finished in
+ * grey, and Tab takes it.
  */
 export const SearchRow: React.FC<Props> = ({
   query,
   onQueryChange,
-  filter,
-  onFilterChange,
+  scope,
+  onScopeChange,
   counts,
 }) => {
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const scope = filter?.scope ?? null;
-  const token = filter?.typed ? filter.scope : null;
-  const open = focused || query !== '' || token !== null;
-  const completion = focused && !token ? completeOperator(query) : null;
+  const open = focused || query !== '' || scope !== null;
+  const completion = focused && !scope ? completeOperator(query) : null;
 
-  const takeOperator = (scope: Scope, rest: string) => {
-    onFilterChange({ scope, typed: true });
+  const takeOperator = (typed: Scope, rest: string) => {
+    onScopeChange(typed);
     onQueryChange(rest);
   };
 
@@ -50,12 +42,16 @@ export const SearchRow: React.FC<Props> = ({
       onBlur={(e) => {
         if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
         setFocused(false);
-        if (!query && !token) onFilterChange(null); // the next search starts wide
       }}
     >
-      <label className="flex gap-1 pb-4 border-b border-muted text-body">
-        {/* Same color as the chosen scope below: it is that filter */}
-        {token && <span className="text-primary whitespace-nowrap">{SCOPE_LABELS[token]}:</span>}
+      <label className="flex gap-3 pb-4 border-b border-muted text-body">
+        {/* The chosen scope, as a chip one line tall so the rule below stays put. Its text is the
+            color of the chosen scope under the box: it is that filter */}
+        {scope && (
+          <span className="rounded-tight bg-control px-2 text-primary whitespace-nowrap">
+            {SCOPE_LABELS[scope]}
+          </span>
+        )}
         <span className="relative flex-1 min-w-0">
           {completion && (
             // Sits under the input's own text: the typed part holds the place, unseen
@@ -73,8 +69,8 @@ export const SearchRow: React.FC<Props> = ({
             onChange={(e) => {
               const typed = readOperator(e.target.value);
               if (typed) takeOperator(typed.scope, typed.rest);
-              // After a token the space people type is already there
-              else onQueryChange(token ? e.target.value.trimStart() : e.target.value);
+              // After a chip the space people type is already there
+              else onQueryChange(scope ? e.target.value.trimStart() : e.target.value);
             }}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return;
@@ -82,12 +78,12 @@ export const SearchRow: React.FC<Props> = ({
               if (e.key === 'Tab' && !e.shiftKey && completion) {
                 e.preventDefault();
                 takeOperator(completion.scope, '');
-              } else if (e.key === 'Backspace' && atStart && token) {
+              } else if (e.key === 'Backspace' && atStart && scope) {
                 e.preventDefault();
-                onFilterChange(null);
+                onScopeChange(null);
               } else if (e.key === 'Escape') {
                 if (query) onQueryChange('');
-                else if (token) onFilterChange(null);
+                else if (scope) onScopeChange(null);
                 else e.currentTarget.blur();
               }
             }}
@@ -108,8 +104,7 @@ export const SearchRow: React.FC<Props> = ({
                 // A press must not take focus from the box: typing carries on
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
-                  // With a token in the box, the token follows the choice made here
-                  onFilterChange(s === scope ? null : { scope: s, typed: filter?.typed ?? false });
+                  onScopeChange(s === scope ? null : s);
                   inputRef.current?.focus();
                 }}
                 className={`text-body tabular-nums whitespace-nowrap ${s === scope ? 'text-primary' : 'text-muted hover:text-primary'}`}
