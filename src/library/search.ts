@@ -32,6 +32,30 @@ const fold = (text: string) =>
     .replace(/\s+/g, ' ')
     .toLowerCase();
 
+/** The chosen scope, and whether it was typed as an operator ("Notes:") or picked below the box */
+export interface Filter {
+  scope: Scope;
+  typed: boolean;
+}
+
+/** A leading "notes:" (any case, singular too): the scope it names, and what is left to search */
+export function readOperator(text: string): { scope: Scope; rest: string } | null {
+  const match = /^\s*(highlight|note|page)s?:\s*/i.exec(text);
+  if (!match) return null;
+  return { scope: `${match[1].toLowerCase()}s` as Scope, rest: text.slice(match[0].length) };
+}
+
+/**
+ * An operator half typed, from its third letter on so that "no" or "hi" stay plain words:
+ * "Pag" is Pages, still to come "es:".
+ */
+export function completeOperator(text: string): { scope: Scope; suffix: string } | null {
+  if (text.length < 3) return null;
+  const typed = text.toLowerCase();
+  const scope = SCOPES.find((s) => `${s}:`.startsWith(typed));
+  return scope ? { scope, suffix: `${scope}:`.slice(typed.length) } : null;
+}
+
 /** A page with every text in it folded for comparing */
 export interface IndexedPage {
   page: SavedPage;

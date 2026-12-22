@@ -82,7 +82,7 @@ Components live in `src/components/ui/` and take no `className`. Parents own pla
 | GutterCheckbox | Export selection, left of a list row |
 | ToggleRow | A labelled switch |
 | Swatch | A highlight color |
-| SearchRow | One per page. At rest: box and rule only. Focused or typing: Highlights, Notes, Pages with counts, in a reserved 24px line 4px under the rule. Toggles: none on searches everything; the one on is `text-primary`. An empty search’s message sits 32px below the line |
+| SearchRow | One per page. At rest: box and rule only. Focused or typing: Highlights, Notes, Pages with counts, in a reserved 24px line 4px under the rule, then 12px before the list. Toggles: none on searches everything; the one on is `text-primary`. Typing `notes:` first (or Tab on the grey completion) puts a `text-primary` token in the box. An empty search’s message sits 32px below the line |
 | PageRow | Active: `font-active text-primary`. Idle: `text-muted`. No fill on either |
 | NoteField | Indent 24px, gap 32px, add field on top |
 | Panel | The drawer and notes tooltip surface |

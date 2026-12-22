@@ -6,7 +6,7 @@ import { forgetQuote, paintQuote } from '@/content/pageHighlighter';
 import { watchPageTitles } from '@/components/pagePreview';
 import { PageRow, type SavedPage } from '@/components/ui/PageRow';
 import { SearchRow } from '@/components/ui/SearchRow';
-import { SCOPE_LABELS, indexPages, searchPages, type Scope } from './search';
+import { SCOPE_LABELS, indexPages, searchPages, type Filter } from './search';
 
 // "1 May 2026", "20 Dec 2026", "3 Sept 2026": day, short month, year, whatever the browser's language
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -52,7 +52,8 @@ export const LibraryApp: React.FC = () => {
   const isLoading = useDrawerStore((s) => s.isLoading);
   const pages = useMemo(() => savedPages(allHighlights, pageTitles), [allHighlights, pageTitles]);
   const [query, setQuery] = useState('');
-  const [scope, setScope] = useState<Scope | null>(null);
+  const [filter, setFilter] = useState<Filter | null>(null);
+  const scope = filter?.scope ?? null;
   const index = useMemo(() => indexPages(pages), [pages]);
   const { results, counts, total } = useMemo(
     () => searchPages(index, query, scope),
@@ -100,8 +101,8 @@ export const LibraryApp: React.FC = () => {
         <SearchRow
           query={query}
           onQueryChange={setQuery}
-          scope={scope}
-          onScopeChange={setScope}
+          filter={filter}
+          onFilterChange={setFilter}
           counts={counts}
         />
         <nav
@@ -124,7 +125,8 @@ export const LibraryApp: React.FC = () => {
           )}
           {/* Never a dead end: point at the scopes that do match, or offer to start over */}
           {pages.length > 0 && results.length === 0 && (
-            <div className="mt-8 text-body text-muted">
+            // kept off-scale: 20px, which with the 12px under the search line is 32px
+            <div className="mt-[20px] text-body text-muted">
               <p className="break-words">
                 {scope && total
                   ? `No matches in ${SCOPE_LABELS[scope]} for “${query.trim()}”.`
@@ -137,7 +139,7 @@ export const LibraryApp: React.FC = () => {
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   if (!total) setQuery('');
-                  setScope(null);
+                  setFilter(null);
                 }}
                 className="mt-2 text-primary underline underline-offset-4"
               >
