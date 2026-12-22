@@ -47,8 +47,9 @@ export const PageRow: React.FC<{
       data-linkable={linkable ? '' : undefined}
       data-page-header
       data-copy-group
-      // The first row's top space is the search line's reserved slot
-      className={`${styles.libraryRow} group/row relative py-6 first:pt-0 border-b border-divider`}
+      // The first row's top space is the search line's reserved slot. The divider under each row is
+      // etched: a dark cut with a lit lower lip
+      className={`${styles.libraryRow} group/row relative py-6 first:pt-0 border-b border-etched shadow-etch-lip`}
     >
       {renaming ? (
         <RenameField

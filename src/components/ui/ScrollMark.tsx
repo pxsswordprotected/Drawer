@@ -4,8 +4,6 @@ import styles from './ScrollMark.module.css';
 const TOP_GAP = 4; // where the rail starts, from the top of the box
 const BOTTOM_GAP = 16; // and where it ends, from its bottom
 const FADE = 32; // an edge fade's height (h-8), and the scrolling it takes to come in fully
-const NEAR_INSIDE = 16; // the pointer wakes the mark from this far inside the list's right edge
-const NEAR_OUTSIDE = 32; // to this far outside it
 const SCROLL_END_MS = 250; // no scrolling for this long and it has stopped; spans a wheel's notches
 const INTENT_MS = 200; // scrolling this soon after a wheel, touch or key is the reader's own
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Tab']);
@@ -20,8 +18,8 @@ const fadeFor = (beyond: number) => {
 
 interface Props {
   /**
-   * The scroll box it reports on. Both sit in the same positioned parent, this one after it, and
-   * the parent's right edge is the list's
+   * The scroll box it reports on. Both sit in the same positioned parent, this one after it. The
+   * parent's left edge is the list's, with the page's gutter outside it
    */
   scroller: RefObject<HTMLElement>;
   /** Items in the box now, and in all: the ones not drawn yet are still to be scrolled through */
@@ -144,14 +142,13 @@ export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
       if (next) wake();
       else rest();
     };
+    // Anywhere in the gutter beside the list: none of the list itself, where titles are clicked
     const pointed = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
-      const edge = list.getBoundingClientRect().right;
       const { top, bottom } = box.getBoundingClientRect();
       setNear(
         !railRef.current!.hidden &&
-          e.clientX >= edge - NEAR_INSIDE &&
-          e.clientX <= edge + NEAR_OUTSIDE &&
+          e.clientX < list.getBoundingClientRect().left &&
           e.clientY >= top &&
           e.clientY <= bottom
       );
@@ -210,12 +207,12 @@ export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
         data-scroll-fade="bottom"
         className={`${styles.fadeBottom} pointer-events-none absolute z-10 h-8`}
       />
-      {/* kept off-scale: the 24px press target is centred 11px right of the list */}
+      {/* kept off-scale: the 24px press target is centred in the 48px gutter left of the list */}
       <div
         ref={railRef}
         aria-hidden
         data-scroll-mark
-        className={`${styles.rail} absolute -right-[23px] z-10 w-6 touch-none`}
+        className={`${styles.rail} absolute -left-[36px] z-10 w-6 touch-none`}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.preventDefault(); // no text selection while scrubbing
@@ -241,12 +238,14 @@ export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
           scroller.current!.scrollTop += e.deltaY;
         }}
       >
-        {/* kept off-scale: the resting hairlines, and the 12px groove 2px past the pill's ends */}
-        <span className={`${styles.restRail} absolute inset-y-0 left-[11px] w-px`} />
-        <span className={`${styles.groove} absolute -inset-y-[2px] left-[6px] w-3 rounded-full`} />
+        {/* kept off-scale: the groove runs 2px past the pill's ends */}
+        <span className={`${styles.restRail} absolute inset-0 mx-auto w-px`} />
+        <span
+          className={`${styles.groove} absolute inset-x-0 -inset-y-[2px] mx-auto w-3 rounded-full`}
+        />
         <div ref={carriageRef} className={`${styles.carriage} absolute inset-x-0 top-0 h-8`}>
-          <span className={`${styles.hair} absolute inset-y-0 left-[11px] w-px`} />
-          <span className={`${styles.pill} absolute inset-y-0 left-2 w-2 rounded-full`} />
+          <span className={`${styles.hair} absolute inset-0 mx-auto w-px`} />
+          <span className={`${styles.pill} absolute inset-0 mx-auto w-2 rounded-full`} />
         </div>
       </div>
     </>

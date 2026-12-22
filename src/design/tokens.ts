@@ -20,6 +20,7 @@ const p = {
   whiteA20: 'rgba(255, 255, 255, 0.20)',
   whiteA60: 'rgba(255, 255, 255, 0.60)',
   gray900A30: 'rgba(26, 26, 26, 0.30)',
+  blackA70: 'rgba(0, 0, 0, 0.70)',
   blue200: '#B3D7FE',
   green500: '#4CAF50',
   green900: '#2A3A2A',
@@ -53,6 +54,8 @@ export const text = {
 
 export const line = {
   divider: p.gray500,
+  // The cut of a line etched into the surface; shadow-etch-lip is the light it catches below
+  etched: p.blackA70,
   edge: p.whiteA10,
   // The Add button's "press Enter" ring: it has to show on light and dark pages alike
   ready: p.whiteA60,
@@ -96,6 +99,7 @@ export const shadow = {
   'bevel-pressed': 'inset 1px 1px 2.8px -1px rgba(255, 255, 255, 0.55), 0 1px 2px -1px rgba(0, 0, 0, 0.45)',
   // The bevel inverted: something sunk into its surface
   groove: 'inset 1px 1px 2.8px -1px rgba(0, 0, 0, 0.7)',
+  'etch-lip': '0 1px 0 rgba(255, 255, 255, 0.10)',
   panel: '0 2px 5px -1px rgba(0, 0, 0, 0.35)',
   'panel-footer': '0 -2px 8px rgba(0, 0, 0, 0.30)',
   float: '0 10px 15px -3px rgba(0, 0, 0, 0.10), 0 4px 6px -4px rgba(0, 0, 0, 0.10)',

@@ -9,6 +9,11 @@ import {
   type Operator,
   type Scope,
 } from '@/library/search';
+import { HIGHLIGHT_COLORS } from '@/shared/constants';
+import { background } from '@/design/tokens';
+
+/** How much of the highlight color a color chip's fill takes on: a hint, with the text still clear */
+const CHIP_TINT = 14; // %
 
 interface Props {
   query: string;
@@ -22,10 +27,9 @@ interface Props {
 }
 
 /**
- * The search box and its hairline. At rest that is all there is. While it has focus or a query, one
- * quiet line under the rule says how much matches in each scope. None is chosen to begin with, so
- * everything is searched; a click narrows to one, a second click widens again. The line's height is
- * always reserved, so nothing below moves when it comes and goes.
+ * The search box, its hairline, and under it a bar saying how much matches in each scope. None is
+ * chosen to begin with, so everything is searched; a click narrows to one, a second click widens
+ * again.
  *
  * The chosen scope also sits in the box as a chip ahead of the text. It can be typed: "notes:" at
  * the start becomes that chip, and only what follows is searched. Colors are filters typed the
@@ -44,7 +48,6 @@ export const SearchRow: React.FC<Props> = ({
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const filtered = scope !== null || colors.length > 0;
-  const open = focused || query !== '' || filtered;
   const completion = focused
     ? completeOperator(query, [
         ...(scope ? [] : SCOPES),
@@ -67,9 +70,9 @@ export const SearchRow: React.FC<Props> = ({
     onQueryChange(rest);
   };
 
-  const chips = [
-    ...(scope ? [SCOPE_LABELS[scope]] : []),
-    ...colors.map((color) => `${color[0].toUpperCase()}${color.slice(1)}`),
+  const chips: { label: string; color?: ColorName }[] = [
+    ...(scope ? [{ label: SCOPE_LABELS[scope] }] : []),
+    ...colors.map((color) => ({ label: `${color[0].toUpperCase()}${color.slice(1)}`, color })),
   ];
   // One color is named; several are left to their chips, which leave the text less room
   const searched = [
@@ -89,10 +92,19 @@ export const SearchRow: React.FC<Props> = ({
     >
       <label className="flex flex-wrap gap-3 pb-4 border-b border-muted text-body">
         {/* The filters, as chips one line tall so the rule below stays put (until there are too
-            many for one line). Their text is the color of the chosen scope under the box */}
-        {chips.map((chip) => (
-          <span key={chip} className="rounded-tight bg-control px-2 text-primary whitespace-nowrap">
-            {chip}
+            many for one line). A color's chip is tinted with it, as a highlight is */}
+        {chips.map(({ label, color }) => (
+          <span
+            key={label}
+            className="rounded-tight bg-control px-2 text-primary whitespace-nowrap"
+            // kept: the highlight color is the user's content, not a token, mixed into the chip
+            style={
+              color && {
+                backgroundColor: `color-mix(in srgb, ${HIGHLIGHT_COLORS[color]} ${CHIP_TINT}%, ${background.control})`,
+              }
+            }
+          >
+            {label}
           </span>
         ))}
         <span className="relative flex-1 min-w-12">
@@ -140,27 +152,33 @@ export const SearchRow: React.FC<Props> = ({
           />
         </span>
       </label>
-      <div className="mt-1 mb-3 h-6">
-        {open && (
-          <div role="group" aria-label="Narrow search to" className="flex gap-4">
-            {SCOPES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={s === scope}
-                // A press must not take focus from the box: typing carries on
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  onScopeChange(s === scope ? null : s);
-                  inputRef.current?.focus();
-                }}
-                className={`text-body tabular-nums whitespace-nowrap ${s === scope ? 'text-primary' : 'text-muted hover:text-primary'}`}
-              >
-                {SCOPE_LABELS[s]} {counts[s]}
-              </button>
-            ))}
-          </div>
-        )}
+      {/* The 1px gaps let the page through as the seams between segments.
+          kept off-scale: 20px before the list */}
+      <div
+        role="group"
+        aria-label="Narrow search to"
+        className="mt-3 mb-[20px] flex h-8 gap-px overflow-hidden rounded-control bg-surface"
+      >
+        {SCOPES.map((s) => (
+          <button
+            key={s}
+            type="button"
+            aria-pressed={s === scope}
+            // A press must not take focus from the box: typing carries on
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              onScopeChange(s === scope ? null : s);
+              inputRef.current?.focus();
+            }}
+            className={`flex-1 cursor-pointer whitespace-nowrap text-compact tabular-nums text-primary transition-colors ${
+              s === scope
+                ? 'bg-surface font-active shadow-groove'
+                : 'bg-surface-hover hover:bg-control'
+            }`}
+          >
+            {SCOPE_LABELS[s]} {counts[s]}
+          </button>
+        ))}
       </div>
     </div>
   );

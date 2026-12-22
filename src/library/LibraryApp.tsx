@@ -216,8 +216,8 @@ export const LibraryApp: React.FC = () => {
           )}
           {/* Never a dead end: point at the scope that does match, or at ways into the library */}
           {pages.length > 0 && results.length === 0 && (
-            // kept off-scale: 20px, which with the 12px under the search line is 32px
-            <div className="mt-[20px] flex flex-col items-start gap-2 text-body text-muted">
+            // 12px, which with the 20px under the scopes is 32px
+            <div className="mt-3 flex flex-col items-start gap-2 text-body text-muted">
               <p className="break-words">
                 {scope && total
                   ? `No matches in ${SCOPE_LABELS[scope]} for “${query.trim()}”.`
