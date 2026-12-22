@@ -115,7 +115,7 @@ const AddPageRow: React.FC<{
     <div
       ref={rowRef}
       onKeyDown={onKeyDown}
-      className="relative flex items-center border-b border-divider py-3"
+      className="relative flex items-center border-b border-etched shadow-etch-lip py-3"
     >
       {/* kept raw: one-off, the add-page dropdown's trigger */}
       <button
@@ -250,7 +250,7 @@ export const FolderList: React.FC<FolderListProps> = ({ pages, onOpenPage }) => 
           return (
             <React.Fragment key={folder.id}>
               {i > 0 && openId !== folders[i - 1].id && (
-                <div className="border-t border-divider mx-auto" style={{ width: '300px' }} />
+                <div className="border-t border-etched shadow-etch-lip mx-auto" style={{ width: '300px' }} />
               )}
               <div ref={isOpen ? openRef : undefined} className="py-4">
                 <div
@@ -286,7 +286,7 @@ export const FolderList: React.FC<FolderListProps> = ({ pages, onOpenPage }) => 
                       unfiled={unfiled}
                     />
                     {members.map((page) => (
-                      <div key={page.url} className="border-b border-divider py-4">
+                      <div key={page.url} className="border-b border-etched shadow-etch-lip py-4">
                         <div
                           data-folder-page
                           className={`group ${styles.pageHeader}`}

@@ -34,7 +34,7 @@ Tokens compile to literal values. Do not convert them to CSS variables: custom p
 | `text-danger` | Inline errors, trash icon | Fills |
 | `border-divider` | Between rows and groups | Outlining a floating surface |
 | `border-muted` | Search underline | |
-| `border-etched` with `shadow-etch-lip` | The line between pages, cut into the surface: library rows and the drawer’s page list | Dividers between highlights |
+| `border-etched` with `shadow-etch-lip` | The line between pages, cut into the surface: library rows, and the drawer’s page list and Folders view | Dividers between highlights |
 | `ring-edge` | 1px outline of a floating surface | Dividers |
 | `border-ready` / `-disabled`, `ring-ready-halo`, `shadow-float` | The Add button's "press Enter" ring | Anything else |
 
