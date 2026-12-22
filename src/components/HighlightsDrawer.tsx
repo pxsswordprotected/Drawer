@@ -13,7 +13,7 @@ import { HighlightItemExpandable } from './HighlightItemExpandable';
 import { DrawerToolbar } from './DrawerToolbar';
 import { generateMarkdown, downloadMarkdown, copyMarkdown } from '@/shared/exportHighlights';
 import { DrawerSettings } from './DrawerSettings';
-import { PageOptions } from './PageOptions';
+import { PageTitle } from './PageTitle';
 import { FolderList } from './FolderList';
 import { isWebUrl, pageUrl } from '@/shared/pageUrl';
 import { isLinkModifier, openSavedPage } from '@/shared/openPage';
@@ -938,7 +938,10 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                   }}
                                 />
                               )}
-                            <div ref={group.isCurrentPage ? currentPageSectionRef : undefined}>
+                            <div
+                              data-copy-group
+                              ref={group.isCurrentPage ? currentPageSectionRef : undefined}
+                            >
                               {/* Keep every group reachable, including a lone group from another page. */}
                                 <div
                                   data-item-expanded={!isCollapsed ? '' : undefined}
@@ -1004,7 +1007,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                           />
                                         );
                                       })()}
-                                    <PageOptions
+                                    <PageTitle
                                       url={group.url}
                                       title={group.pageTitle || group.url}
                                       highlights={group.highlights}

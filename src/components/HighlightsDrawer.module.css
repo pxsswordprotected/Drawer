@@ -239,7 +239,8 @@
   position: relative;
 }
 
-.highlightList [data-copy-blink] > *:not([class*='border-t'])::after {
+.highlightList [data-copy-blink] > *:not([class*='border-t'])::after,
+.libraryRow[data-copy-blink]::after {
   content: '';
   position: absolute;
   inset: 4px -8px;
@@ -257,6 +258,16 @@
    instead of running down into the divider below it */
 .highlightList [data-copy-blink] > :first-child:not([data-item-expanded])::after {
   inset: 8px -8px;
+}
+
+/* A library page row: the wash clears the divider under it. The first row has no space above its
+   title, so there it starts just over the text */
+.libraryRow[data-copy-blink]::after {
+  inset: 16px -8px;
+}
+
+.libraryRow:first-child[data-copy-blink]::after {
+  inset: -4px -8px 16px;
 }
 
 /* Double blink in step with the menu item (65ms lit, 65ms off, 65ms lit, then a 150ms fade) */
@@ -282,7 +293,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .highlightList [data-copy-blink] > *:not([class*='border-t'])::after {
+  .highlightList [data-copy-blink] > *:not([class*='border-t'])::after,
+  .libraryRow[data-copy-blink]::after {
     animation: none;
     opacity: 0;
   }

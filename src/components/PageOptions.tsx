@@ -12,7 +12,6 @@ import { scrollParent } from '@/shared/scrollParent';
 import { ease } from '@/design/tokens';
 import { HoldButton } from './ui/HoldButton';
 import { MenuItem } from './ui/MenuItem';
-import { PageTitle, type PageTitleHandle } from './PageTitle';
 import { usePageHint } from './usePageHint';
 
 const MENU_WIDTH = 120;
@@ -33,18 +32,20 @@ interface PageOptionsProps {
   url: string;
   title: string; // What the header shows now (custom title, else the saved one)
   highlights: Highlight[]; // Every highlight saved on the page
-  isCollapsed: boolean;
   menuEnabled: boolean; // False in export mode: right-click is left to the browser
+  hint?: boolean; // Resting the pointer on the header says that right-click has options
+  onRename: () => void; // Rename was picked: the parent turns its title into a RenameField
 }
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
 /**
- * A page group's title, and the page's menu: right-clicking anywhere on the header opens
- * Copy (the page as markdown: title, URL, every quote and its notes), Rename and Delete at the
- * cursor. The menu opens without a fade (it is used at once), stays inside the list (flipping
- * above the cursor near the bottom), and takes keys itself: arrows move, Enter picks, Escape
- * closes only the menu. Right-clicking a title being renamed keeps the browser's own menu.
+ * A page's menu, shared by the drawer and the library: right-clicking anywhere on the header it sits
+ * in (the nearest `[data-page-header]`) opens Copy (the page as markdown: title, URL, every quote
+ * and its notes), Rename and Delete at the cursor. The menu opens without a fade (it is used at
+ * once), stays inside the list (flipping above the cursor near the bottom), and takes keys itself:
+ * arrows move, Enter picks, Escape closes only the menu. Right-clicking a link, or a title being
+ * renamed, keeps the browser's own menu. Copy also washes the nearest `[data-copy-group]`.
  *
  * Delete is hold-to-confirm: pressing it fills the item red from left to right over
  * HOLD_DELETE_MS while this page's highlights shrink away in step with it (when the page is
@@ -54,19 +55,19 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
   url,
   title,
   highlights,
-  isCollapsed,
   menuEnabled,
+  hint: hinted = false,
+  onRename,
 }) => {
   const deletePageGroup = useDrawerStore((s) => s.deletePageGroup);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const open = pos !== null;
   const [copyPhase, setCopyPhase] = useState<'idle' | 'lit' | 'off' | 'relit' | 'leaving'>('idle');
-  const titleRef = useRef<PageTitleHandle>(null);
   const anchorRef = useRef<HTMLSpanElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const copyTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const hint = usePageHint(anchorRef, menuEnabled && !open);
+  const hint = usePageHint(anchorRef, hinted && menuEnabled && !open);
 
   // Focus lands on the first item when the menu opens, but it only shows (as a hover shade) once the
   // keys are used inside the menu: the browser's own :focus-visible also fires after any earlier key
@@ -126,7 +127,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
     if (!header) return;
     const onContextMenu = (e: MouseEvent) => {
       if (!menuEnabledRef.current) return;
-      if ((e.target as HTMLElement).closest('textarea, input')) return; // renaming: native menu
+      if ((e.target as HTMLElement).closest('textarea, input, a')) return; // native menu
       e.preventDefault();
       e.stopPropagation();
       const scroller = scrollParent(header);
@@ -205,9 +206,8 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
       setTimeout(() => closeMenu(true), stepMs * 3 + FADE_MS),
     ];
     blinkMarks(idsRef.current, MARKS_WHITE_PCT, stepMs);
-    // The whole page group: its title block and every highlight row are siblings inside this wrapper
-    const group =
-      anchorRef.current?.closest<HTMLElement>('[data-page-header]')?.parentElement?.parentElement;
+    // The drawer's whole page group; the library's row
+    const group = anchorRef.current?.closest<HTMLElement>('[data-copy-group]');
     if (group) {
       group.removeAttribute('data-copy-blink');
       void group.offsetWidth; // restart the animation if it is already running
@@ -220,7 +220,6 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
 
   return (
     <>
-      <PageTitle ref={titleRef} url={url} title={title} isCollapsed={isCollapsed} />
       <span ref={anchorRef} hidden />
       {hint}
       {open && (
@@ -256,7 +255,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
             keyNav={keyNav}
             onClick={() => {
               closeMenu();
-              titleRef.current?.rename();
+              onRename();
             }}
           >
             Rename

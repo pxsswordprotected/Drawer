@@ -1,5 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { PageOptions } from '@/components/PageOptions';
 import { previewTargets } from '@/components/pagePreview';
+import styles from '@/components/HighlightsDrawer.module.css';
+import { useDrawerStore } from '@/store/drawerStore';
+import { RenameField } from './RenameField';
 import { isLinkModifier, openSavedPage } from '@/shared/openPage';
 import { isWebUrl } from '@/shared/pageUrl';
 import type { Highlight } from '@/shared/types';
@@ -21,6 +25,8 @@ export const PageRow: React.FC<{
   /** Of those, how many only in the unseen text around a highlight */
   nearby?: number;
 }> = ({ page, selected, onSelect, matches, nearby = 0 }) => {
+  const [renaming, setRenaming] = useState(false);
+  const setPageTitle = useDrawerStore((s) => s.setPageTitle);
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const summary =
     matches === undefined
@@ -32,41 +38,57 @@ export const PageRow: React.FC<{
           : `${count(matches - nearby, 'match', 'matches')}, ${nearby} nearby`;
   const linkable = isWebUrl(page.url);
   return (
-    // The button covers the whole row (after:inset-0); the domain link sits above it
+    // The button covers the whole row (after:inset-0); the domain link sits above it. Right-click
+    // anywhere else on the row opens the page's menu
     <div
       ref={(row) => {
         if (row && linkable) previewTargets.set(row, page.url);
       }}
       data-linkable={linkable ? '' : undefined}
+      data-page-header
+      data-copy-group
       // The first row's top space is the search line's reserved slot
-      className="group/row relative py-6 first:pt-0 border-b border-divider"
+      className={`${styles.libraryRow} group/row relative py-6 first:pt-0 border-b border-divider`}
     >
-      <button
-        type="button"
-        onClick={(e) => {
-          // Cmd/Ctrl-click opens the page instead of selecting it
-          if (linkable && isLinkModifier(e)) void openSavedPage(page.url);
-          else onSelect(e.currentTarget);
-        }}
-        aria-current={selected || undefined}
-        className="block w-full text-left after:absolute after:inset-0"
-      >
-        <span
-          data-hit="title"
-          title={selected ? undefined : page.title}
-          className={`text-title transition-colors duration-fast ${
-            linkable
-              ? 'group-data-[link-mod]/nav:group-hover/row:underline group-data-[link-mod]/nav:group-hover/row:underline-offset-4'
-              : ''
-          } ${
-            selected
-              ? 'block font-active text-primary'
-              : 'line-clamp-2 text-muted group-hover/row:text-primary'
-          }`}
+      {renaming ? (
+        <RenameField
+          title={page.title}
+          size="title"
+          active={selected}
+          onDone={(next) => {
+            setRenaming(false);
+            if (next !== null) void setPageTitle(page.url, next);
+          }}
+        />
+      ) : (
+        // kept raw: one-off, the row's own press target
+        <button
+          type="button"
+          onClick={(e) => {
+            // Cmd/Ctrl-click opens the page instead of selecting it
+            if (linkable && isLinkModifier(e)) void openSavedPage(page.url);
+            else onSelect(e.currentTarget);
+          }}
+          aria-current={selected || undefined}
+          className="block w-full text-left after:absolute after:inset-0"
         >
-          {page.title}
-        </span>
-      </button>
+          <span
+            data-hit="title"
+            title={selected ? undefined : page.title}
+            className={`text-title transition-colors duration-fast ${
+              linkable
+                ? 'group-data-[link-mod]/nav:group-hover/row:underline group-data-[link-mod]/nav:group-hover/row:underline-offset-4'
+                : ''
+            } ${
+              selected
+                ? 'block font-active text-primary'
+                : 'line-clamp-2 text-muted group-hover/row:text-primary'
+            }`}
+          >
+            {page.title}
+          </span>
+        </button>
+      )}
       <span className={`block mt-2 text-body ${selected ? 'text-primary' : 'text-muted'}`}>
         {summary} ·{' '}
         {linkable ? (
@@ -91,6 +113,13 @@ export const PageRow: React.FC<{
           <span data-hit="domain">{page.domain}</span>
         )}
       </span>
+      <PageOptions
+        url={page.url}
+        title={page.title}
+        highlights={page.highlights}
+        menuEnabled
+        onRename={() => setRenaming(true)}
+      />
     </div>
   );
 };
