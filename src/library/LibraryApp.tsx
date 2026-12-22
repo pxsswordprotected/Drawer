@@ -15,6 +15,7 @@ import { PageRow, type SavedPage } from '@/components/ui/PageRow';
 import { SearchRow } from '@/components/ui/SearchRow';
 import { TextAction } from '@/components/ui/TextAction';
 import { SCOPE_LABELS, browseSuggestions, buildIndex, searchPages, type Scope } from './search';
+import { markHits } from './searchMarks';
 
 // "1 May 2026", "20 Dec 2026", "3 Sept 2026": day, short month, year, whatever the browser's language
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -75,7 +76,7 @@ export const LibraryApp: React.FC = () => {
     const names = new Map(folders.map((folder) => [folder.id, folder.name]));
     return buildIndex(pages, (url) => names.get(siteFolders[url]));
   }, [pages, folders, siteFolders]);
-  const { tier, results, counts, total, partial, cues } = useMemo(
+  const { tier, results, counts, total, partial, cues, hits } = useMemo(
     () => searchPages(index, query, scope, cuesOff),
     [index, query, scope, cuesOff]
   );
@@ -108,6 +109,16 @@ export const LibraryApp: React.FC = () => {
     }
   };
 
+  // Mark the matched words where they count for the scope: titles and domains always
+  const rootRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!hits.words.length) return;
+    const kinds = new Set(['title', 'domain']);
+    if (scope === null || scope === 'highlights') kinds.add('quote');
+    if (scope === null || scope === 'notes') kinds.add('note');
+    return markHits(rootRef.current!, hits, kinds);
+  }, [hits, scope]);
+
   const highlightsRef = useRef<HTMLElement>(null);
   useEffect(() => {
     highlightsRef.current?.scrollTo({ top: 0 });
@@ -138,7 +149,7 @@ export const LibraryApp: React.FC = () => {
   }, [shownUrl]);
 
   return (
-    <div className="h-screen px-12 pt-12 flex overflow-hidden">
+    <div ref={rootRef} className="h-screen px-12 pt-12 flex overflow-hidden">
       <aside className="w-library-list shrink-0 flex flex-col min-h-0">
         <SearchRow
           query={typed}
@@ -266,6 +277,7 @@ const HighlightBlock: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
             highlightId={highlight.id}
             text={note.text}
             textSize="text-body"
+            mirrored
           />
         ))}
       </div>
@@ -291,5 +303,5 @@ const HighlightQuote: React.FC<{ id: string; text: string; color: string }> = ({
       forgetQuote(id);
     };
   }, [id, text, color]);
-  return <p ref={ref} className="text-quote text-primary whitespace-pre-line" />;
+  return <p ref={ref} data-hit="quote" className="text-quote text-primary whitespace-pre-line" />;
 };

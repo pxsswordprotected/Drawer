@@ -43,6 +43,7 @@ export const PageRow: React.FC<{
         className="block w-full text-left after:absolute after:inset-0"
       >
         <span
+          data-hit="title"
           title={selected ? undefined : page.title}
           className={`text-title transition-colors duration-fast ${
             linkable
@@ -66,6 +67,7 @@ export const PageRow: React.FC<{
             href={page.url}
             target="_blank"
             rel="noopener noreferrer"
+            data-hit="domain"
             aria-label={`Open ${page.title}`}
             onClick={(e) => {
               if (e.button !== 0 || e.shiftKey || e.altKey) return;
@@ -77,7 +79,7 @@ export const PageRow: React.FC<{
             {page.domain}
           </a>
         ) : (
-          page.domain
+          <span data-hit="domain">{page.domain}</span>
         )}
       </span>
     </div>

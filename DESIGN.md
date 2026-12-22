@@ -50,6 +50,8 @@ The highlight palette is user content, not UI. It stays in `src/shared/constants
 
 Two weights: 300 comes with every size, and `font-active` (400) marks the one selected or expanded item. Weight means "active", never "important".
 
+The one other case is a word a search matched: it looks two steps heavier (like 500) through `::highlight(search-hit)` (a 0.35px text shadow on each side), not through `font-weight`, so results never rewrap as you type.
+
 ## Space, radius, depth
 
 - Steps: 4, 8, 12, 16, 24, 32, 48. `drawer-inset` (38px) is the drawer list's side padding and nothing else.

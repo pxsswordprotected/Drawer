@@ -65,6 +65,8 @@ interface NoteItemProps {
   highlightId: string;
   text: string;
   textSize?: string; // Tailwind text size class
+  /** Where search marks matched words: see NoteField */
+  mirrored?: boolean;
 }
 
 export const NoteItem: React.FC<NoteItemProps> = ({
@@ -72,6 +74,7 @@ export const NoteItem: React.FC<NoteItemProps> = ({
   highlightId,
   text,
   textSize = 'text-compact',
+  mirrored,
 }) => {
   const [value, setValue] = useState(text);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -115,6 +118,7 @@ export const NoteItem: React.FC<NoteItemProps> = ({
       ref={textareaRef}
       value={value}
       textSize={textSize}
+      mirrored={mirrored}
       onChange={(e) => setValue(e.target.value)}
       onKeyDown={handleKeyDown}
       onBlur={handleSubmit}

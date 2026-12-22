@@ -22,6 +22,22 @@
   }
 }
 
+/* Words a library search matched (src/library/searchMarks.ts): two steps heavier, 300 to 500. A
+   hairline shadow of the text on each side thickens it without changing widths, so nothing
+   rewraps. */
+::highlight(search-hit) {
+  text-shadow:
+    0.35px 0 currentColor,
+    -0.35px 0 currentColor;
+}
+
+/* A note is a text field, which can't be marked: a see-through copy over it carries the shadows */
+[data-hit='note']::highlight(search-hit) {
+  text-shadow:
+    0.35px 0 theme('textColor.primary'),
+    -0.35px 0 theme('textColor.primary');
+}
+
 @layer utilities {
   .scrollbar-hide {
     scrollbar-width: none;

@@ -2,6 +2,7 @@ import type { SavedPage } from '@/components/ui/PageRow';
 import { HIGHLIGHT_COLORS } from '@/shared/constants';
 import type { Highlight } from '@/shared/types';
 import { readCue, type Cue } from './searchCues';
+import type { Hits } from './searchMarks';
 import { matchQuality, stem, words } from './searchText';
 
 /** The ways to narrow a search. None chosen (null) searches all of them. */
@@ -36,6 +37,8 @@ export interface SearchOutcome {
   partial?: { matched: number; of: number; missing: string[] };
   /** The times and colors named in the query that some highlight has */
   cues: { key: string; label: string; on: boolean }[];
+  /** What to mark in the results: the words that were matched, as forgivingly as they were */
+  hits: Hits;
 }
 
 /** A leading "notes:" (any case, singular too): the scope it names, and what is left to search */
@@ -363,6 +366,7 @@ export function searchPages(
     results: [],
     counts,
     total: 0,
+    hits: { words: [], typos: false },
     cues: cues
       .filter((cue) => index.pages.some(({ page }) => page.highlights.some(cue.matches)))
       .map(({ key, label }) => ({ key, label, on: !off.has(key) })),
@@ -390,6 +394,10 @@ export function searchPages(
     const anywhere = under(null);
     outcome.tier = found.tier;
     outcome.results = (scope ? narrowed[scope] : anywhere).map(({ match }) => match);
+    outcome.hits = {
+      words: found.terms.flatMap((term) => term.words),
+      typos: found.tier !== 'exact',
+    };
     if (found.tier === 'partial') {
       outcome.partial = {
         matched: found.need,
