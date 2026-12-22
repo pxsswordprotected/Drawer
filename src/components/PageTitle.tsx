@@ -41,6 +41,7 @@ export const PageTitle: React.FC<PageTitleProps> = ({
         />
       ) : (
         <p
+          data-page-title
           className={`text-body ${styles.pageTitle} ${isCollapsed ? styles.pageTitleClamped : ''} ${
             isCollapsed ? 'font-default' : 'font-active'
           } text-primary`}

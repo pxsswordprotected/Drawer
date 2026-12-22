@@ -73,6 +73,7 @@ export const PageRow: React.FC<{
           className="block w-full text-left after:absolute after:inset-0"
         >
           <span
+            data-page-title
             data-hit="title"
             title={selected ? undefined : page.title}
             className={`text-title transition-colors duration-fast ${

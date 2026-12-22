@@ -9,7 +9,7 @@ import {
   startMarkDeleteSweep,
 } from '@/content/pageHighlighter';
 import { scrollParent } from '@/shared/scrollParent';
-import { ease } from '@/design/tokens';
+import { duration, ease } from '@/design/tokens';
 import { HoldButton } from './ui/HoldButton';
 import { MenuItem } from './ui/MenuItem';
 import { usePageHint } from './usePageHint';
@@ -19,6 +19,8 @@ const MENU_HEIGHT = 116; // three rows plus padding
 const MENU_GAP = 8; // least distance kept from the list's edges
 const CURSOR_GAP = 2; // keeps the pointer off the first item it opens next to
 const HOLD_DELETE_MS = 2000; // how long Delete is held to remove the page; its marks sweep away in step
+const HELD_TITLE_SCALE = 0.7; // how small the page's title has drawn in by then
+const HELD_TITLE_OPACITY = 0.4; // under reduced motion it fades this far instead
 // Picking Copy confirms like a Mac menu item: the item takes a solid highlight, which goes off and
 // back on once, then the menu fades away. The label never changes, so nothing has to be read to
 // know it worked. The page's rows in the list and its highlights on the page flash in step.
@@ -40,6 +42,41 @@ interface PageOptionsProps {
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
 /**
+ * The page's title (in the header `anchor` sits in) draws in toward the middle of its own text
+ * while Delete is held, and springs back if it is let go: a transform, so nothing around it moves.
+ * `motion` holds the animation under way.
+ */
+function animateTitle(
+  anchor: Element | null,
+  motion: React.MutableRefObject<Animation | null>,
+  held: boolean
+) {
+  const title = anchor
+    ?.closest('[data-page-header]')
+    ?.querySelector<HTMLElement>('[data-page-title]');
+  if (!title) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const property = still ? 'opacity' : 'transform';
+  const from = getComputedStyle(title)[property]; // where a motion cut short has it
+  motion.current?.cancel();
+  if (held) {
+    // Measured with no motion applied: the title's box is wider than a short title's text
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    const text = range.getBoundingClientRect();
+    const middle = text.left + text.width / 2 - title.getBoundingClientRect().left;
+    title.style.transformOrigin = `${middle}px 50%`;
+  }
+  const drawnIn = still ? HELD_TITLE_OPACITY : `scale(${HELD_TITLE_SCALE})`;
+  const atRest = still ? 1 : 'none';
+  motion.current = title.animate([{ [property]: from }, { [property]: held ? drawnIn : atRest }], {
+    duration: held ? HOLD_DELETE_MS : duration['hold-release'],
+    easing: held ? 'linear' : ease.overshoot,
+    fill: held ? 'forwards' : 'none', // held: it stays drawn in until the page is gone
+  });
+}
+
+/**
  * A page's menu, shared by the drawer and the library: right-clicking anywhere on the header it sits
  * in (the nearest `[data-page-header]`) opens Copy (the page as markdown: title, URL, every quote
  * and its notes), Rename and Delete at the cursor. The menu opens without a fade (it is used at
@@ -48,8 +85,9 @@ const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(ma
  * renamed, keeps the browser's own menu. Copy also washes the nearest `[data-copy-group]`.
  *
  * Delete is hold-to-confirm: pressing it fills the item red from left to right over
- * HOLD_DELETE_MS while this page's highlights shrink away in step with it (when the page is
- * open); releasing early reverses both. Enter or Space held does the same from the keyboard.
+ * HOLD_DELETE_MS while this page's highlights shrink away (when the page is open) and its title
+ * (the header's `[data-page-title]`) draws in on itself, both in step with it; releasing early
+ * reverses all of it. Enter or Space held does the same from the keyboard.
  */
 export const PageOptions: React.FC<PageOptionsProps> = ({
   url,
@@ -77,11 +115,13 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idsRef = useRef<string[]>([]);
   idsRef.current = highlights.map((h) => h.id);
+  const titleMotion = useRef<Animation | null>(null);
 
   const startHold = () => {
     if (holdTimer.current) return;
     const ids = idsRef.current;
     setHolding(true);
+    animateTitle(anchorRef.current, titleMotion, true);
     startMarkDeleteSweep(ids, HOLD_DELETE_MS);
     holdTimer.current = setTimeout(() => {
       holdTimer.current = null;
@@ -96,6 +136,7 @@ export const PageOptions: React.FC<PageOptionsProps> = ({
     clearTimeout(holdTimer.current);
     holdTimer.current = null;
     setHolding(false);
+    animateTitle(anchorRef.current, titleMotion, false);
     cancelMarkDeleteSweep(idsRef.current);
   };
 
