@@ -15,9 +15,9 @@ import { generateMarkdown, downloadMarkdown, copyMarkdown } from '@/shared/expor
 import { DrawerSettings } from './DrawerSettings';
 import { PageTitle } from './PageTitle';
 import { FolderList } from './FolderList';
+import { FolderSectionLabel } from './FolderSectionLabel';
 import { isWebUrl, pageUrl } from '@/shared/pageUrl';
 import { isLinkModifier, openSavedPage } from '@/shared/openPage';
-import { ChevronDownIcon } from '@/shared/ChevronDownIcon';
 import { previewTargets, watchPageTitles } from './pagePreview';
 
 const EDGE_MARGIN = DRAWER_CONFIG.EDGE_MARGIN;
@@ -1107,18 +1107,12 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                         return (
                           <div key={sectionKey} data-folder-section={label !== null ? '' : undefined}>
                             {label !== null && (
-                              <div
-                                role="button"
-                                aria-expanded={!isSectionCollapsed}
-                                className={`${styles.folderLabel} text-muted hover:text-primary cursor-pointer text-compact transition-colors`}
-                                onClick={() => toggleSectionCollapsed(sectionKey)}
-                              >
-                                <ChevronDownIcon
-                                  size={16}
-                                  className={`${styles.folderChevron} ${isSectionCollapsed ? styles.folderChevronCollapsed : ''}`}
-                                />
-                                {label}
-                              </div>
+                              <FolderSectionLabel
+                                folderId={section.folderId}
+                                name={label}
+                                collapsed={isSectionCollapsed}
+                                onToggle={() => toggleSectionCollapsed(sectionKey)}
+                              />
                             )}
                             {!isSectionCollapsed &&
                               section.groups.map((group, i) => renderGroup(group, section.groups[i - 1]))}

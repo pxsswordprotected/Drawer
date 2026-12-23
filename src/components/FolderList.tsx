@@ -3,6 +3,8 @@ import { useDrawerStore } from '@/store/drawerStore';
 import { TrashIcon } from '@/shared/TrashIcon';
 import { ChevronDownIcon } from '@/shared/ChevronDownIcon';
 import { IconButton } from './ui/IconButton';
+import { RenameField } from './ui/RenameField';
+import { FolderOptions } from './FolderOptions';
 import styles from './HighlightsDrawer.module.css';
 
 interface FolderListProps {
@@ -171,19 +173,20 @@ const AddPageRow: React.FC<{
 /**
  * The folders view (toolbar folder button), laid out like the page list: a sticky top row with
  * the new-folder input (it turns into the open folder's name while you scroll through that
- * folder), then a row per folder with the hover minus icon of a page header (deletes it). An open
- * folder shows a dropdown row to add a page, then its pages, each with a divider. A folder may be
- * empty.
+ * folder), then a row per folder, whose right-click menu renames or deletes it. An open folder
+ * shows a dropdown row to add a page, then its pages, each with a divider and a hover minus icon
+ * that takes it out. A folder may be empty.
  */
 export const FolderList: React.FC<FolderListProps> = ({ pages, onOpenPage }) => {
   const folders = useDrawerStore((s) => s.folders);
   const siteFolders = useDrawerStore((s) => s.siteFolders);
   const createFolder = useDrawerStore((s) => s.createFolder);
-  const deleteFolder = useDrawerStore((s) => s.deleteFolder);
+  const renameFolder = useDrawerStore((s) => s.renameFolder);
   const setSiteFolder = useDrawerStore((s) => s.setSiteFolder);
 
   const [name, setName] = useState('');
   const [openId, setOpenId] = useState<string | null>(null); // folder showing its pages
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   const [pinned, setPinned] = useState(false); // open folder's header is scrolled under the top row
   const barRef = useRef<HTMLDivElement>(null);
   const openRef = useRef<HTMLDivElement>(null);
@@ -258,23 +261,31 @@ export const FolderList: React.FC<FolderListProps> = ({ pages, onOpenPage }) => 
                   className={`${styles.pageHeader} ${styles.folderHeader} ${openId && !isOpen ? styles.folderHeaderDim : ''}`}
                   onClick={() => setOpenId(isOpen ? null : folder.id)}
                 >
-                  <p className={isOpen ? openTitleClass : titleClass}>
-                    {folder.name}
-                    {/* kept off-scale: -0.6px optical nudge, lines the count up with the folder name */}
-                    <span className="text-muted ml-2 inline-block -translate-y-[0.6px] text-caption">
-                      {members.length}
-                    </span>
-                  </p>
-                  <IconButton
-                    variant="row"
-                    label={`Delete folder ${folder.name}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void deleteFolder(folder.id);
-                    }}
-                  >
-                    <TrashIcon size={14} />
-                  </IconButton>
+                  {renamingId === folder.id ? (
+                    <RenameField
+                      title={folder.name}
+                      size="body"
+                      active={isOpen}
+                      onDone={(next) => {
+                        setRenamingId(null);
+                        if (next) void renameFolder(folder.id, next);
+                      }}
+                    />
+                  ) : (
+                    <p data-folder-title className={isOpen ? openTitleClass : titleClass}>
+                      {folder.name}
+                      {/* kept off-scale: -0.6px optical nudge, lines the count up with the folder name */}
+                      <span className="text-muted ml-2 inline-block -translate-y-[0.6px] text-caption">
+                        {members.length}
+                      </span>
+                    </p>
+                  )}
+                  <FolderOptions
+                    folderId={folder.id}
+                    row="[data-folder-header]"
+                    hint
+                    onRename={() => setRenamingId(folder.id)}
+                  />
                 </div>
 
                 {isOpen && (

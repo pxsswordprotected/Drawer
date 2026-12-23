@@ -12,18 +12,23 @@ const OFFSET = 16; // distance from the pointer
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
 /**
- * The hint that a page title has a right-click menu. Returns the element to render: it shows
+ * The hint that a row (a page title's header, or a folder's `row`) has a right-click menu. Returns
+ * the element to render: it shows
  * once the pointer has rested on the header for DELAY_MS, sits by the pointer, and goes the moment
  * the pointer leaves, a button goes down, a key is pressed or the list scrolls. It stays out of the way
  * while the link modifier is held (that shows the page preview) and over a title being renamed.
  * It is drawn in the drawer's root, not inside the header, so a dimmed page does not dim it.
  */
-export function usePageHint(anchor: RefObject<HTMLElement>, enabled: boolean): ReactNode {
+export function usePageHint(
+  anchor: RefObject<HTMLElement>,
+  enabled: boolean,
+  row = '[data-page-header]'
+): ReactNode {
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   const [root, setRoot] = useState<Element | ShadowRoot | null>(null);
 
   useEffect(() => {
-    const header = anchor.current?.closest<HTMLElement>('[data-page-header]');
+    const header = anchor.current?.closest<HTMLElement>(row);
     if (!enabled || !header) return;
     const node = header.getRootNode();
     setRoot(node instanceof ShadowRoot ? node : document.body);
@@ -73,7 +78,7 @@ export function usePageHint(anchor: RefObject<HTMLElement>, enabled: boolean): R
       header.removeEventListener('wheel', hide);
       window.removeEventListener('keydown', hide, true);
     };
-  }, [anchor, enabled]);
+  }, [anchor, enabled, row]);
 
   if (!at || !root) return null;
   return createPortal(

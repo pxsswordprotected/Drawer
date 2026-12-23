@@ -1,11 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Files, Folder as FolderIcon, Plus } from 'lucide-react';
-import { ContextMenu, useContextMenu } from '@/components/ui/ContextMenu';
-import { HoldButton } from '@/components/ui/HoldButton';
-import { MenuItem } from '@/components/ui/MenuItem';
+import { FolderOptions } from '@/components/FolderOptions';
 import { RenameField } from '@/components/ui/RenameField';
 import { SelectionFill } from '@/components/ui/SelectionFill';
-import { duration } from '@/design/tokens';
 import { useDrawerStore } from '@/store/drawerStore';
 import type { Folder } from '@/shared/types';
 import type { PageRowDials } from './usePageRowDials';
@@ -13,8 +10,6 @@ import type { PageRowDials } from './usePageRowDials';
 /** The two views that are not folders. Folder ids are UUIDs, so neither can be one */
 export const ALL_PAGES = 'all';
 export const UNFILED = 'unfiled';
-
-const MENU_HEIGHT = 80; // two rows plus padding
 
 interface RowProps {
   name: string;
@@ -30,7 +25,7 @@ interface RowProps {
   icon?: typeof FolderIcon;
 }
 
-/** One line of the folder list. A folder's own also has a right-click menu: Rename and Delete */
+/** One line of the folder list. A folder's own also has its right-click menu (FolderOptions) */
 const FolderRow: React.FC<RowProps> = ({
   name,
   count,
@@ -41,32 +36,8 @@ const FolderRow: React.FC<RowProps> = ({
   folder,
   icon: Icon = FolderIcon,
 }) => {
-  const anchorRef = useRef<HTMLSpanElement>(null);
   const [renaming, setRenaming] = useState(false);
   const renameFolder = useDrawerStore((s) => s.renameFolder);
-  const deleteFolder = useDrawerStore((s) => s.deleteFolder);
-  const menu = useContextMenu(anchorRef, {
-    row: '[data-folder-row]',
-    height: MENU_HEIGHT,
-    enabled: !!folder,
-  });
-
-  // Delete is held, as everywhere; the folder's pages stay, in no folder
-  const [holding, setHolding] = useState(false);
-  const holdTimer = useRef<ReturnType<typeof setTimeout>>();
-  const startHold = () => {
-    if (holding || !folder) return;
-    setHolding(true);
-    holdTimer.current = setTimeout(() => void deleteFolder(folder.id), duration.hold);
-  };
-  const stopHold = () => {
-    clearTimeout(holdTimer.current);
-    setHolding(false);
-  };
-  useEffect(() => {
-    if (!menu.open) stopHold();
-  }, [menu.open]);
-  useEffect(() => () => clearTimeout(holdTimer.current), []);
 
   return (
     <div
@@ -75,7 +46,6 @@ const FolderRow: React.FC<RowProps> = ({
       data-drop-name={drop === undefined ? undefined : name}
       className="group/folder relative rounded-control px-2"
     >
-      <span ref={anchorRef} hidden />
       {selected && <SelectionFill dials={dials} place="folder" />}
       {renaming && folder ? (
         <div className="flex gap-2 py-1">
@@ -106,42 +76,22 @@ const FolderRow: React.FC<RowProps> = ({
             }`}
           >
             <Icon size={16} strokeWidth={1.5} aria-hidden className="shrink-0" />
-            <span className="truncate">{name}</span>
+            <span data-folder-title className="truncate">
+              {name}
+            </span>
           </span>
           <span className={`text-caption tabular-nums ${selected ? 'text-primary' : 'text-muted'}`}>
             {count}
           </span>
         </button>
       )}
-      <ContextMenu menu={menu} label="Folder options">
-        <MenuItem
-          keyNav={menu.keyNav}
-          onClick={() => {
-            menu.close();
-            setRenaming(true);
-          }}
-        >
-          Rename
-        </MenuItem>
-        <HoldButton
-          variant="menuitem"
-          label="Delete"
-          keyNav={menu.keyNav}
-          holding={holding}
-          holdMs={duration.hold}
-          onPointerDown={(e) => {
-            if (e.button === 0) startHold();
-          }}
-          onPointerUp={stopHold}
-          onPointerLeave={stopHold}
-          onPointerCancel={stopHold}
-          onKeyDown={(e) => {
-            if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) startHold();
-          }}
-          onKeyUp={stopHold}
-          onBlur={stopHold}
+      {folder && (
+        <FolderOptions
+          folderId={folder.id}
+          row="[data-folder-row]"
+          onRename={() => setRenaming(true)}
         />
-      </ContextMenu>
+      )}
     </div>
   );
 };

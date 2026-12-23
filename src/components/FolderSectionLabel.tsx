@@ -1,0 +1,63 @@
+import React, { useState } from 'react';
+import { useDrawerStore } from '@/store/drawerStore';
+import { ChevronDownIcon } from '@/shared/ChevronDownIcon';
+import { FolderOptions } from './FolderOptions';
+import { RenameField } from './ui/RenameField';
+import styles from './HighlightsDrawer.module.css';
+
+interface FolderSectionLabelProps {
+  folderId: string | null; // null: the pages in no folder, which have no menu
+  name: string;
+  collapsed: boolean;
+  onToggle: () => void;
+}
+
+/**
+ * The label over a folder's pages in the drawer's list, pinned while they scroll. A click folds the
+ * section; a right-click on a folder's own opens its menu.
+ */
+export const FolderSectionLabel: React.FC<FolderSectionLabelProps> = ({
+  folderId,
+  name,
+  collapsed,
+  onToggle,
+}) => {
+  const [renaming, setRenaming] = useState(false);
+  const renameFolder = useDrawerStore((s) => s.renameFolder);
+
+  return (
+    <div
+      role="button"
+      aria-expanded={!collapsed}
+      data-folder-label
+      className={`${styles.folderLabel} text-muted hover:text-primary cursor-pointer text-compact transition-colors`}
+      onClick={onToggle}
+    >
+      <ChevronDownIcon
+        size={16}
+        className={`${styles.folderChevron} ${collapsed ? styles.folderChevronCollapsed : ''}`}
+      />
+      {renaming && folderId ? (
+        <RenameField
+          title={name}
+          size="compact"
+          active={false}
+          onDone={(next) => {
+            setRenaming(false);
+            if (next) void renameFolder(folderId, next);
+          }}
+        />
+      ) : (
+        <span data-folder-title>{name}</span>
+      )}
+      {folderId && (
+        <FolderOptions
+          folderId={folderId}
+          row="[data-folder-label]"
+          hint
+          onRename={() => setRenaming(true)}
+        />
+      )}
+    </div>
+  );
+};

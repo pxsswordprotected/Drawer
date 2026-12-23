@@ -1,3 +1,17 @@
+/* A folder's open menu: over the labels after it, and never dimmed with its row */
+.folderLabel:has([data-context-menu]) {
+  z-index: 30;
+}
+
+.highlightList > * > * > [data-context-menu] {
+  opacity: 1;
+}
+
+.folderHeader:has([data-context-menu]) {
+  z-index: 30;
+  opacity: 1;
+}
+
 /* Drawer entrance animation - ease-out-quint for entering elements */
 @keyframes drawerEnter {
   from {

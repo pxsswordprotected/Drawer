@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 interface Props {
   /** The title as it is shown now */
   title: string;
-  /** body: the drawer's titles. title: the library's */
-  size: 'body' | 'title';
+  /** compact: the drawer's folder labels. body: its titles. title: the library's */
+  size: 'compact' | 'body' | 'title';
   /** At the weight of the selected or expanded item */
   active: boolean;
   /** The new title, trimmed; null if it was cancelled or left as it was */
@@ -64,7 +64,7 @@ export function RenameField({ title, size, active, onDone }: Props) {
       // a classic one appearing while it is measured would narrow the text, wrap it onto an
       // extra line and leave an empty last line behind
       className={`relative block w-full resize-none overflow-hidden rounded-tight bg-control text-primary ring-4 ring-edge outline-none ${
-        size === 'body' ? 'text-body' : 'text-title'
+        size === 'compact' ? 'text-compact' : size === 'body' ? 'text-body' : 'text-title'
       } ${active ? 'font-active' : 'font-default'}`}
     />
   );
