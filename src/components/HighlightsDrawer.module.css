@@ -311,14 +311,14 @@
 /* A page's open options menu is being used: its group is never dimmed behind it, and sits above the
    groups after it. Groups become stacking contexts while they animate in (the stagger's end state
    keeps a transform), which trapped the menu's own z-index and let the next page's title paint over it. */
-.highlightList > * > * > *:has([data-page-menu]) {
+.highlightList > * > * > *:has([data-context-menu]) {
   position: relative;
   z-index: 30;
 }
 
-.highlightList > * > * > *:has([data-page-menu]),
-.highlightList[data-has-expanded] > * > * > *:has([data-page-menu]),
-.highlightList[data-group-expanded] [data-page-header]:has([data-page-menu]) {
+.highlightList > * > * > *:has([data-context-menu]),
+.highlightList[data-has-expanded] > * > * > *:has([data-context-menu]),
+.highlightList[data-group-expanded] [data-page-header]:has([data-context-menu]) {
   opacity: 1;
 }
 

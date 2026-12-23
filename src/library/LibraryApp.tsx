@@ -25,6 +25,10 @@ import {
 } from './search';
 import { markHits } from './searchMarks';
 import { usePageRowDials } from './usePageRowDials';
+import { ALL_PAGES, UNFILED, FolderNav } from './FolderNav';
+import { startPageDrag } from './dragPage';
+import { PanelLeft } from 'lucide-react';
+import { IconButton } from '@/components/ui/IconButton';
 
 // "1 May 2026", "20 Dec 2026", "3 Sept 2026": day, short month, year, whatever the browser's language
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -65,6 +69,7 @@ function savedPages(highlights: Highlight[], pageTitles: PageTitles): SavedPage[
 }
 
 const ROWS_PER_DRAW = 50;
+const FOLDERS_KEY = 'drawer:library-folders'; // 'closed' while the sidebar is put away
 
 export const LibraryApp: React.FC = () => {
   const allHighlights = useDrawerStore((s) => s.allHighlights);
@@ -73,6 +78,33 @@ export const LibraryApp: React.FC = () => {
   const siteFolders = useDrawerStore((s) => s.siteFolders);
   const isLoading = useDrawerStore((s) => s.isLoading);
   const pages = useMemo(() => savedPages(allHighlights, pageTitles), [allHighlights, pageTitles]);
+  const setSiteFolder = useDrawerStore((s) => s.setSiteFolder);
+  const [foldersOpen, setFoldersOpen] = useState(
+    () => localStorage.getItem(FOLDERS_KEY) !== 'closed'
+  );
+  const toggleFolders = () => {
+    localStorage.setItem(FOLDERS_KEY, foldersOpen ? 'closed' : 'open');
+    setFoldersOpen(!foldersOpen);
+  };
+  const names = useMemo(() => new Map(folders.map((f) => [f.id, f.name])), [folders]);
+  const [chosenView, setView] = useState(ALL_PAGES);
+  // A deleted folder's view falls back to everything
+  const view =
+    chosenView === ALL_PAGES || chosenView === UNFILED || names.has(chosenView)
+      ? chosenView
+      : ALL_PAGES;
+  const viewName = view === ALL_PAGES ? undefined : view === UNFILED ? 'Unfiled' : names.get(view);
+  const { inView, folderCounts } = useMemo(() => {
+    const folderCounts = new Map<string, number>([[ALL_PAGES, pages.length]]);
+    const inView: SavedPage[] = [];
+    for (const page of pages) {
+      const folder = siteFolders[page.url];
+      const at = names.has(folder) ? folder : UNFILED;
+      folderCounts.set(at, (folderCounts.get(at) ?? 0) + 1);
+      if (view === ALL_PAGES || view === at) inView.push(page);
+    }
+    return { inView, folderCounts };
+  }, [pages, siteFolders, names, view]);
   const [typed, setTyped] = useState('');
   // The box shows each keystroke at once; the results follow in a render typing can interrupt
   const query = useDeferredValue(typed);
@@ -83,10 +115,10 @@ export const LibraryApp: React.FC = () => {
   const [cuesOff, setCuesOff] = useState<ReadonlySet<string>>(new Set());
   const searching = query.trim() !== '' || colors.length > 0;
   if (!searching && cuesOff.size) setCuesOff(new Set());
-  const index = useMemo(() => {
-    const names = new Map(folders.map((folder) => [folder.id, folder.name]));
-    return buildIndex(pages, (url) => names.get(siteFolders[url]));
-  }, [pages, folders, siteFolders]);
+  const index = useMemo(
+    () => buildIndex(inView, (url) => names.get(siteFolders[url])),
+    [inView, names, siteFolders]
+  );
   const { tier, results, counts, total, partial, cues, hits } = useMemo(
     () => searchPages(index, query, scope, cuesOff, colors),
     [index, query, scope, cuesOff, colors]
@@ -108,15 +140,15 @@ export const LibraryApp: React.FC = () => {
 
   // A long list is drawn a screenful or several at a time: more as the end comes near. Any change
   // to the search starts over, and the selected row is always among those drawn.
-  const view = `${query}\n${scope}\n${colors}\n${[...cuesOff]}`;
-  const [drawn, setDrawn] = useState({ view: '', rows: ROWS_PER_DRAW });
-  const rows = drawn.view === view ? drawn.rows : ROWS_PER_DRAW;
+  const listKey = `${view}\n${query}\n${scope}\n${colors}\n${[...cuesOff]}`;
+  const [drawn, setDrawn] = useState({ key: '', rows: ROWS_PER_DRAW });
+  const rows = drawn.key === listKey ? drawn.rows : ROWS_PER_DRAW;
   const listed = results.slice(0, selected ? Math.max(rows, results.indexOf(selected) + 1) : rows);
   const drawMore = () => {
     const nav = navRef.current!;
     const left = nav.scrollHeight - nav.scrollTop - nav.clientHeight;
     if (left < nav.clientHeight && listed.length < results.length) {
-      setDrawn({ view, rows: listed.length + ROWS_PER_DRAW });
+      setDrawn({ key: listKey, rows: listed.length + ROWS_PER_DRAW });
     }
   };
 
@@ -137,7 +169,7 @@ export const LibraryApp: React.FC = () => {
   // New results are read from the top
   useEffect(() => {
     navRef.current?.scrollTo({ top: 0 });
-  }, [searching, query, scope, colors, cuesOff]);
+  }, [view, searching, query, scope, colors, cuesOff]);
 
   // The selected row shows its whole title and the one before it folds back to two lines, so rows
   // change height. Where the clicked row sat is kept, and put back once the new heights are laid
@@ -161,118 +193,173 @@ export const LibraryApp: React.FC = () => {
 
   return (
     <div ref={rootRef} className="h-screen px-12 pt-12 flex overflow-hidden">
-      {/* isolate: what the selected row's tint lies behind */}
-      <aside className="relative isolate w-library-list shrink-0 flex flex-col min-h-0">
-        <SearchRow
-          query={typed}
-          onQueryChange={setTyped}
-          scope={scope}
-          onScopeChange={setScope}
-          colors={colors}
-          onColorsChange={setColors}
-          counts={counts}
-        />
-        <nav
-          ref={navRef}
-          aria-label="Saved pages"
-          onScroll={drawMore}
-          // The negative margins and matching padding move nothing: they give a row's tint, rename
-          // ring and copy wash room inside the scroll box, which would otherwise cut them off
-          className="group/nav -mx-2 -mt-3 flex-1 min-h-0 overflow-y-auto scrollbar-hide px-2 pt-3 pb-12"
-        >
-          {/* What the search did beyond the words as typed: said quietly, above what it found */}
-          {(cues.length > 0 || tier === 'close' || partial) && (
-            <div className="text-body text-muted">
-              {tier === 'close' && <p>Showing close matches</p>}
-              {partial && (
-                <p className="break-words">
-                  Matched {partial.matched} of {partial.of} words
-                  {partial.missing.length > 0 &&
-                    ` — not found: ${partial.missing.map((word) => `“${word}”`).join(', ')}`}
-                </p>
-              )}
-              {cues.length > 0 && (
-                <div className="flex flex-wrap gap-x-3">
-                  <span>Also matching</span>
-                  {cues.map((cue) => (
-                    <TextAction key={cue.key} pressed={cue.on} onClick={() => toggleCue(cue.key)}>
-                      {cue.label}
-                    </TextAction>
-                  ))}
+      <div className="flex min-h-0 shrink-0 flex-col">
+        {/* The search stays put and keeps its width whether the folders are out or not */}
+        <div className="relative w-library-list">
+          {/* kept off-scale: the sidebar toggle sits in the page's gutter, level with the input */}
+          <div className="absolute -left-[38px] -top-[2px]">
+            <IconButton
+              label={foldersOpen ? 'Hide folders' : 'Show folders'}
+              title={foldersOpen ? 'Hide folders' : 'Show folders'}
+              aria-expanded={foldersOpen}
+              active={foldersOpen}
+              onClick={toggleFolders}
+            >
+              <PanelLeft size={16} strokeWidth={1.5} />
+            </IconButton>
+          </div>
+          <SearchRow
+            query={typed}
+            onQueryChange={setTyped}
+            scope={scope}
+            onScopeChange={setScope}
+            colors={colors}
+            onColorsChange={setColors}
+            counts={counts}
+            within={viewName}
+          />
+        </div>
+        <div className="flex min-h-0 flex-1">
+          {foldersOpen && (
+            <FolderNav
+              folders={folders}
+              counts={folderCounts}
+              view={view}
+              onView={setView}
+              dials={rowDials}
+            />
+          )}
+          {/* isolate: what the selected row's tint lies behind */}
+          <aside className="relative isolate w-library-list shrink-0 flex flex-col min-h-0">
+            <nav
+              ref={navRef}
+              aria-label="Saved pages"
+              onScroll={drawMore}
+              // The negative margins and matching padding move nothing: they give a row's tint, rename
+              // ring and copy wash room inside the scroll box, which would otherwise cut them off
+              className="group/nav -mx-2 -mt-3 flex-1 min-h-0 overflow-y-auto scrollbar-hide px-2 pt-3 pb-12"
+            >
+              {/* What the search did beyond the words as typed: said quietly, above what it found */}
+              {(cues.length > 0 || tier === 'close' || partial) && (
+                <div className="text-body text-muted">
+                  {tier === 'close' && <p>Showing close matches</p>}
+                  {partial && (
+                    <p className="break-words">
+                      Matched {partial.matched} of {partial.of} words
+                      {partial.missing.length > 0 &&
+                        ` — not found: ${partial.missing.map((word) => `“${word}”`).join(', ')}`}
+                    </p>
+                  )}
+                  {cues.length > 0 && (
+                    <div className="flex flex-wrap gap-x-3">
+                      <span>Also matching</span>
+                      {cues.map((cue) => (
+                        <TextAction
+                          key={cue.key}
+                          pressed={cue.on}
+                          onClick={() => toggleCue(cue.key)}
+                        >
+                          {cue.label}
+                        </TextAction>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
-          )}
-          {listed.map(({ page, matches, nearby }) => (
-            <PageRow
-              key={page.url}
-              page={page}
-              selected={page.url === shownUrl}
-              dials={rowDials}
-              onSelect={(row) => selectPage(page.url, row)}
-              // Under Pages the page itself is the match, so its row keeps the highlight count
-              matches={searching && scope !== 'pages' ? matches : undefined}
-              nearby={nearby}
-            />
-          ))}
-          {!isLoading && pages.length === 0 && (
-            <p className="text-body text-muted">No saved pages yet</p>
-          )}
-          {/* Never a dead end: point at the scope that does match, or at ways into the library */}
-          {pages.length > 0 && results.length === 0 && (
-            // 12px, which with the 20px under the scopes is 32px
-            <div className="mt-3 flex flex-col items-start gap-2 text-body text-muted">
-              <p className="break-words">
-                {scope && total
-                  ? `No matches in ${SCOPE_LABELS[scope]} for “${query.trim()}”.`
-                  : !query.trim()
-                    ? `No ${colors.join(' or ')} highlights.`
-                    : colors.length
-                      ? `Nothing matches “${query.trim()}” in ${colors.join(' or ')} highlights.`
-                      : `Nothing matches “${query.trim()}”.`}
-              </p>
-              {scope && total > 0 ? (
-                <TextAction onClick={() => setScope(null)}>Show all {total}</TextAction>
-              ) : (
-                <>
-                  {colors.length > 0 && query.trim() !== '' && (
-                    <TextAction onClick={() => setColors([])}>Search every color</TextAction>
-                  )}
-                  {suggestions.map((suggestion) => (
-                    <TextAction
-                      key={suggestion.label}
-                      onClick={() => {
-                        setScope(null);
-                        setColors(suggestion.color ? [suggestion.color] : []);
-                        setTyped(suggestion.query ?? '');
-                      }}
-                    >
-                      Browse {suggestion.label} ({suggestion.count})
-                    </TextAction>
-                  ))}
-                  <TextAction
-                    onClick={() => {
-                      setScope(null);
-                      setColors([]);
-                      setTyped('');
-                    }}
-                  >
-                    Clear search
-                  </TextAction>
-                </>
+              {listed.map(({ page, matches, nearby }) => (
+                <PageRow
+                  key={page.url}
+                  page={page}
+                  selected={page.url === shownUrl}
+                  dials={rowDials}
+                  onSelect={(row) => selectPage(page.url, row)}
+                  onTitlePress={(press, row, summary) =>
+                    startPageDrag(
+                      press,
+                      row,
+                      {
+                        title: page.title,
+                        summary: `${summary} · ${page.domain}`,
+                        folderId: names.has(siteFolders[page.url]) ? siteFolders[page.url] : null,
+                      },
+                      (folderId) => void setSiteFolder(page.url, folderId)
+                    )
+                  }
+                  // Under Pages the page itself is the match, so its row keeps the highlight count
+                  matches={searching && scope !== 'pages' ? matches : undefined}
+                  nearby={nearby}
+                />
+              ))}
+              {!isLoading && pages.length === 0 && (
+                <p className="text-body text-muted">No saved pages yet</p>
               )}
-            </div>
-          )}
-        </nav>
-        <ScrollMark
-          scroller={navRef}
-          drawn={listed.length}
-          total={results.length}
-          onReach={(upTo) => {
-            if (upTo > listed.length) setDrawn({ view, rows: upTo + ROWS_PER_DRAW });
-          }}
-        />
-      </aside>
+              {pages.length > 0 && inView.length === 0 && !searching && (
+                <p className="mt-3 text-body text-muted">
+                  {view === UNFILED
+                    ? 'Every page is in a folder.'
+                    : `No pages in ${viewName} yet. Drag a page’s title onto it from All pages.`}
+                </p>
+              )}
+              {/* Never a dead end: point at the scope that does match, or at ways into the library */}
+              {pages.length > 0 && results.length === 0 && (searching || inView.length > 0) && (
+                // 12px, which with the 20px under the scopes is 32px
+                <div className="mt-3 flex flex-col items-start gap-2 text-body text-muted">
+                  <p className="break-words">
+                    {scope && total
+                      ? `No matches in ${SCOPE_LABELS[scope]} for “${query.trim()}”.`
+                      : !query.trim()
+                        ? `No ${colors.join(' or ')} highlights.`
+                        : colors.length
+                          ? `Nothing matches “${query.trim()}” in ${colors.join(' or ')} highlights.`
+                          : `Nothing matches “${query.trim()}”${viewName ? ` in ${viewName}` : ''}.`}
+                  </p>
+                  {viewName && (
+                    <TextAction onClick={() => setView(ALL_PAGES)}>Search all pages</TextAction>
+                  )}
+                  {scope && total > 0 ? (
+                    <TextAction onClick={() => setScope(null)}>Show all {total}</TextAction>
+                  ) : (
+                    <>
+                      {colors.length > 0 && query.trim() !== '' && (
+                        <TextAction onClick={() => setColors([])}>Search every color</TextAction>
+                      )}
+                      {suggestions.map((suggestion) => (
+                        <TextAction
+                          key={suggestion.label}
+                          onClick={() => {
+                            setScope(null);
+                            setColors(suggestion.color ? [suggestion.color] : []);
+                            setTyped(suggestion.query ?? '');
+                          }}
+                        >
+                          Browse {suggestion.label} ({suggestion.count})
+                        </TextAction>
+                      ))}
+                      <TextAction
+                        onClick={() => {
+                          setScope(null);
+                          setColors([]);
+                          setTyped('');
+                        }}
+                      >
+                        Clear search
+                      </TextAction>
+                    </>
+                  )}
+                </div>
+              )}
+            </nav>
+            <ScrollMark
+              scroller={navRef}
+              drawn={listed.length}
+              total={results.length}
+              onReach={(upTo) => {
+                if (upTo > listed.length) setDrawn({ key: listKey, rows: upTo + ROWS_PER_DRAW });
+              }}
+            />
+          </aside>
+        </div>
+      </div>
 
       {/* The scroll box fills everything between the page list and the right margin; the column
           sits in the middle of it, up to 800px wide, and shrinks with the window. px-8 keeps it off

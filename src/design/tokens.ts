@@ -87,6 +87,7 @@ export const size = {
   toolbar: 28,
   'drawer-w': 376,
   'drawer-h': 270,
+  'library-folders': 176,
   'library-list': 384,
   'library-column': 800,
 } as const;

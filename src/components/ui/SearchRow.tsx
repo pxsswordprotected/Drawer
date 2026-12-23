@@ -25,6 +25,8 @@ interface Props {
   colors: readonly ColorName[];
   onColorsChange: (colors: ColorName[]) => void;
   counts: Record<Scope, number>;
+  /** The folder being searched, when not everything is */
+  within?: string;
 }
 
 /**
@@ -45,6 +47,7 @@ export const SearchRow: React.FC<Props> = ({
   colors,
   onColorsChange,
   counts,
+  within,
 }) => {
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -93,6 +96,7 @@ export const SearchRow: React.FC<Props> = ({
   const searched = [
     colors.length === 1 ? colors[0] : '',
     scope ?? (colors.length ? 'highlights' : ''),
+    within ? `in ${within}` : '',
   ]
     .filter(Boolean)
     .join(' ');

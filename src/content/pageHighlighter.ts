@@ -1886,7 +1886,12 @@ export function paintQuote(element: HTMLElement, id: string, color: string): voi
   range.selectNodeContents(element);
   applyHighlightToRange(range, id, color, false);
   watchLayout();
+  // The library's columns resize without the window: showing or hiding the folders does
+  quoteSizes ??= new ResizeObserver(scheduleRelayout);
+  quoteSizes.observe(element);
 }
+
+let quoteSizes: ResizeObserver | null = null;
 
 export function forgetQuote(id: string): void {
   pictures.delete(id);

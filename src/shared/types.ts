@@ -78,6 +78,7 @@ export type WriteOp =
   | { type: 'setHighlightColor'; highlightId: string; color: string }
   | { type: 'setPageTitle'; url: string; title: string } // empty title: back to the saved one
   | { type: 'createFolder'; folder: Folder }
+  | { type: 'renameFolder'; id: string; name: string }
   | { type: 'deleteFolder'; id: string } // its pages go back to no folder
   | { type: 'setSiteFolder'; url: string; folderId: string | null } // null: out of its folder
   | {

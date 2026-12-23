@@ -283,6 +283,12 @@ async function applyWrite(op: WriteOp): Promise<WriteResult> {
     }
     case 'createFolder':
       return backend.set({ [folderKey(op.folder.id)]: op.folder });
+    case 'renameFolder': {
+      const folder = (await backend.get([folderKey(op.id)]))[folderKey(op.id)] as Folder | undefined;
+      const name = op.name.trim();
+      if (!folder || !name) return;
+      return backend.set({ [folderKey(op.id)]: { ...folder, name } });
+    }
     case 'deleteFolder': {
       const items = await backend.get(null);
       const pointers = Object.keys(items).filter(

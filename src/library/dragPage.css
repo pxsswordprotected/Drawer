@@ -1,0 +1,17 @@
+/* While a page is being dragged (dragPage.ts) */
+html[data-page-drag],
+html[data-page-drag] * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+/* The row it was lifted from */
+[data-dragged] {
+  opacity: 0.4;
+}
+
+/* The folder that letting go would put it in */
+[data-drop-over] {
+  background-color: theme('backgroundColor.row-selected');
+  box-shadow: inset 0 0 0 1px theme('borderColor.edge');
+}

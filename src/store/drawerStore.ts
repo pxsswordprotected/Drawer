@@ -59,6 +59,7 @@ export interface DrawerState {
   deletePageGroup: (url: string) => Promise<void>;
   setPageTitle: (url: string, title: string) => Promise<void>;
   createFolder: (name: string) => Promise<void>;
+  renameFolder: (id: string, name: string) => Promise<void>;
   deleteFolder: (id: string) => Promise<void>;
   setSiteFolder: (url: string, folderId: string | null) => Promise<void>;
   addNote: (highlightId: string, text: string) => Promise<void>;
@@ -279,6 +280,8 @@ export const useDrawerStore = create<DrawerState>((set, get) => ({
       folder: { id: crypto.randomUUID(), name: trimmed, timestamp: Date.now() },
     });
   },
+  renameFolder: (id: string, name: string) =>
+    storageService.write({ type: 'renameFolder', id, name }),
   deleteFolder: (id: string) => storageService.write({ type: 'deleteFolder', id }),
   setSiteFolder: (url: string, folderId: string | null) =>
     storageService.write({ type: 'setSiteFolder', url, folderId }),

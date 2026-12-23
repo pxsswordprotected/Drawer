@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 
 import styles from './ScrollMark.module.css';
 
 const BOTTOM_GAP = 16; // where the rail ends, from the bottom of the box; it starts with the list
+const GUTTER = 48; // the space left of the list, where the mark lives (px-12, or the gap by folders)
 const FADE = 32; // an edge fade's height (h-8), and the scrolling it takes to come in fully
 const SCROLL_END_MS = 250; // no scrolling for this long and it has stopped; spans a wheel's notches
 const INTENT_MS = 200; // scrolling this soon after a wheel, touch or key is the reader's own
@@ -141,13 +142,16 @@ export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
       if (next) wake();
       else rest();
     };
-    // Anywhere in the gutter beside the list: none of the list itself, where titles are clicked
+    // Anywhere in the gutter beside the list: none of the list itself, where titles are clicked,
+    // nor of what lies beyond the gutter
     const pointed = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
       const { top, bottom } = box.getBoundingClientRect();
+      const edge = list.getBoundingClientRect().left;
       setNear(
         !railRef.current!.hidden &&
-          e.clientX < list.getBoundingClientRect().left &&
+          e.clientX < edge &&
+          e.clientX >= edge - GUTTER &&
           e.clientY >= top &&
           e.clientY <= bottom
       );

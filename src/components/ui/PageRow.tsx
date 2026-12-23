@@ -4,6 +4,7 @@ import { previewTargets } from '@/components/pagePreview';
 import styles from '@/components/HighlightsDrawer.module.css';
 import { useDrawerStore } from '@/store/drawerStore';
 import { RenameField } from './RenameField';
+import { SelectionFill } from './SelectionFill';
 import { isLinkModifier, openSavedPage } from '@/shared/openPage';
 import type { PageRowDials } from '@/library/usePageRowDials';
 import { isWebUrl } from '@/shared/pageUrl';
@@ -27,7 +28,9 @@ export const PageRow: React.FC<{
   nearby?: number;
   /** The tunable parts of the row's look */
   dials: PageRowDials;
-}> = ({ page, selected, onSelect, matches, nearby = 0, dials }) => {
+  /** The title was pressed and may be dragged: see dragPage.ts */
+  onTitlePress?: (press: React.PointerEvent, row: HTMLElement, summary: string) => void;
+}> = ({ page, selected, onSelect, matches, nearby = 0, dials, onTitlePress }) => {
   const [renaming, setRenaming] = useState(false);
   const setPageTitle = useDrawerStore((s) => s.setPageTitle);
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -59,27 +62,7 @@ export const PageRow: React.FC<{
       className={`${styles.libraryRow} group/row relative py-[var(--row-pad)] first:pt-0 border-b border-etched shadow-etch-lip`}
       style={{ '--row-pad': `${dials.rowPadding}px` } as React.CSSProperties}
     >
-      {/* The selected row's tint, as a Mac list marks its selection. It runs past the text on each
-          side (12px above the first row, which has no space of its own there) and lies behind the
-          whole list: the list's parent is its stacking context */}
-      {selected && (
-        <span
-          aria-hidden
-          // Outlined, it reaches 1px up and down, to where the lines above and below the row run
-          className={`absolute -z-10 group-first/row:-top-3 ${
-            dials.outlineSelected
-              ? '-inset-y-px border border-etched shadow-etch-outline'
-              : 'inset-y-0'
-          }`}
-          // kept: live values while the row is being tuned (usePageRowDials)
-          style={{
-            left: -dials.sideReach,
-            right: -dials.sideReach,
-            borderRadius: dials.corners,
-            background: dials.tint,
-          }}
-        />
-      )}
+      {selected && <SelectionFill dials={dials} place="page" />}
       {renaming ? (
         <RenameField
           title={page.title}
@@ -101,12 +84,20 @@ export const PageRow: React.FC<{
           }}
           aria-current={selected || undefined}
           className="block w-full text-left after:absolute after:inset-0"
+          // Only the title is a handle: the rest of the row just selects
+          onPointerDown={(e) => {
+            if (!onTitlePress || e.button !== 0 || e.pointerType === 'touch') return;
+            if (isLinkModifier(e) || e.ctrlKey) return;
+            const title = e.currentTarget.firstElementChild!.getBoundingClientRect();
+            if (e.clientY > title.bottom || e.clientY < title.top) return;
+            onTitlePress(e, e.currentTarget.parentElement!, summary);
+          }}
         >
           <span
             data-page-title
             data-hit="title"
             title={selected ? undefined : page.title}
-            className={`text-title transition-colors duration-fast ${
+            className={`select-none text-title transition-colors duration-fast ${
               linkable
                 ? 'group-data-[link-mod]/nav:group-hover/row:underline group-data-[link-mod]/nav:group-hover/row:underline-offset-4'
                 : ''
