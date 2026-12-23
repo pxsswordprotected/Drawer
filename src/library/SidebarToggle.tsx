@@ -4,6 +4,8 @@ import { IconButton } from '@/components/ui/IconButton';
 import { line } from '@/design/tokens';
 import { useFlyout } from './useFlyoutDials';
 
+const GUTTER = 48; // the space left of the list (px-12)
+
 interface Props {
   /** The sidebar is kept open, in its own column */
   docked: boolean;
@@ -22,8 +24,8 @@ const busy = (area: HTMLElement) =>
 /**
  * The sidebar's button in the page's top left. A click keeps the sidebar open or puts it away.
  * While it is away, resting the mouse on the button peeks at it: it comes out over the page,
- * moving nothing, and goes as soon as the pointer is elsewhere. A page being dragged opens it the
- * same way, to be dropped on a folder.
+ * moving nothing, and goes as soon as the pointer is elsewhere. A page being dragged opens it from
+ * anywhere in the gutter at the window's left, to be dropped on a folder.
  */
 export function SidebarToggle({ docked, onToggle, column, children }: Props) {
   const areaRef = useRef<HTMLDivElement>(null);
@@ -31,6 +33,16 @@ export function SidebarToggle({ docked, onToggle, column, children }: Props) {
   const [peek, setPeek] = useState<number | null>(null);
   const peeking = !docked && peek !== null;
   const { shadow, keepOpen } = useFlyout();
+
+  useEffect(() => {
+    if (docked) return;
+    const onDrag = (e: PointerEvent) => {
+      if (e.clientX >= GUTTER || !document.documentElement.hasAttribute('data-page-drag')) return;
+      setPeek(column.current!.getBoundingClientRect().top);
+    };
+    window.addEventListener('pointermove', onDrag);
+    return () => window.removeEventListener('pointermove', onDrag);
+  }, [docked, column]);
 
   // Tuning it on the dev server: it stays out while the pointer is away at the dials
   useEffect(() => {
