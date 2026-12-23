@@ -84,7 +84,7 @@ export const PageRow: React.FC<{
         <RenameField
           title={page.title}
           size="title"
-          active={selected}
+          active={false}
           onDone={(next) => {
             setRenaming(false);
             if (next !== null) void setPageTitle(page.url, next);
@@ -112,7 +112,7 @@ export const PageRow: React.FC<{
                 : ''
             } ${
               selected
-                ? 'block font-active text-primary'
+                ? 'block text-primary'
                 : 'line-clamp-2 text-muted group-hover/row:text-primary'
             }`}
           >

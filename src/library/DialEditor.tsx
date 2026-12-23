@@ -1,5 +1,5 @@
-// The DialKit panel. Loaded by main.tsx in development only, so it and its styles stay out of
-// production builds.
+// The DialKit panel. Loaded by main.tsx on the dev server only, so it and its styles stay out of
+// every build.
 import { DialRoot } from 'dialkit';
 import 'dialkit/styles.css';
 

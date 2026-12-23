@@ -8,9 +8,10 @@ import { Agentation } from 'agentation';
 import { LibraryApp } from './LibraryApp';
 import { useDrawerStore } from '@/store/drawerStore';
 
-// Development only: the import is dropped from production builds
-const DialEditor =
-  process.env.NODE_ENV === 'development' ? React.lazy(() => import('./DialEditor')) : null;
+// The dev server only (`npm run dev`), where the panel can save: the import is dropped from every
+// build. Its stylesheet makes each style recalculation many times slower, which the highlight
+// quotes, measured line by line, turn into a long freeze on picking a page
+const DialEditor = import.meta.hot ? React.lazy(() => import('./DialEditor')) : null;
 
 void useDrawerStore.getState().loadAllHighlights();
 

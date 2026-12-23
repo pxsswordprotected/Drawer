@@ -2,7 +2,8 @@ import { useDialKit, type DialConfig } from 'dialkit';
 
 /**
  * Live controls for the library's page rows and the selected row's tint. These are the values the
- * rows use, in production too; "Save changes" in the panel (`npm run dev`) rewrites them.
+ * rows use, in builds too; the panel is on the dev server (`npm run dev`), where "Save changes"
+ * rewrites them.
  * Temporary: once settled, move them to tokens and the row's classes, and remove DialKit.
  */
 const config = {
@@ -23,7 +24,7 @@ export interface PageRowDials {
   outlineSelected: boolean;
 }
 
-// What the controls start at: all there is in production, which leaves DialKit out altogether
+// What the controls start at: all there is in a build, which leaves DialKit out altogether
 const defaults: PageRowDials = {
   tint: config.tint,
   corners: config.corners[0],
@@ -37,5 +38,4 @@ function useLiveDials(): PageRowDials {
   return useDialKit('Page row', config, { id: 'page-row' });
 }
 
-export const usePageRowDials: () => PageRowDials =
-  process.env.NODE_ENV === 'development' ? useLiveDials : () => defaults;
+export const usePageRowDials: () => PageRowDials = import.meta.hot ? useLiveDials : () => defaults;
