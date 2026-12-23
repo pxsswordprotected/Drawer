@@ -58,7 +58,7 @@ The one other case is a word a search matched: it looks two steps heavier (like 
 ## Space, radius, depth
 
 - Steps: 4, 8, 12, 16, 24, 32, 48. `drawer-inset` (38px) is the drawer list's side padding and nothing else.
-- `rounded-control` for controls, `rounded-panel` for the containers around them, `rounded-tight` for checkboxes and the search token.
+- `rounded-control` for controls, `rounded-panel` for the containers around them, `rounded-tight` for checkboxes and the search token. Menus of options (right-click menus, the add-page dropdown) sit one step tighter: `rounded-control` outside, `rounded-tight` rows.
 - `shadow-bevel` for controls that sit in a surface; `shadow-bevel-raised` for controls that float on the page; `shadow-bevel-pressed` for their `:active` state.
 - `shadow-groove` for what is sunk into its surface (the checked switch, the scroll groove). `shadow-panel` for floating panels, `shadow-panel-footer` for the export bar. Pair floating ones with `ring-1 ring-edge`.
 

@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from 'react';
 
 /** `keyNav`: the menu is being driven by arrow keys, so the focused item shows */
 export const menuItemClass = (keyNav: boolean) =>
-  `block w-full cursor-pointer rounded-control px-2 py-2 text-left text-compact outline-none hover:bg-control-hover ${keyNav ? 'focus:bg-control-hover' : ''}`;
+  `block w-full cursor-pointer rounded-tight px-2 py-2 text-left text-compact outline-none hover:bg-control-hover ${keyNav ? 'focus:bg-control-hover' : ''}`;
 
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style' | 'role'> & {
   keyNav: boolean;

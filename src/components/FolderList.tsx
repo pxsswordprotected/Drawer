@@ -145,7 +145,7 @@ const AddPageRow: React.FC<{
           role="listbox"
           aria-label={`Pages to add to ${folderName}`}
           style={{ maxHeight: placement.maxHeight }}
-          className={`absolute left-0 right-0 z-10 overflow-y-auto rounded-panel bg-control p-1 shadow-bevel-raised ring-1 ring-edge [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${placement.up ? 'bottom-full mb-2' : 'top-full mt-2'}`}
+          className={`absolute left-0 right-0 z-10 overflow-y-auto rounded-control bg-control p-1 shadow-bevel-raised ring-1 ring-edge [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${placement.up ? 'bottom-full mb-2' : 'top-full mt-2'}`}
         >
           {unfiled.map((page, i) => (
             <li
@@ -157,7 +157,7 @@ const AddPageRow: React.FC<{
               onMouseDown={(e) => e.preventDefault()}
               onMouseMove={() => i !== active && setActive(i)}
               onClick={() => choose(page.url)}
-              className={`cursor-pointer truncate rounded-control px-2 py-2 text-compact text-primary ${i === active ? 'bg-control-hover' : ''}`}
+              className={`cursor-pointer truncate rounded-tight px-2 py-2 text-compact text-primary ${i === active ? 'bg-control-hover' : ''}`}
             >
               {page.title}
             </li>

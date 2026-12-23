@@ -139,7 +139,7 @@ export function ContextMenu({ menu, label, fadeMs, children }: ContextMenuProps)
           transition: `opacity ${fadeMs}ms ${ease['out-expo']}`,
         }),
       }}
-      className="absolute z-30 cursor-default rounded-panel bg-control p-1 shadow-bevel-raised ring-1 ring-edge"
+      className="absolute z-30 cursor-default rounded-control bg-control p-1 shadow-bevel-raised ring-1 ring-edge"
     >
       {children}
     </div>
