@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Folder } from 'lucide-react';
 import { PageOptions } from '@/components/PageOptions';
 import { previewTargets } from '@/components/pagePreview';
 import styles from '@/components/HighlightsDrawer.module.css';
@@ -28,9 +29,11 @@ export const PageRow: React.FC<{
   nearby?: number;
   /** The tunable parts of the row's look */
   dials: PageRowDials;
+  /** The name of the folder the page is in; none: it is in no folder */
+  folder?: string;
   /** The title was pressed and may be dragged: see dragPage.ts */
   onTitlePress?: (press: React.PointerEvent, row: HTMLElement, summary: string) => void;
-}> = ({ page, selected, onSelect, matches, nearby = 0, dials, onTitlePress }) => {
+}> = ({ page, selected, onSelect, matches, nearby = 0, dials, folder, onTitlePress }) => {
   const [renaming, setRenaming] = useState(false);
   const setPageTitle = useDrawerStore((s) => s.setPageTitle);
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -111,29 +114,41 @@ export const PageRow: React.FC<{
           </span>
         </button>
       )}
-      <span className={`block mt-2 text-body ${selected ? 'text-primary' : 'text-muted'}`}>
-        {summary} ·{' '}
-        {linkable ? (
-          // Switches to the tab already showing the page, else opens it in a new tab. Shift/Alt
-          // clicks keep the browser's own behaviour (new window, download).
-          <a
-            href={page.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-hit="domain"
-            aria-label={`Open ${page.title}`}
-            onClick={(e) => {
-              if (e.button !== 0 || e.shiftKey || e.altKey) return;
-              e.preventDefault();
-              void openSavedPage(page.url);
-            }}
-            className="relative underline-offset-4 hover:underline"
-          >
-            {page.domain}
-          </a>
-        ) : (
-          <span data-hit="domain">{page.domain}</span>
-        )}
+      <span
+        className={`mt-2 flex items-center gap-2 text-body ${selected ? 'text-primary' : 'text-muted'}`}
+      >
+        <span className="min-w-0 truncate">
+          {summary} ·{' '}
+          {linkable ? (
+            // Switches to the tab already showing the page, else opens it in a new tab. Shift/Alt
+            // clicks keep the browser's own behaviour (new window, download).
+            <a
+              href={page.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-hit="domain"
+              aria-label={`Open ${page.title}`}
+              onClick={(e) => {
+                if (e.button !== 0 || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                void openSavedPage(page.url);
+              }}
+              className="relative underline-offset-4 hover:underline"
+            >
+              {page.domain}
+            </a>
+          ) : (
+            <span data-hit="domain">{page.domain}</span>
+          )}
+        </span>
+        {/* The folder the page is in. kept off-scale: a long name is cut at 144px */}
+        <span className="flex h-6 max-w-[144px] shrink-0 items-center gap-1 rounded-tight px-2 text-caption ring-1 ring-inset ring-edge">
+          <Folder size={12} strokeWidth={1.5} aria-hidden className="shrink-0" />
+          <span className="sr-only">Folder: </span>
+          <span className="truncate" data-hit={folder ? 'folder' : undefined}>
+            {folder ?? 'Unfiled'}
+          </span>
+        </span>
       </span>
       <PageOptions
         url={page.url}

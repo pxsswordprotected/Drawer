@@ -156,7 +156,7 @@ export const LibraryApp: React.FC = () => {
   const rootRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!hits.words.length) return;
-    const kinds = new Set(['title', 'domain']);
+    const kinds = new Set(['title', 'domain', 'folder']);
     if (scope === null || scope === 'highlights') kinds.add('quote');
     if (scope === null || scope === 'notes') kinds.add('note');
     return markHits(rootRef.current!, hits, kinds);
@@ -272,6 +272,7 @@ export const LibraryApp: React.FC = () => {
                   page={page}
                   selected={page.url === shownUrl}
                   dials={rowDials}
+                  folder={names.get(siteFolders[page.url])}
                   onSelect={(row) => selectPage(page.url, row)}
                   onTitlePress={(press, row, summary) =>
                     startPageDrag(
