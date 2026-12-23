@@ -78,7 +78,7 @@ const TONE_TRANSITION = `${TONE_VAR} 150ms cubic-bezier(0.19, 1, 0.22, 1)`; // t
 // Everything a mark's paint may animate between, besides its size
 const PAINT_TRANSITIONS = `${DIM_TRANSITION}, ${COLOR_TRANSITION}, ${TONE_TRANSITION}`;
 const MARK_SELECTOR = 'mark[data-highlight-id]';
-// Highlights drawn by paintQuote on an extension page: only their look, nothing to click or hold
+// Highlights drawn by paintQuote on an extension page: they can be held to delete, not clicked
 const pictures = new Set<string>();
 
 // ─── Marks leave the page's text alone ───
@@ -355,8 +355,9 @@ function attachMarkClickHandler(mark: HTMLElement, highlightId: string): void {
 
   // A click on a highlight opens it, so double/triple-click must not also select the
   // word/paragraph. Only multi-click presses are blocked; drag-selection still works.
+  // A library quote opens nothing, so there words can be picked as in any text.
   mark.addEventListener('mousedown', (e) => {
-    if (e.detail >= 2) e.preventDefault();
+    if (e.detail >= 2 && !pictures.has(highlightId)) e.preventDefault();
   });
 
   mark.addEventListener('click', (e) => {
@@ -377,6 +378,8 @@ function attachMarkClickHandler(mark: HTMLElement, highlightId: string): void {
               : 'openDrawer';
       debugLog('mark.click', { id: highlightId, detail: e.detail, result });
     }
+
+    if (pictures.has(highlightId)) return; // on the library there is nothing to open: only the hold
 
     // Block the click after a hold, drag-off, cancel, or delete
     if (isHoldInteraction || isLongPressCompleted) {
@@ -838,8 +841,8 @@ function layerCss(look: MarkLook, size: string, transition: string): string {
        padding: 0 !important;
        border: 0 !important;
        font-size: inherit !important;
-       cursor: ${pictures.has(look.id) ? 'inherit' : 'pointer'} !important;
-       pointer-events: ${pictures.has(look.id) ? 'none' : 'auto'} !important;
+       cursor: pointer !important;
+       pointer-events: auto !important;
        opacity: 1 !important;
        filter: none !important;
        mix-blend-mode: normal !important;
@@ -873,7 +876,7 @@ function markCss(look: MarkLook, color: string, selfPaint?: string): string {
        text-decoration: none !important;
        white-space: inherit !important;
        vertical-align: baseline !important;
-       cursor: ${pictures.has(look.id) ? 'inherit' : 'pointer'} !important;
+       cursor: pointer !important;
        display: inline !important;
        position: relative !important;
        inset: auto !important;
@@ -1293,7 +1296,7 @@ function layoutHighlight(id: string, animate: boolean): void {
     for (const mark of marks) setStroke(mark, '100% 100%');
   }
   for (const mark of marks) {
-    if (handled.has(mark) || pictures.has(id)) continue;
+    if (handled.has(mark)) continue;
     handled.add(mark);
     attachMarkClickHandler(mark, id);
   }
@@ -1877,8 +1880,9 @@ function logRestore(state: RestoreState, ms: number, foundText: string | null): 
 
 /**
  * Draws highlight `id`'s look over all the text in `element`: a saved quote shown on an extension
- * page (the library). It is only a picture: it is not drawn in, there is nothing to click or hold,
- * and it is redrawn when its lines rewrap. Call `forgetQuote` when the element goes.
+ * page (the library). It is not drawn in and a click opens nothing, but holding it deletes it, as
+ * on the page it came from; it is redrawn when its lines rewrap. Call `forgetQuote` when the
+ * element goes.
  */
 export function paintQuote(element: HTMLElement, id: string, color: string): void {
   pictures.add(id);
