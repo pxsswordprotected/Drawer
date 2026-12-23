@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Files, Folder as FolderIcon, Plus } from 'lucide-react';
 import { ContextMenu, useContextMenu } from '@/components/ui/ContextMenu';
 import { HoldButton } from '@/components/ui/HoldButton';
 import { MenuItem } from '@/components/ui/MenuItem';
@@ -26,6 +26,8 @@ interface RowProps {
   drop?: string;
   /** A folder of the user's: its name can be changed, and it can be deleted */
   folder?: Folder;
+  /** Left out, the drawer's folder */
+  icon?: typeof FolderIcon;
 }
 
 /** One line of the folder list. A folder's own also has a right-click menu: Rename and Delete */
@@ -37,6 +39,7 @@ const FolderRow: React.FC<RowProps> = ({
   dials,
   drop,
   folder,
+  icon: Icon = FolderIcon,
 }) => {
   const anchorRef = useRef<HTMLSpanElement>(null);
   const [renaming, setRenaming] = useState(false);
@@ -75,7 +78,9 @@ const FolderRow: React.FC<RowProps> = ({
       <span ref={anchorRef} hidden />
       {selected && <SelectionFill dials={dials} place="folder" />}
       {renaming && folder ? (
-        <div className="py-1">
+        <div className="flex gap-2 py-1">
+          {/* mt-1 centers the 16px icon on the field's first 24px line */}
+          <Icon size={16} strokeWidth={1.5} aria-hidden className="mt-1 shrink-0 text-muted" />
           <RenameField
             title={folder.name}
             size="body"
@@ -96,11 +101,12 @@ const FolderRow: React.FC<RowProps> = ({
           className="flex h-8 w-full items-center gap-2 text-left text-body after:absolute after:inset-0"
         >
           <span
-            className={`min-w-0 flex-1 truncate transition-colors duration-fast ${
+            className={`flex min-w-0 flex-1 items-center gap-2 transition-colors duration-fast ${
               selected ? 'text-primary' : 'text-muted group-hover/folder:text-primary'
             }`}
           >
-            {name}
+            <Icon size={16} strokeWidth={1.5} aria-hidden className="shrink-0" />
+            <span className="truncate">{name}</span>
           </span>
           <span className={`text-caption tabular-nums ${selected ? 'text-primary' : 'text-muted'}`}>
             {count}
@@ -159,6 +165,8 @@ export const FolderNav: React.FC<Props> = ({ folders, counts, view, onView, dial
   const row = (id: string, label: string, drop?: string, folder?: Folder) => (
     <FolderRow
       key={id}
+      // All pages is no folder: a stack of pages
+      icon={id === ALL_PAGES ? Files : undefined}
       name={label}
       count={counts.get(id) ?? 0}
       selected={view === id}
@@ -184,7 +192,8 @@ export const FolderNav: React.FC<Props> = ({ folders, counts, view, onView, dial
           {folders.map((folder) => row(folder.id, folder.name, folder.id, folder))}
         </div>
       </nav>
-      <label className="flex items-center gap-2 border-t border-etched pb-4 pt-3 shadow-etch-lip-inset">
+      {/* px-2, as the rows have: the plus sits under the folder icons */}
+      <label className="flex items-center gap-2 border-t border-etched px-2 pb-4 pt-3 shadow-etch-lip-inset">
         <Plus size={16} strokeWidth={1.5} aria-hidden className="shrink-0 text-muted" />
         {/* kept raw: one-off, the new folder field */}
         <input

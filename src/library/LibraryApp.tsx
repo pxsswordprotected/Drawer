@@ -296,9 +296,7 @@ export const LibraryApp: React.FC = () => {
               )}
               {pages.length > 0 && inView.length === 0 && !searching && (
                 <p className="mt-3 text-body text-muted">
-                  {view === UNFILED
-                    ? 'Every page is in a folder.'
-                    : `No pages in ${viewName} yet. Drag a page’s title onto it from All pages.`}
+                  {view === UNFILED ? 'Every page is in a folder.' : `No pages in ${viewName} yet.`}
                 </p>
               )}
               {/* Never a dead end: point at the scope that does match, or at ways into the library */}
