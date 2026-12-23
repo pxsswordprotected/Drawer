@@ -27,8 +27,7 @@ import { markHits } from './searchMarks';
 import { usePageRowDials } from './usePageRowDials';
 import { ALL_PAGES, UNFILED, FolderNav } from './FolderNav';
 import { startPageDrag } from './dragPage';
-import { PanelLeft } from 'lucide-react';
-import { IconButton } from '@/components/ui/IconButton';
+import { SidebarToggle } from './SidebarToggle';
 
 // "1 May 2026", "20 Dec 2026", "3 Sept 2026": day, short month, year, whatever the browser's language
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -154,6 +153,7 @@ export const LibraryApp: React.FC = () => {
 
   // Mark the matched words where they count for the scope: titles and domains always
   const rootRef = useRef<HTMLDivElement>(null);
+  const columnsRef = useRef<HTMLDivElement>(null); // the sidebar and the list, under the search
   useLayoutEffect(() => {
     if (!hits.words.length) return;
     const kinds = new Set(['title', 'domain', 'folder']);
@@ -191,23 +191,25 @@ export const LibraryApp: React.FC = () => {
     clickedTop.current = null;
   }, [shownUrl]);
 
+  // Docked beside the list, or peeking over the page from the button
+  const folderNav = (
+    <FolderNav
+      folders={folders}
+      counts={folderCounts}
+      view={view}
+      onView={setView}
+      dials={rowDials}
+    />
+  );
+
   return (
     <div ref={rootRef} className="h-screen px-12 pt-12 flex overflow-hidden">
+      <SidebarToggle docked={foldersOpen} onToggle={toggleFolders} column={columnsRef}>
+        {folderNav}
+      </SidebarToggle>
       <div className="flex min-h-0 shrink-0 flex-col">
         {/* The search stays put and keeps its width whether the folders are out or not */}
-        <div className="relative w-library-list">
-          {/* kept off-scale: the sidebar toggle sits in the page's gutter, level with the input */}
-          <div className="absolute -left-[38px] -top-[2px]">
-            <IconButton
-              label={foldersOpen ? 'Hide folders' : 'Show folders'}
-              title={foldersOpen ? 'Hide folders' : 'Show folders'}
-              aria-expanded={foldersOpen}
-              active={foldersOpen}
-              onClick={toggleFolders}
-            >
-              <PanelLeft size={16} strokeWidth={1.5} />
-            </IconButton>
-          </div>
+        <div className="w-library-list">
           <SearchRow
             query={typed}
             onQueryChange={setTyped}
@@ -219,16 +221,8 @@ export const LibraryApp: React.FC = () => {
             within={viewName}
           />
         </div>
-        <div className="flex min-h-0 flex-1">
-          {foldersOpen && (
-            <FolderNav
-              folders={folders}
-              counts={folderCounts}
-              view={view}
-              onView={setView}
-              dials={rowDials}
-            />
-          )}
+        <div ref={columnsRef} className="flex min-h-0 flex-1">
+          {foldersOpen && <div className="mr-12 flex">{folderNav}</div>}
           {/* isolate: what the selected row's tint lies behind */}
           <aside className="relative isolate w-library-list shrink-0 flex flex-col min-h-0">
             <nav
