@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 
 import styles from './ScrollMark.module.css';
 
 const BOTTOM_GAP = 16; // where the rail ends, from the bottom of the box; it starts with the list
-const GUTTER = 48; // the space left of the list, where the mark lives (px-12, or the gap by folders)
+const GUTTER = 36; // the space right of the list that wakes the mark: to its press target's far edge
 const FADE = 32; // an edge fade's height (h-8), and the scrolling it takes to come in fully
 const SCROLL_END_MS = 250; // no scrolling for this long and it has stopped; spans a wheel's notches
 const INTENT_MS = 200; // scrolling this soon after a wheel, touch or key is the reader's own
@@ -19,7 +19,7 @@ const fadeFor = (beyond: number) => {
 interface Props {
   /**
    * The scroll box it reports on. Both sit in the same positioned parent, this one after it. The
-   * parent's left edge is the list's, with the page's gutter outside it
+   * parent's right edge is the list's, with the reading column's padding outside it
    */
   scroller: RefObject<HTMLElement>;
   /** Items in the box now, and in all: the ones not drawn yet are still to be scrolled through */
@@ -142,16 +142,16 @@ export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
       if (next) wake();
       else rest();
     };
-    // Anywhere in the gutter beside the list: none of the list itself, where titles are clicked,
-    // nor of what lies beyond the gutter
+    // Anywhere in the gutter right of the list: none of the list itself, where titles are clicked,
+    // nor of the highlights beyond it
     const pointed = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
       const { top, bottom } = box.getBoundingClientRect();
-      const edge = list.getBoundingClientRect().left;
+      const edge = list.getBoundingClientRect().right;
       setNear(
         !railRef.current!.hidden &&
-          e.clientX < edge &&
-          e.clientX >= edge - GUTTER &&
+          e.clientX > edge &&
+          e.clientX <= edge + GUTTER &&
           e.clientY >= top &&
           e.clientY <= bottom
       );
@@ -210,12 +210,12 @@ export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
         data-scroll-fade="bottom"
         className={`${styles.fadeBottom} pointer-events-none absolute z-10 h-8`}
       />
-      {/* kept off-scale: the 24px press target is centred in the 48px gutter left of the list */}
+      {/* kept off-scale: the 24px press target is centred 24px right of the list */}
       <div
         ref={railRef}
         aria-hidden
         data-scroll-mark
-        className={`${styles.rail} absolute -left-[36px] z-10 w-6 touch-none`}
+        className={`${styles.rail} absolute -right-[36px] z-10 w-6 touch-none`}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.preventDefault(); // no text selection while scrubbing

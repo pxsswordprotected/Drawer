@@ -13,6 +13,7 @@ import {
 import { HIGHLIGHT_COLORS } from '@/shared/constants';
 import { background } from '@/design/tokens';
 import { isLinkModifier } from '@/shared/openPage';
+import { useScopeDials } from '@/library/useScopeDials';
 
 /** How much of the highlight color a color chip's fill takes on: a hint, with the text still clear */
 const CHIP_TINT = 14; // %
@@ -52,6 +53,9 @@ export const SearchRow: React.FC<Props> = ({
 }) => {
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dials = useScopeDials();
+  const lit = (alpha: number) => `rgb(255 255 255 / ${alpha})`;
+  const shade = (alpha: number) => `rgb(0 0 0 / ${alpha})`;
 
   // Cmd+K (Ctrl+K off the Mac) comes to the box from anywhere on the page, with what is in it
   // selected so that typing starts over
@@ -195,7 +199,19 @@ export const SearchRow: React.FC<Props> = ({
       <div
         role="group"
         aria-label="Narrow search to"
-        className="mt-3 mb-[20px] flex h-8 gap-px overflow-hidden rounded-control bg-surface"
+        className="mt-3 mb-[20px] flex overflow-hidden bg-surface"
+        // kept: live values while the bar is being styled (useScopeDials), here and on its segments
+        style={
+          {
+            height: dials.height,
+            gap: dials.seam,
+            borderRadius: dials.corners,
+            boxShadow: `0 2px 5px -1px ${shade(dials.dropShadow)}, 0 0 0 1px ${lit(dials.edge)}`,
+            '--seg-fill': dials.fill,
+            '--seg-hover': dials.hoverFill,
+            '--seg-on': dials.selectedFill,
+          } as React.CSSProperties
+        }
       >
         {SCOPES.map((s) => (
           <button
@@ -210,9 +226,17 @@ export const SearchRow: React.FC<Props> = ({
             }}
             className={`flex-1 cursor-pointer whitespace-nowrap text-compact tabular-nums text-primary transition-colors ${
               s === scope
-                ? 'bg-surface font-active shadow-groove'
-                : 'bg-surface-hover hover:bg-control'
+                ? 'bg-[var(--seg-on)] font-active'
+                : 'bg-[var(--seg-fill)] hover:bg-[var(--seg-hover)]'
             }`}
+            style={
+              s === scope
+                ? { boxShadow: `inset 1px 1px 2.8px -1px ${shade(dials.pressed)}` }
+                : {
+                    boxShadow: `inset 1px 1px 2.8px -1px ${lit(dials.bevel)}`,
+                    backgroundImage: `linear-gradient(to bottom, ${lit(dials.sheen)}, ${lit(0)} 60%, ${shade(dials.sheen)})`,
+                  }
+            }
           >
             {SCOPE_LABELS[s]} {counts[s]}
           </button>
