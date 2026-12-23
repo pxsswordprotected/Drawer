@@ -50,7 +50,10 @@ export const PageRow: React.FC<{
       data-linkable={linkable ? '' : undefined}
       data-page-header
       data-copy-group
-      data-lines-hidden={(selected && dials.hideLinesBesideSelected) || undefined}
+      // The outline takes the two straight lines' place, so they go either way
+      data-lines-hidden={
+        (selected && (dials.hideLinesBesideSelected || dials.outlineSelected)) || undefined
+      }
       // The first row's top space is the search line's reserved slot. The divider under each row is
       // etched: a dark cut with a lit lower lip
       className={`${styles.libraryRow} group/row relative py-[var(--row-pad)] first:pt-0 border-b border-etched shadow-etch-lip`}
@@ -62,7 +65,12 @@ export const PageRow: React.FC<{
       {selected && (
         <span
           aria-hidden
-          className="absolute inset-y-0 -z-10 group-first/row:-top-3"
+          // Outlined, it reaches 1px up and down, to where the lines above and below the row run
+          className={`absolute -z-10 group-first/row:-top-3 ${
+            dials.outlineSelected
+              ? '-inset-y-px border border-etched shadow-etch-outline'
+              : 'inset-y-0'
+          }`}
           // kept: live values while the row is being tuned (usePageRowDials)
           style={{
             left: -dials.sideReach,

@@ -103,6 +103,8 @@ export const shadow = {
   groove: 'inset 1px 1px 2.8px -1px rgba(0, 0, 0, 0.7)',
   'etch-lip': '0 1px 0 rgba(255, 255, 255, 0.10)', // under a bottom border, or a bare divider
   'etch-lip-inset': 'inset 0 1px 0 rgba(255, 255, 255, 0.10)', // under a top border on a filled row
+  // An etched line run round a box: lit under its top edge and under its bottom one
+  'etch-outline': '0 1px 0 rgba(255, 255, 255, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.10)',
   panel: '0 2px 5px -1px rgba(0, 0, 0, 0.35)',
   'panel-footer': '0 -2px 8px rgba(0, 0, 0, 0.30)',
   float: '0 10px 15px -3px rgba(0, 0, 0, 0.10), 0 4px 6px -4px rgba(0, 0, 0, 0.10)',
