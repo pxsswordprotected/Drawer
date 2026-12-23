@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Folder } from 'lucide-react';
 import {
   COLOR_NAMES,
   SCOPES,
@@ -96,10 +97,11 @@ export const SearchRow: React.FC<Props> = ({
   const searched = [
     colors.length === 1 ? colors[0] : '',
     scope ?? (colors.length ? 'highlights' : ''),
-    within ? `in ${within}` : '',
   ]
     .filter(Boolean)
     .join(' ');
+  const what = searched ? `Search ${searched}` : 'Search';
+  const placeholder = within ? `${what} in ${within}…` : `${what}…`;
 
   return (
     <div
@@ -136,6 +138,20 @@ export const SearchRow: React.FC<Props> = ({
               </span>
             </span>
           )}
+          {within && !query && (
+            // Drawn in the placeholder's place, which can hold no icon: in a folder, its name
+            // comes after the folder icon
+            <span
+              aria-hidden
+              data-folder-placeholder
+              className="pointer-events-none absolute inset-0 flex items-center gap-1 whitespace-nowrap text-muted"
+            >
+              <span>{what} in</span>
+              {/* kept off-scale: 2px more off "in" than off the name */}
+              <Folder size={16} strokeWidth={1.5} className="ml-[2px] shrink-0" />
+              <span className="truncate">{within}…</span>
+            </span>
+          )}
           <input
             ref={inputRef}
             type="text"
@@ -165,9 +181,12 @@ export const SearchRow: React.FC<Props> = ({
                 } else e.currentTarget.blur();
               }
             }}
-            placeholder={searched ? `Search ${searched}…` : 'Search…'}
+            placeholder={placeholder}
             aria-label="Search"
-            className="relative block w-full bg-transparent text-primary placeholder:text-muted outline-none"
+            // In a folder the placeholder is still there for screen readers, unseen under the drawn one
+            className={`relative block w-full bg-transparent text-primary outline-none ${
+              within ? 'placeholder:text-transparent' : 'placeholder:text-muted'
+            }`}
           />
         </span>
       </label>
