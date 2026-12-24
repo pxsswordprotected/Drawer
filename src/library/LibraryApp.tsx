@@ -399,11 +399,10 @@ const HighlightBlock: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
         />
         {notes.map((note) => (
           <div key={note.id} className="relative">
-            {/* kept off-scale: a 2px bullet, 8px left of the text, level with its first line */}
-            <span
-              aria-hidden
-              className="absolute -left-[10px] top-[12px] h-[2px] w-[2px] rounded-full bg-current text-primary"
-            />
+            {/* A dash, 8px left of the text and on its first line */}
+            <span aria-hidden className="absolute right-full top-0 mr-2 text-body text-primary">
+              -
+            </span>
             <NoteItem
               noteId={note.id}
               highlightId={highlight.id}
