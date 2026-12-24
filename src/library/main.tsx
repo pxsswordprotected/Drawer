@@ -2,6 +2,7 @@
 // highlights and their notes. It reads and writes stored data through the same store as the
 // drawer, so changes made here or in any tab show up everywhere.
 import '../index.css';
+import './corners.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { Agentation } from 'agentation';

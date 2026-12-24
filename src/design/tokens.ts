@@ -92,8 +92,9 @@ export const size = {
   'library-column': 800,
 } as const;
 
-// One 2px corner on everything. The roles stay named apart, should they ever differ again
-export const radius = { none: 0, tight: 2, control: 2, panel: 2 } as const;
+// tight to full are the overlay's (logo, toolbar, drawer, tooltip, +). square: right-click menus,
+// and every corner on the library page (src/library/corners.css)
+export const radius = { none: 0, square: 2, tight: 4, control: 8, panel: 12, full: 9999 } as const;
 
 const bevel = 'inset 1px 1px 2.8px -1px rgba(255, 255, 255, 0.65)';
 export const shadow = {

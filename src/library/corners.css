@@ -1,0 +1,8 @@
+/* Every corner on the library page is 2px. The components it shares with the overlay name the
+   overlay's radius roles, so those are brought down here; the overlay's shadow root never sees
+   this. `html` puts it above the single classes it overrides */
+html :is(.rounded-tight, .rounded-control, .rounded-panel, .rounded-full),
+/* the flash over a copied page's row */
+html [data-copy-group]::after {
+  border-radius: theme('borderRadius.square');
+}
