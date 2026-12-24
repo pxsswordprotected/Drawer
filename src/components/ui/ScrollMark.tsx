@@ -244,11 +244,11 @@ export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
         {/* kept off-scale: the groove runs 2px past the pill's ends */}
         <span className={`${styles.restRail} absolute inset-0 mx-auto w-px`} />
         <span
-          className={`${styles.groove} absolute inset-x-0 -inset-y-[2px] mx-auto w-3 rounded-full`}
+          className={`${styles.groove} absolute inset-x-0 -inset-y-[2px] mx-auto w-3 rounded-control`}
         />
         <div ref={carriageRef} className={`${styles.carriage} absolute inset-x-0 top-0 h-8`}>
           <span className={`${styles.hair} absolute inset-0 mx-auto w-px`} />
-          <span className={`${styles.pill} absolute inset-0 mx-auto w-2 rounded-full`} />
+          <span className={`${styles.pill} absolute inset-0 mx-auto w-2 rounded-control`} />
         </div>
       </div>
     </>

@@ -23,11 +23,10 @@ export function SelectionFill({
   return (
     <span
       aria-hidden
-      className={`absolute -z-10 ${span} ${outline}`}
+      className={`absolute -z-10 rounded-control ${span} ${outline}`}
       // kept: live values while the rows are being tuned (usePageRowDials)
       style={{
         ...(place === 'page' && { left: -dials.sideReach, right: -dials.sideReach }),
-        borderRadius: dials.corners,
         background: dials.tint,
       }}
     />

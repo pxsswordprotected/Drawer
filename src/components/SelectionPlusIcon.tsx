@@ -33,7 +33,7 @@ export const SelectionPlusIcon: React.FC<SelectionPlusIconProps> = ({
       // Ready ring: Enter saves while this is up (see useSelectionHandler), so it reads as
       // focused. Light border for dark pages, dark halo for light ones.
       // kept off-scale: p-[6px] makes the button 30px, the ICON_SIZE useSelectionHandler places it by
-      className={`fixed z-[999] rounded-full bg-surface p-[6px] shadow-float cursor-pointer border disabled:cursor-default ${
+      className={`fixed z-[999] rounded-control bg-surface p-[6px] shadow-float cursor-pointer border disabled:cursor-default ${
         disabled ? 'border-ready-disabled' : 'border-ready ring-2 ring-ready-halo'
       }`}
       style={{

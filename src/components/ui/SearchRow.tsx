@@ -199,13 +199,12 @@ export const SearchRow: React.FC<Props> = ({
       <div
         role="group"
         aria-label="Narrow search to"
-        className="mt-3 mb-[20px] flex overflow-hidden bg-surface"
+        className="mt-3 mb-[20px] flex overflow-hidden rounded-control bg-surface"
         // kept: live values while the bar is being styled (useScopeDials), here and on its segments
         style={
           {
             height: dials.height,
             gap: dials.seam,
-            borderRadius: dials.corners,
             boxShadow: `0 2px 5px -1px ${shade(dials.dropShadow)}, 0 0 0 1px ${lit(dials.edge)}`,
             '--seg-fill': dials.fill,
             '--seg-hover': dials.hoverFill,

@@ -1159,7 +1159,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                               {(['current', 'all', 'selected'] as const).map((scope) => (
                                 <span
                                   key={scope}
-                                  className={`block rounded-full transition-opacity ${
+                                  className={`block rounded-tight transition-opacity ${
                                     exportScope === scope
                                       ? // kept off-scale: the active dot is 6px beside 4px ones
                                         'w-[6px] h-[6px] bg-current text-primary'

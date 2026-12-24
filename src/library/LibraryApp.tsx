@@ -396,7 +396,7 @@ const HighlightBlock: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
             {/* kept off-scale: a 2px bullet, 8px left of the text, level with its first line */}
             <span
               aria-hidden
-              className="absolute -left-[10px] top-[12px] h-[2px] w-[2px] rounded-full bg-current text-primary"
+              className="absolute -left-[10px] top-[12px] h-[2px] w-[2px] rounded-tight bg-current text-primary"
             />
             <NoteItem
               noteId={note.id}

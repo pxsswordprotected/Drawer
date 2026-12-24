@@ -8,7 +8,6 @@ import { useDialKit, type DialConfig } from 'dialkit';
  */
 const config = {
   tint: 'oklch(0.297 0.029 263.6)',
-  corners: [6, 0, 16, 1],
   sideReach: [8, 0, 8, 1], // the list's 8px of padding is all the room there is
   rowPadding: [16, 8, 40, 2],
   hideLinesBesideSelected: true,
@@ -17,7 +16,6 @@ const config = {
 
 export interface PageRowDials {
   tint: string;
-  corners: number;
   sideReach: number;
   rowPadding: number;
   hideLinesBesideSelected: boolean;
@@ -27,7 +25,6 @@ export interface PageRowDials {
 // What the controls start at: all there is in a build, which leaves DialKit out altogether
 const defaults: PageRowDials = {
   tint: config.tint,
-  corners: config.corners[0],
   sideReach: config.sideReach[0],
   rowPadding: config.rowPadding[0],
   hideLinesBesideSelected: config.hideLinesBesideSelected,

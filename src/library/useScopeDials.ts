@@ -14,7 +14,6 @@ const config = {
   pressed: [0.95, 0, 1, 0.05], // how deep the chosen segment is sunk
   dropShadow: [0.15, 0, 0.8, 0.05], // under the whole bar
   edge: [0, 0, 0.4, 0.01], // a 1px light line round the whole bar
-  corners: [6, 0, 16, 1],
   seam: [1, 0, 4, 1], // the gap between segments
   height: [32, 24, 40, 1],
 } satisfies DialConfig;

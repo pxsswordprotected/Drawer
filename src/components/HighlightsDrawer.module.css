@@ -258,7 +258,7 @@
   content: '';
   position: absolute;
   inset: 4px -8px;
-  border-radius: 8px;
+  border-radius: theme('borderRadius.control');
   pointer-events: none;
   background: rgb(255 255 255 / 0.1); /* kept: a white wash; ring-edge has the value but is for lines */
   animation: copyBlink 345ms linear both; /* the menu item's timing: 65ms steps, then a 150ms fade */
@@ -426,7 +426,7 @@
   -webkit-appearance: none;
   width: 28px;
   height: 16px;
-  border-radius: 9999px;
+  border-radius: theme('borderRadius.control');
   background: theme('backgroundColor.control');
   cursor: pointer;
   position: relative;
@@ -445,7 +445,7 @@
   left: 3px;
   width: 10px;
   height: 10px;
-  border-radius: 9999px;
+  border-radius: theme('borderRadius.tight');
   background: theme('textColor.muted');
   transition:
     transform theme('transitionDuration.fast') theme('transitionTimingFunction.out-expo'),
