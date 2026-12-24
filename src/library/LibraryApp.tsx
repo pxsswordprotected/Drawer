@@ -156,7 +156,22 @@ export const LibraryApp: React.FC = () => {
 
   // Mark the matched words where they count for the scope: titles and domains always
   const rootRef = useRef<HTMLDivElement>(null);
-  const listColumnRef = useRef<HTMLElement>(null); // under the search; the sidebar is level with it
+  // The sidebar's first row lines up with the top of the scope bar, which moves down when the
+  // search's chips wrap
+  const searchRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const [sidebarTop, setSidebarTop] = useState(0);
+  useLayoutEffect(() => {
+    const search = searchRef.current!;
+    const measure = () =>
+      setSidebarTop(
+        barRef.current!.getBoundingClientRect().top - search.getBoundingClientRect().top
+      );
+    const resized = new ResizeObserver(measure);
+    resized.observe(search);
+    measure();
+    return () => resized.disconnect();
+  }, []);
   useLayoutEffect(() => {
     if (!hits.words.length) return;
     const kinds = new Set(['title', 'domain', 'folder']);
@@ -212,14 +227,15 @@ export const LibraryApp: React.FC = () => {
       ref={rootRef}
       className={`h-screen ${foldersOpen ? 'pl-2' : 'pl-12'} pr-12 pt-12 flex overflow-hidden`}
     >
-      <SidebarToggle docked={foldersOpen} onToggle={toggleFolders} column={listColumnRef}>
+      <SidebarToggle docked={foldersOpen} onToggle={toggleFolders} rowsAt={barRef}>
         {folderNav}
       </SidebarToggle>
       {/* Two columns, the sidebar (when docked) and the list; the search heads the list's column,
-          and the sidebar starts level with the list under it */}
+          and the sidebar's first row is level with the scope bar under the search box */}
       <div className="grid min-h-0 shrink-0 grid-cols-[auto_auto] grid-rows-[auto_minmax(0,1fr)]">
-        <div className="col-start-2 w-library-list">
+        <div ref={searchRef} className="col-start-2 w-library-list">
           <SearchRow
+            barRef={barRef}
             query={typed}
             onQueryChange={setTyped}
             scope={scope}
@@ -231,13 +247,15 @@ export const LibraryApp: React.FC = () => {
           />
         </div>
         {foldersOpen && (
-          <div className="col-start-1 row-start-2 mr-12 flex min-h-0">{folderNav}</div>
+          <div
+            className="col-start-1 row-span-2 row-start-1 mr-12 flex min-h-0"
+            style={{ paddingTop: sidebarTop }} // kept: measured
+          >
+            {folderNav}
+          </div>
         )}
         {/* isolate: what the selected row's tint lies behind */}
-        <aside
-          ref={listColumnRef}
-          className="relative isolate col-start-2 row-start-2 w-library-list flex flex-col min-h-0"
-        >
+        <aside className="relative isolate col-start-2 row-start-2 w-library-list flex flex-col min-h-0">
           <nav
             ref={navRef}
             aria-label="Saved pages"

@@ -29,6 +29,8 @@ interface Props {
   counts: Record<Scope, number>;
   /** The folder being searched, when not everything is */
   within?: string;
+  /** The scope bar, whose top the sidebar lines up with */
+  barRef?: React.Ref<HTMLDivElement>;
 }
 
 /**
@@ -50,6 +52,7 @@ export const SearchRow: React.FC<Props> = ({
   onColorsChange,
   counts,
   within,
+  barRef,
 }) => {
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -197,6 +200,7 @@ export const SearchRow: React.FC<Props> = ({
       {/* The 1px gaps let the page through as the seams between segments.
           kept off-scale: 20px before the list */}
       <div
+        ref={barRef}
         role="group"
         aria-label="Narrow search to"
         className="mt-3 mb-[20px] flex overflow-hidden rounded-control bg-surface"

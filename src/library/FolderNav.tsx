@@ -131,10 +131,10 @@ export const FolderNav: React.FC<Props> = ({ folders, counts, view, onView, dial
     // isolate: what the selected row's tint lies behind
     <div className="isolate flex min-h-0 w-library-folders shrink-0 flex-col">
       {/* The negative margins and matching padding move nothing: they give the rows' tint room
-          inside the scroll box. kept off-scale: 9px lines the first name up with the first title */}
+          inside the scroll box */}
       <nav
         aria-label="Folders"
-        className="-mx-2 -mt-3 min-h-0 flex-1 overflow-y-auto scrollbar-hide px-2 pb-4 pt-[9px]"
+        className="-mx-2 min-h-0 flex-1 overflow-y-auto scrollbar-hide px-2 pb-4"
       >
         <div className="flex flex-col gap-1">
           {row(ALL_PAGES, 'All pages')}

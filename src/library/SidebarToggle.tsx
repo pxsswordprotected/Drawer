@@ -10,8 +10,8 @@ interface Props {
   /** The sidebar is kept open, in its own column */
   docked: boolean;
   onToggle: () => void;
-  /** Where the docked sidebar's rows begin: the peeking one's begin at the same height */
-  column: RefObject<HTMLElement>;
+  /** What the docked sidebar's rows line up with the top of: the peeking one's do too */
+  rowsAt: RefObject<HTMLElement>;
   /** The sidebar, for peeking */
   children: ReactNode;
 }
@@ -27,7 +27,7 @@ const busy = (area: HTMLElement) =>
  * moving nothing, and goes as soon as the pointer is elsewhere. A page being dragged opens it from
  * anywhere in the gutter at the window's left, to be dropped on a folder.
  */
-export function SidebarToggle({ docked, onToggle, column, children }: Props) {
+export function SidebarToggle({ docked, onToggle, rowsAt, children }: Props) {
   const areaRef = useRef<HTMLDivElement>(null);
   // While peeking: how far down the window the sidebar's rows begin
   const [peek, setPeek] = useState<number | null>(null);
@@ -38,18 +38,18 @@ export function SidebarToggle({ docked, onToggle, column, children }: Props) {
     if (docked) return;
     const onDrag = (e: PointerEvent) => {
       if (e.clientX >= GUTTER || !document.documentElement.hasAttribute('data-page-drag')) return;
-      setPeek(column.current!.getBoundingClientRect().top);
+      setPeek(rowsAt.current!.getBoundingClientRect().top);
     };
     window.addEventListener('pointermove', onDrag);
     return () => window.removeEventListener('pointermove', onDrag);
-  }, [docked, column]);
+  }, [docked, rowsAt]);
 
   // Tuning it on the dev server: it stays out while the pointer is away at the dials
   useEffect(() => {
     if (!keepOpen || docked) return;
-    setPeek(column.current!.getBoundingClientRect().top);
+    setPeek(rowsAt.current!.getBoundingClientRect().top);
     return () => setPeek(null);
-  }, [keepOpen, docked, column]);
+  }, [keepOpen, docked, rowsAt]);
 
   useEffect(() => {
     if (!peeking) return;
@@ -95,7 +95,7 @@ export function SidebarToggle({ docked, onToggle, column, children }: Props) {
           active={docked || peeking}
           onPointerEnter={(e) => {
             if (docked || e.pointerType === 'touch') return;
-            setPeek(column.current!.getBoundingClientRect().top);
+            setPeek(rowsAt.current!.getBoundingClientRect().top);
           }}
           onClick={() => {
             setPeek(null);
