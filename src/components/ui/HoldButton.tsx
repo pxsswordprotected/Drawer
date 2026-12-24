@@ -15,6 +15,8 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style'
   empty?: boolean;
   /** menuitem: see MenuItem */
   keyNav?: boolean;
+  /** solid: see Button */
+  sharp?: boolean;
 };
 
 // The fill sweeps in over the hold and springs back on release
@@ -37,6 +39,7 @@ export function HoldButton({
   done = false,
   empty = false,
   keyNav = false,
+  sharp,
   ...props
 }: Props) {
   // kept: scale-[97%] is the press feedback amount, not a spacing value
@@ -66,7 +69,7 @@ export function HoldButton({
   return (
     <button
       type="button"
-      className={`flex h-8 items-center justify-center rounded-control bg-danger px-4 text-compact font-default text-primary ${press} ${
+      className={`flex h-8 items-center justify-center ${sharp ? 'rounded-square' : 'rounded-control'} bg-danger px-4 text-compact font-default text-primary ${press} ${
         // Faded only when empty, not while it says "Deleted"
         !done && empty ? 'opacity-40' : ''
       } ${!done && !empty ? 'cursor-pointer' : 'pointer-events-none'}`}

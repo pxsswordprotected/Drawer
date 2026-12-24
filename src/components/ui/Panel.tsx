@@ -20,7 +20,7 @@ export const Panel = forwardRef<HTMLDivElement, Props>(function Panel(
   return (
     <div
       ref={ref}
-      className={`relative bg-surface rounded-panel overflow-hidden shadow-panel ring-1 ring-edge ${kinds[kind]} ${closing ? drawerStyles.drawerClosing : drawerStyles.drawerEntering}`}
+      className={`relative bg-surface rounded-drawer overflow-hidden shadow-panel ring-1 ring-edge ${kinds[kind]} ${closing ? drawerStyles.drawerClosing : drawerStyles.drawerEntering}`}
       {...props}
     />
   );

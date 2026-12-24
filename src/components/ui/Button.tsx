@@ -11,6 +11,8 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style'
   done?: boolean;
   /** Ignores the pointer without looking disabled */
   blocked?: boolean;
+  /** 2px corners rather than a control's: the settings' buttons */
+  sharp?: boolean;
 };
 
 // square holds a glyph, which keeps the text size around it
@@ -46,6 +48,7 @@ export function Button({
   nudge,
   done,
   blocked,
+  sharp,
   type = 'button',
   children,
   ...props
@@ -53,7 +56,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`flex h-8 cursor-pointer items-center justify-center rounded-control shadow-bevel transition-colors disabled:pointer-events-none disabled:opacity-40 ${sizes[size]} ${
+      className={`flex h-8 cursor-pointer items-center justify-center ${sharp ? 'rounded-square' : 'rounded-control'} shadow-bevel transition-colors disabled:pointer-events-none disabled:opacity-40 ${sizes[size]} ${
         done ? 'bg-success-subtle' : 'bg-control hover:bg-control-hover'
       } ${quiet ? 'text-muted hover:text-primary' : 'text-primary'} ${nudge ? 'pt-px tabular-nums' : ''} ${
         done === undefined ? '' : 'relative overflow-hidden'

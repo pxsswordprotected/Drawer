@@ -110,7 +110,9 @@ export const DrawerSettings: React.FC = () => {
       <div className="flex flex-col gap-2">
         <span className="text-muted text-caption font-default">General</span>
         <div className="flex items-center gap-2">
-          <Button onClick={resetLogoPosition}>Reset position</Button>
+          <Button sharp onClick={resetLogoPosition}>
+            Reset position
+          </Button>
           {/* Debug log (debug builds only) */}
           {__DRAWER_DEBUG__ && <DebugLogControls />}
         </div>
@@ -121,6 +123,7 @@ export const DrawerSettings: React.FC = () => {
         <span className="text-muted text-caption font-default">Data</span>
         <div className="flex items-center gap-2">
           <Button
+            sharp
             done={backupSuccess}
             blocked={allHighlights.length === 0 || backupSuccess}
             onClick={() => !backupSuccess && handleBackup()}
@@ -128,6 +131,7 @@ export const DrawerSettings: React.FC = () => {
             Backup
           </Button>
           <Button
+            sharp
             done={restoreSuccess}
             blocked={restoreSuccess}
             onClick={() => !restoreSuccess && fileInputRef.current?.click()}
@@ -135,6 +139,7 @@ export const DrawerSettings: React.FC = () => {
             Restore
           </Button>
           <HoldButton
+            sharp
             variant="solid"
             label="Delete all"
             holding={isHolding}

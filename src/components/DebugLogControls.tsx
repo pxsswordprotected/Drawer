@@ -16,10 +16,10 @@ export const DebugLogControls: React.FC = () => {
 
   return (
     <>
-      <Button size="sm" onClick={() => void exportDebugLog()}>
+      <Button sharp size="sm" onClick={() => void exportDebugLog()}>
         Export log
       </Button>
-      <Button size="sm" blocked={cleared} onClick={() => void handleClear()}>
+      <Button sharp size="sm" blocked={cleared} onClick={() => void handleClear()}>
         {cleared ? 'Cleared' : 'Clear'}
       </Button>
     </>

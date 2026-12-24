@@ -15,11 +15,11 @@ const p = {
   gray600: '#444444',
   gray700: '#373737',
   gray800: '#2A2A2A',
-  gray900: '#1A1A1A',
+  gray900: '#0B0C0D',
   whiteA10: 'rgba(255, 255, 255, 0.10)',
   whiteA20: 'rgba(255, 255, 255, 0.20)',
   whiteA60: 'rgba(255, 255, 255, 0.60)',
-  gray900A30: 'rgba(26, 26, 26, 0.30)',
+  gray900A30: 'rgba(11, 12, 13, 0.30)',
   blackA70: 'rgba(0, 0, 0, 0.70)',
   blue200: '#B3D7FE',
   blueGray800: '#27303E',
@@ -94,7 +94,7 @@ export const size = {
 
 // tight to full are the overlay's (logo, toolbar, drawer, tooltip, +). square: right-click menus,
 // and every corner on the library page (src/library/corners.css)
-export const radius = { none: 0, square: 2, tight: 4, control: 8, panel: 12, full: 9999 } as const;
+export const radius = { none: 0, square: 2, tight: 4, control: 8, panel: 12, full: 9999, logo: 6, drawer: 10 } as const;
 
 const bevel = 'inset 1px 1px 2.8px -1px rgba(255, 255, 255, 0.65)';
 export const shadow = {
