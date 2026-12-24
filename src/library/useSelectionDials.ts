@@ -6,8 +6,8 @@ import { useDialKit, type DialConfig } from 'dialkit';
  * rewrites them. Temporary: once settled, move them to tokens and remove DialKit.
  */
 const config = {
-  selectedPage: 'oklch(0.297 0.029 263.6)',
-  selectedFolder: 'oklch(0.297 0.029 263.6)',
+  selectedPage: 'linear-gradient(90deg, oklch(0.3258 0 319.61) 25%, #ffffff00 100%)',
+  selectedFolder: 'oklch(0.3258 0 263.6)',
 } satisfies DialConfig;
 
 type SelectionColors = Record<keyof typeof config, string>;
