@@ -1,13 +1,12 @@
 import { useDialKit, type DialConfig } from 'dialkit';
 
 /**
- * Live controls for the library's page rows and the selected row's tint. These are the values the
+ * Live controls for the library's page rows and how the selection is drawn. These are the values the
  * rows use, in builds too; the panel is on the dev server (`npm run dev`), where "Save changes"
  * rewrites them.
  * Temporary: once settled, move them to tokens and the row's classes, and remove DialKit.
  */
 const config = {
-  tint: 'oklch(0.297 0.029 263.6)',
   sideReach: [8, 0, 8, 1], // the list's 8px of padding is all the room there is
   rowPadding: [16, 8, 40, 2],
   hideLinesBesideSelected: true,
@@ -15,7 +14,6 @@ const config = {
 } satisfies DialConfig;
 
 export interface PageRowDials {
-  tint: string;
   sideReach: number;
   rowPadding: number;
   hideLinesBesideSelected: boolean;
@@ -24,7 +22,6 @@ export interface PageRowDials {
 
 // What the controls start at: all there is in a build, which leaves DialKit out altogether
 const defaults: PageRowDials = {
-  tint: config.tint,
   sideReach: config.sideReach[0],
   rowPadding: config.rowPadding[0],
   hideLinesBesideSelected: config.hideLinesBesideSelected,

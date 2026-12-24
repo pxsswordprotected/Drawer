@@ -7,12 +7,15 @@ interface NoteInputProps {
   highlightId: string;
   hasNotes: boolean;
   textSize?: string; // Tailwind text size class
+  /** In place of "Add note" and "No notes yet" */
+  placeholder?: string;
 }
 
 export const NoteInput: React.FC<NoteInputProps> = ({
   highlightId,
   hasNotes,
   textSize = 'text-compact',
+  placeholder,
 }) => {
   const [value, setValue] = useState('');
   const [isFocused, setIsFocused] = useState(false);
@@ -55,7 +58,7 @@ export const NoteInput: React.FC<NoteInputProps> = ({
       onKeyDown={handleKeyDown}
       onFocus={() => setIsFocused(true)}
       onBlur={() => setIsFocused(false)}
-      placeholder={hasNotes ? 'Add note' : 'No notes yet'}
+      placeholder={placeholder ?? (hasNotes ? 'Add note' : 'No notes yet')}
     />
   );
 };

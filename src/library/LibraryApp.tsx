@@ -29,12 +29,13 @@ import { ALL_PAGES, UNFILED, FolderNav } from './FolderNav';
 import { startPageDrag } from './dragPage';
 import { SidebarToggle } from './SidebarToggle';
 
-// "1 May 2026", "20 Dec 2026", "3 Sept 2026": day, short month, year, whatever the browser's language
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
+/** "2026 / 12 / 21", in local time */
+const formatDate = (timestamp: number) => {
+  const date = new Date(timestamp);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join(' / ');
+};
 
 const domainOf = (url: string) => {
   try {
@@ -280,7 +281,7 @@ export const LibraryApp: React.FC = () => {
                     row,
                     {
                       title: page.title,
-                      summary: `${summary} · ${page.domain}`,
+                      summary: `${page.domain} / ${summary}`,
                       folderId: names.has(siteFolders[page.url]) ? siteFolders[page.url] : null,
                     },
                     (folderId) => void setSiteFolder(page.url, folderId)
@@ -384,13 +385,18 @@ const HighlightBlock: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
   return (
     <article className="py-12 first:pt-0 border-b border-etched shadow-etch-lip last:border-b-0 last:shadow-none">
       <HighlightQuote id={highlight.id} text={highlight.text} color={highlight.color} />
-      <p className="mt-6 text-body text-muted">{dateFormat.format(highlight.timestamp)}</p>
+      <p className="mt-6 text-body text-muted">{formatDate(highlight.timestamp)}</p>
       {/* The notes sit one step in from the quote and its date, 28px apart (a flex column, so a
           note's text field leaves no baseline gap below it). The add field stays on top and the
           list is newest-first, so a new note lands directly beneath it. */}
       {/* kept off-scale: 28px between notes */}
       <div className="mt-12 pl-6 flex flex-col gap-[28px]">
-        <NoteInput highlightId={highlight.id} hasNotes={notes.length > 0} textSize="text-body" />
+        <NoteInput
+          highlightId={highlight.id}
+          hasNotes={notes.length > 0}
+          textSize="text-body"
+          placeholder="[+] note"
+        />
         {notes.map((note) => (
           <div key={note.id} className="relative">
             {/* kept off-scale: a 2px bullet, 8px left of the text, level with its first line */}
