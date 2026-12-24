@@ -13,7 +13,6 @@ import {
 import { HIGHLIGHT_COLORS } from '@/shared/constants';
 import { background } from '@/design/tokens';
 import { isLinkModifier } from '@/shared/openPage';
-import { useScopeDials } from '@/library/useScopeDials';
 
 /** How much of the highlight color a color chip's fill takes on: a hint, with the text still clear */
 const CHIP_TINT = 14; // %
@@ -56,9 +55,6 @@ export const SearchRow: React.FC<Props> = ({
 }) => {
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const dials = useScopeDials();
-  const lit = (alpha: number) => `rgb(255 255 255 / ${alpha})`;
-  const shade = (alpha: number) => `rgb(0 0 0 / ${alpha})`;
 
   // Cmd+K (Ctrl+K off the Mac) comes to the box from anywhere on the page, with what is in it
   // selected so that typing starts over
@@ -197,24 +193,13 @@ export const SearchRow: React.FC<Props> = ({
           />
         </span>
       </label>
-      {/* The 1px gaps let the page through as the seams between segments.
+      {/* The chosen scope is held by a bracket: a fine rule under it with its ends turned up.
           kept off-scale: 20px before the list */}
       <div
         ref={barRef}
         role="group"
         aria-label="Narrow search to"
-        className="mt-3 mb-[20px] flex overflow-hidden rounded-control bg-surface"
-        // kept: live values while the bar is being styled (useScopeDials), here and on its segments
-        style={
-          {
-            height: dials.height,
-            gap: dials.seam,
-            boxShadow: `0 2px 5px -1px ${shade(dials.dropShadow)}, 0 0 0 1px ${lit(dials.edge)}`,
-            '--seg-fill': dials.fill,
-            '--seg-hover': dials.hoverFill,
-            '--seg-on': dials.selectedFill,
-          } as React.CSSProperties
-        }
+        className="mt-3 mb-[20px] flex h-8 gap-6"
       >
         {SCOPES.map((s) => (
           <button
@@ -227,21 +212,19 @@ export const SearchRow: React.FC<Props> = ({
               onScopeChange(s === scope ? null : s);
               inputRef.current?.focus();
             }}
-            className={`flex-1 cursor-pointer whitespace-nowrap text-compact tabular-nums text-primary transition-colors ${
-              s === scope
-                ? 'bg-[var(--seg-on)] font-active'
-                : 'bg-[var(--seg-fill)] hover:bg-[var(--seg-hover)]'
+            // kept off-scale: 6px between a label and its count
+            className={`relative flex cursor-pointer items-center gap-[6px] whitespace-nowrap text-compact tabular-nums transition-colors ${
+              s === scope ? 'text-primary' : 'text-muted hover:text-primary'
             }`}
-            style={
-              s === scope
-                ? { boxShadow: `inset 1px 1px 2.8px -1px ${shade(dials.pressed)}` }
-                : {
-                    boxShadow: `inset 1px 1px 2.8px -1px ${lit(dials.bevel)}`,
-                    backgroundImage: `linear-gradient(to bottom, ${lit(dials.sheen)}, ${lit(0)} 60%, ${shade(dials.sheen)})`,
-                  }
-            }
           >
-            {SCOPE_LABELS[s]} {counts[s]}
+            <span>{SCOPE_LABELS[s]}</span>
+            <span className="text-muted">{counts[s]}</span>
+            {s === scope && (
+              <span
+                aria-hidden
+                className="absolute -inset-x-1 bottom-px h-1 border border-t-0 border-current"
+              />
+            )}
           </button>
         ))}
       </div>

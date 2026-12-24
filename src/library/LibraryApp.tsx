@@ -29,6 +29,7 @@ import { ALL_PAGES, UNFILED, FolderNav } from './FolderNav';
 import { startPageDrag } from './dragPage';
 import { SidebarToggle } from './SidebarToggle';
 import { useReadingSpacing, type ReadingSpacing } from './useReadingDials';
+import { size } from '@/design/tokens';
 
 /** "2026 / 12 / 21", in local time */
 const formatDate = (timestamp: number) => {
@@ -70,6 +71,8 @@ function savedPages(highlights: Highlight[], pageTitles: PageTitles): SavedPage[
 }
 
 const ROWS_PER_DRAW = 50;
+// What is beside the highlights with the sidebar away: the 48px gutter, the list, the 48px margin
+const AWAY_BESIDE = 48 + size['library-list'] + 48;
 const FOLDERS_KEY = 'drawer:library-folders'; // 'closed' while the sidebar is put away
 
 export const LibraryApp: React.FC = () => {
@@ -219,6 +222,12 @@ export const LibraryApp: React.FC = () => {
       dials={rowDials}
     />
   );
+
+  // The highlights sit in their space as they do with the sidebar away: docking it takes width
+  // from them, down to a readable least, and leaves their margins be. 100% is the column's space;
+  // what lies past the widest column when the sidebar is away is the margin to keep
+  const margins = `max(0px, 100vw - ${AWAY_BESIDE + 2 * spacing.sidePadding + size['library-column']}px)`;
+  const columnWidth = `max(min(100%, ${size['library-column-min']}px), calc(100% - ${margins}))`;
 
   return (
     // The docked sidebar sits at the window's edge: 8px in, so that its icons, 8px into their
@@ -391,10 +400,7 @@ export const LibraryApp: React.FC = () => {
         className="flex-1 min-w-0 -mt-4 pt-4 overflow-y-auto overflow-x-hidden scrollbar-hide"
         style={{ paddingInline: spacing.sidePadding }}
       >
-        <div
-          className="mx-auto"
-          style={{ maxWidth: spacing.columnWidth, paddingTop: spacing.topSpace }}
-        >
+        <div className="mx-auto" style={{ width: columnWidth, paddingTop: spacing.topSpace }}>
           {selected?.highlights.map((highlight) => (
             <HighlightBlock key={highlight.id} highlight={highlight} spacing={spacing} />
           ))}

@@ -90,6 +90,7 @@ export const size = {
   'library-folders': 176,
   'library-list': 384,
   'library-column': 800,
+  'library-column-min': 560,
 } as const;
 
 // tight to full are the overlay's (logo, toolbar, drawer, tooltip, +). square: right-click menus,

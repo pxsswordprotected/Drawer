@@ -8,7 +8,6 @@ import { useDialKit, type DialConfig } from 'dialkit';
 const config = {
   topSpace: [0, 0, 96, 1], // above the first quote, past the search's line
   sidePadding: [32, 0, 96, 1],
-  columnWidth: [800, 400, 1200, 10], // at most
   betweenHighlights: [36, 0, 96, 1], // above and below each divider
   quoteToDate: [16, 0, 64, 1],
   dateToNotes: [40, 0, 96, 1],
