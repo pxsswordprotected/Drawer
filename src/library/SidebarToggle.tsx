@@ -73,12 +73,12 @@ export function SidebarToggle({ docked, onToggle, column, children }: Props) {
   return (
     <div ref={areaRef}>
       {/* The full height of the window from its left edge, so the way from the button to any folder
-          never leaves it. Its rows stand where the docked ones do: kept off-scale, 48px of gutter,
+          never leaves it. Its rows stand where the docked ones do: kept off-scale, 8px in,
           the 176px column and 8px for the rows' tint */}
       {peeking && (
         <div
           data-sidebar-peek
-          className="fixed inset-y-0 left-0 z-40 flex w-[232px] flex-col bg-surface pl-12 pr-2"
+          className="fixed inset-y-0 left-0 z-40 flex w-[192px] flex-col bg-surface pl-2 pr-2"
           // kept: the padding is measured (the search can grow); the shadow is tuned
           // (useFlyoutDials), after the 1px edge every floating surface has
           style={{ paddingTop: peek, boxShadow: `0 0 0 1px ${line.edge}, ${shadow}` }}

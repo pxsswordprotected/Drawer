@@ -203,7 +203,12 @@ export const LibraryApp: React.FC = () => {
   );
 
   return (
-    <div ref={rootRef} className="h-screen px-12 pt-12 flex overflow-hidden">
+    // The docked sidebar sits at the window's edge: 8px in, so that its icons, 8px into their
+    // rows, line up with the toggle's. Without it the list keeps its 48px gutter, for the toggle
+    <div
+      ref={rootRef}
+      className={`h-screen ${foldersOpen ? 'pl-2' : 'pl-12'} pr-12 pt-12 flex overflow-hidden`}
+    >
       <SidebarToggle docked={foldersOpen} onToggle={toggleFolders} column={listColumnRef}>
         {folderNav}
       </SidebarToggle>
