@@ -28,6 +28,7 @@ import { usePageRowDials } from './usePageRowDials';
 import { ALL_PAGES, UNFILED, FolderNav } from './FolderNav';
 import { startPageDrag } from './dragPage';
 import { SidebarToggle } from './SidebarToggle';
+import { useReadingSpacing, type ReadingSpacing } from './useReadingDials';
 
 /** "2026 / 12 / 21", in local time */
 const formatDate = (timestamp: number) => {
@@ -111,6 +112,7 @@ export const LibraryApp: React.FC = () => {
   const [scope, setScope] = useState<Scope | null>(null);
   const [colors, setColors] = useState<ColorName[]>([]);
   const rowDials = usePageRowDials();
+  const spacing = useReadingSpacing();
   // Times and colors the reader has turned off for this search
   const [cuesOff, setCuesOff] = useState<ReadonlySet<string>>(new Set());
   const searching = query.trim() !== '' || colors.length > 0;
@@ -365,13 +367,18 @@ export const LibraryApp: React.FC = () => {
           the list and leaves room for the marks' paint, which reaches past the text; -mt-4 pt-4 does
           the same above. No bottom margin: the box runs to the window's bottom edge, and the last
           block's own padding clears it */}
+      {/* kept: the column's spacing is being tuned (useReadingSpacing), here and in the blocks */}
       <main
         ref={highlightsRef}
-        className="flex-1 min-w-0 -mt-4 px-8 pt-4 overflow-y-auto overflow-x-hidden scrollbar-hide"
+        className="flex-1 min-w-0 -mt-4 pt-4 overflow-y-auto overflow-x-hidden scrollbar-hide"
+        style={{ paddingInline: spacing.sidePadding }}
       >
-        <div className="mx-auto max-w-library-column">
+        <div
+          className="mx-auto"
+          style={{ maxWidth: spacing.columnWidth, paddingTop: spacing.topSpace }}
+        >
           {selected?.highlights.map((highlight) => (
-            <HighlightBlock key={highlight.id} highlight={highlight} />
+            <HighlightBlock key={highlight.id} highlight={highlight} spacing={spacing} />
           ))}
         </div>
       </main>
@@ -380,17 +387,31 @@ export const LibraryApp: React.FC = () => {
 };
 
 /** A highlight with its date and notes; every note can be edited in place, as in the drawer */
-const HighlightBlock: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
+const HighlightBlock: React.FC<{ highlight: Highlight; spacing: ReadingSpacing }> = ({
+  highlight,
+  spacing,
+}) => {
   const notes = useMemo(() => newestFirst(highlight.notes), [highlight.notes]);
   return (
-    <article className="py-12 first:pt-0 border-b border-etched shadow-etch-lip last:border-b-0 last:shadow-none">
+    <article
+      className="py-[var(--block)] first:pt-0 border-b border-etched shadow-etch-lip last:border-b-0 last:shadow-none"
+      style={{ '--block': `${spacing.betweenHighlights}px` } as React.CSSProperties}
+    >
       <HighlightQuote id={highlight.id} text={highlight.text} color={highlight.color} />
-      <p className="mt-6 text-body text-muted">{formatDate(highlight.timestamp)}</p>
-      {/* The notes sit one step in from the quote and its date, 28px apart (a flex column, so a
-          note's text field leaves no baseline gap below it). The add field stays on top and the
-          list is newest-first, so a new note lands directly beneath it. */}
-      {/* kept off-scale: 28px between notes */}
-      <div className="mt-12 pl-6 flex flex-col gap-[28px]">
+      <p className="text-body text-muted" style={{ marginTop: spacing.quoteToDate }}>
+        {formatDate(highlight.timestamp)}
+      </p>
+      {/* The notes sit a step in from the quote and its date (a flex column, so a note's text field
+          leaves no baseline gap below it). The add field stays on top and the list is
+          newest-first, so a new note lands directly beneath it. */}
+      <div
+        className="flex flex-col"
+        style={{
+          marginTop: spacing.dateToNotes,
+          paddingLeft: spacing.noteIndent,
+          gap: spacing.betweenNotes,
+        }}
+      >
         <NoteInput
           highlightId={highlight.id}
           hasNotes={notes.length > 0}
@@ -399,8 +420,12 @@ const HighlightBlock: React.FC<{ highlight: Highlight }> = ({ highlight }) => {
         />
         {notes.map((note) => (
           <div key={note.id} className="relative">
-            {/* A dash, 8px left of the text and on its first line */}
-            <span aria-hidden className="absolute right-full top-0 mr-2 text-body text-primary">
+            {/* A dash left of the text, on its first line */}
+            <span
+              aria-hidden
+              className="absolute right-full top-0 text-body text-primary"
+              style={{ marginRight: spacing.dashGap }}
+            >
               -
             </span>
             <NoteItem
