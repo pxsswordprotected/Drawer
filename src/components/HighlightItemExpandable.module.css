@@ -99,6 +99,10 @@
 .notesInner {
   overflow: hidden;
   min-height: 0;
+  /* The clip reaches 16px into the list's padding, for the dashes hanging left of each note;
+     nothing moves */
+  margin-left: -16px;
+  padding-left: 16px;
 }
 
 /* Notes content fade-in */
