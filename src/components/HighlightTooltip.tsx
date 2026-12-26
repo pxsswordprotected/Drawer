@@ -397,7 +397,7 @@ const TooltipBody: React.FC<{ highlight: Highlight; above: boolean }> = ({ highl
       // composing across files adds a second copy of that stylesheet with theme() left unresolved
       className={`${styles.scrollContainer} ${tooltipStyles.list} ${above ? tooltipStyles.listAbove : tooltipStyles.listBelow}`}
     >
-      <NoteRows highlightId={highlight.id} notes={notes} borderSide={above ? 'top' : 'bottom'} />
+      <NoteRows highlightId={highlight.id} notes={notes} look={above ? 'top' : 'bottom'} />
     </div>
   );
 

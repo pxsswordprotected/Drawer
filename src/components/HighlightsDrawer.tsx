@@ -924,8 +924,10 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                         }
                         return (
                           <React.Fragment key={group.url}>
+                            {/* No line against the open page's fill, above or below it */}
                             {prevGroup &&
-                              expandedGroupUrl !== prevGroup.url && (
+                              expandedGroupUrl !== prevGroup.url &&
+                              expandedGroupUrl !== group.url && (
                                 <div
                                   className={`border-t border-etched shadow-etch-lip mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
                                   style={{

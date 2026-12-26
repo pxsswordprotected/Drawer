@@ -18,11 +18,7 @@
 
 .rail[data-awake] {
   pointer-events: auto;
-  cursor: grab;
-}
-
-.rail[data-dragging] {
-  cursor: grabbing;
+  cursor: default; /* as a browser's own scrollbar */
 }
 
 .restRail {

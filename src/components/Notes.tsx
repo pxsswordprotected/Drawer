@@ -132,41 +132,62 @@ export const NoteItem: React.FC<NoteItemProps> = ({
 export const newestFirst = (notes: Note[]): Note[] =>
   [...notes].sort((a, b) => b.timestamp - a.timestamp);
 
-export const NotesLabel: React.FC = () => (
-  <p className="mt-3 mb-1 text-muted text-caption">Notes</p>
+/** The add-note field's words in the library and the drawer's list */
+export const ADD_NOTE = '[+] note';
+
+/** A note held by a dash hanging to its left, `gap` px off, on its first line */
+export const DashedNote: React.FC<{
+  textSize: string; // the note's own, so the dash sits on its baseline
+  gap?: number;
+  children: React.ReactNode;
+}> = ({ textSize, gap = 8, children }) => (
+  // grid: the note takes the full width, with no baseline gap under its field
+  <div className="relative grid w-full">
+    <span
+      aria-hidden
+      className={`absolute right-full top-0 ${textSize} text-primary`}
+      style={{ marginRight: gap }} // kept: the library tunes it
+    >
+      -
+    </span>
+    {children}
+  </div>
 );
 
-export const AddNoteRow: React.FC<{ highlightId: string; hasNotes: boolean }> = ({
-  highlightId,
-  hasNotes,
-}) => (
+export const AddNoteRow: React.FC<{
+  highlightId: string;
+  hasNotes: boolean;
+  placeholder?: string;
+}> = ({ highlightId, hasNotes, placeholder }) => (
   <div className="py-3 flex items-center">
-    <NoteInput highlightId={highlightId} hasNotes={hasNotes} />
+    <NoteInput highlightId={highlightId} hasNotes={hasNotes} placeholder={placeholder} />
   </div>
 );
 
 interface NoteRowsProps {
   highlightId: string;
   notes: Note[]; // rendered in the order given
-  borderSide: 'top' | 'bottom'; // which edge of each row carries the divider; the last row has none
+  // Which edge of each row carries the divider (the last row has none); 'dashes': no dividers,
+  // each note held by a dash, as in the library
+  look: 'top' | 'bottom' | 'dashes';
 }
 
-export const NoteRows: React.FC<NoteRowsProps> = ({ highlightId, notes, borderSide }) => (
+export const NoteRows: React.FC<NoteRowsProps> = ({ highlightId, notes, look }) => (
   <>
-    {notes.map((note, i) => (
-      <div
-        key={note.id}
-        className={`py-3 flex items-center ${
-          i < notes.length - 1
-            ? borderSide === 'bottom'
-              ? 'border-b border-etched shadow-etch-lip'
-              : 'border-t border-etched shadow-etch-lip-inset'
-            : ''
-        }`}
-      >
-        <NoteItem noteId={note.id} highlightId={highlightId} text={note.text} />
-      </div>
-    ))}
+    {notes.map((note, i) => {
+      const item = <NoteItem noteId={note.id} highlightId={highlightId} text={note.text} />;
+      const divider =
+        i === notes.length - 1 || look === 'dashes'
+          ? ''
+          : look === 'bottom'
+            ? 'border-b border-etched shadow-etch-lip'
+            : 'border-t border-etched shadow-etch-lip-inset';
+      return (
+        <div key={note.id} className={`py-3 flex items-center ${divider}`}>
+          {look === 'dashes' ? <DashedNote textSize="text-compact">{item}</DashedNote> : item}
+        </div>
+      );
+    })}
   </>
 );
 
@@ -175,21 +196,18 @@ interface NotesSectionProps {
   notes: Note[];
 }
 
-/** "Notes" label, add-note input and the note list (newest first); the drawer's layout */
+/** The add-note input and the note list (newest first), as in the library; the drawer's layout */
 export const NotesSection: React.FC<NotesSectionProps> = ({ highlightId, notes }) => {
   const sortedNotes = useMemo(() => newestFirst(notes), [notes]);
 
   return (
-    <>
-      <NotesLabel />
-
-      <div className="space-y-0">
-        <AddNoteRow highlightId={highlightId} hasNotes={sortedNotes.length > 0} />
-
-        {sortedNotes.length > 0 && <div className="border-t border-etched shadow-etch-lip" />}
-
-        <NoteRows highlightId={highlightId} notes={sortedNotes} borderSide="bottom" />
-      </div>
-    </>
+    <div>
+      <AddNoteRow
+        highlightId={highlightId}
+        hasNotes={sortedNotes.length > 0}
+        placeholder={ADD_NOTE}
+      />
+      <NoteRows highlightId={highlightId} notes={sortedNotes} look="dashes" />
+    </div>
   );
 };

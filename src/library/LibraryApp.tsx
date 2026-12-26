@@ -8,7 +8,7 @@ import React, {
 } from 'react';
 import { useDrawerStore } from '@/store/drawerStore';
 import type { Highlight, PageTitles } from '@/shared/types';
-import { NoteInput, NoteItem, newestFirst } from '@/components/Notes';
+import { ADD_NOTE, DashedNote, NoteInput, NoteItem, newestFirst } from '@/components/Notes';
 import { forgetQuote, paintQuote } from '@/content/pageHighlighter';
 import { watchPageTitles } from '@/components/pagePreview';
 import { PageRow, type SavedPage } from '@/components/ui/PageRow';
@@ -440,18 +440,10 @@ const HighlightBlock: React.FC<{ highlight: Highlight; spacing: ReadingSpacing }
           highlightId={highlight.id}
           hasNotes={notes.length > 0}
           textSize="text-body"
-          placeholder="[+] note"
+          placeholder={ADD_NOTE}
         />
         {notes.map((note) => (
-          <div key={note.id} className="relative">
-            {/* A dash left of the text, on its first line */}
-            <span
-              aria-hidden
-              className="absolute right-full top-0 text-body text-primary"
-              style={{ marginRight: spacing.dashGap }}
-            >
-              -
-            </span>
+          <DashedNote key={note.id} textSize="text-body" gap={spacing.dashGap}>
             <NoteItem
               noteId={note.id}
               highlightId={highlight.id}
@@ -459,7 +451,7 @@ const HighlightBlock: React.FC<{ highlight: Highlight; spacing: ReadingSpacing }
               textSize="text-body"
               mirrored
             />
-          </div>
+          </DashedNote>
         ))}
       </div>
     </article>

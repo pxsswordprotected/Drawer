@@ -231,7 +231,7 @@ try {
     if (/add-button/.test(name)) return '[data-selection-plus-icon]';
     if (/tooltip/.test(name)) return '[data-highlight-tooltip]';
     if (/title-hint/.test(name)) return '[data-page-hint]';
-    if (/page-menu/.test(name)) return '[data-page-menu]';
+    if (/page-menu/.test(name)) return '[data-context-menu]';
     if (/link-preview/.test(name)) return '[data-page-preview]';
     if (/toolbar/.test(name)) return 'button[aria-label="Settings"]';
     return '[data-drawer]';
@@ -423,7 +423,7 @@ try {
       await openDrawer();
       const h = await header(linear);
       await page.mouse.click(h.left + 40, h.y, { button: 'right' });
-      await need('[data-page-menu]');
+      await need('[data-context-menu]');
       await away();
     });
     await shot('15-drawer-folders', DRAWER_CLIP, async () => {

@@ -51,7 +51,7 @@ The highlight palette is user content, not UI. It stays in `src/shared/constants
 | `text-title` | 20/26 | Library page titles |
 | `text-quote` | 20/30 | Highlight quotes in the library |
 
-Two weights: 300 comes with every size, and `font-active` (400) marks the one selected or expanded item, unless a fill already marks it (the library's page rows). Weight means "active", never "important".
+Two weights: 300 comes with every size, and `font-active` (400) marks the one selected or expanded item, unless a fill already marks it (the library's page rows and the drawer's open page). Weight means "active", never "important".
 
 The one other case is a word a search matched: it looks two steps heavier (like 500) through `::highlight(search-hit)` (a 0.35px text shadow on each side), not through `font-weight`, so results never rewrap as you type.
 
@@ -102,7 +102,8 @@ Components live in `src/components/ui/` and take no `className`. Parents own pla
 | ScrollMark | The library list’s only scrollbar, centred 24px right of the list, as far down as the list has been scrolled, counting rows not yet drawn. At rest: a 1×32px `text-muted` hairline (70%) on a `divider` hairline (50%). Awake: an 8×32px raised pill (`bg-thumb`, `shadow-bevel-raised`, a sheen down one side) in its 12px `bg-control shadow-groove` track; never one without the other. It wakes on the reader’s own scrolling (not the code’s), a drag, or the pointer anywhere in the 36px right of the list (never over the list itself), and rests as soon as the pointer leaves or the drag ends, or 250ms after scrolling stops. It fades both ways at `press`. Awake, the pill drags and a press on the groove jumps there. The list’s top and bottom edges fade into `bg-surface` over 32px, only where there is more list past them. All of it is gone when everything fits |
 | TextAction | A line of text that acts, in search results. A link (underlined) or, with `pressed`, a toggle |
 | Highlights column | At most 800px, centred in the space right of the list. Docking the sidebar keeps its margins as they are with the sidebar away and narrows the column instead, down to a readable 560px (the `library-column` sizes) |
-| NoteField | In the library: no indent, 24px between notes, add field on top, and each saved note has a `text-primary` dash (“-”) 8px to its left |
+| NoteField | The library and the drawer's list: add field on top reading “[+] note”, no indent, 24px between notes, no dividers, and each saved note has a `text-primary` dash (“-”) 8px to its left (`DashedNote`). The hover tooltip keeps its “Notes” label and divided rows |
+| Drawer page title | The open page takes the library's selected-page fill with the etched outline round it (8px past the title), at regular weight; no divider above it |
 | Panel | The drawer and notes tooltip surface |
 
 A control used once stays where it is, marked `kept raw:`.
