@@ -35,7 +35,7 @@ Tokens compile to literal values. Do not convert them to CSS variables: custom p
 | `text-danger` | Inline errors, trash icon | Fills |
 | `border-divider` | The checkbox outline; the scroll rail at rest | Dividing lines |
 | `border-muted` | Search underline: the one fixed rule, left flat | Dividing lines |
-| `border-etched` with `shadow-etch-lip` | Every line that divides content (pages, folders, highlights, notes), cut into the surface. A top border on a row with content takes `shadow-etch-lip-inset` | The search underline |
+| `border-etched` with `shadow-etch-lip` | Every line that divides content (pages, folders, highlights, notes), cut into the surface. A top border on a row with content takes `shadow-etch-lip-inset`. The drawer’s list (between pages and between highlights) takes the brighter `shadow-etch-lip-lit` | The search underline |
 | `ring-edge` | 1px outline of a floating surface | Dividers |
 | `border-ready` / `-disabled`, `ring-ready-halo`, `shadow-float` | The Add button's "press Enter" ring | Anything else |
 

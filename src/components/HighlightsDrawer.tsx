@@ -889,12 +889,12 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                         className="bg-control rounded-control animate-pulse"
                         style={{ height: '64px' }}
                       />
-                      <div className="border-t border-etched shadow-etch-lip mx-auto" style={{ width: '300px' }} />
+                      <div className="border-t border-etched shadow-etch-lip-lit mx-auto" style={{ width: '300px' }} />
                       <div
                         className="bg-control rounded-control animate-pulse"
                         style={{ height: '48px' }}
                       />
-                      <div className="border-t border-etched shadow-etch-lip mx-auto" style={{ width: '300px' }} />
+                      <div className="border-t border-etched shadow-etch-lip-lit mx-auto" style={{ width: '300px' }} />
                       <div
                         className="bg-control rounded-control animate-pulse"
                         style={{ height: '56px' }}
@@ -929,7 +929,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                               expandedGroupUrl !== prevGroup.url &&
                               expandedGroupUrl !== group.url && (
                                 <div
-                                  className={`border-t border-etched shadow-etch-lip mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
+                                  className={`border-t border-etched shadow-etch-lip-lit mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
                                   style={{
                                     width: '300px',
                                     ...(isStaggering
@@ -1080,7 +1080,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                       </div>
                                       {!isLastInGroup && selectedHighlightId !== highlight.id && (
                                         <div
-                                          className={`border-t border-etched shadow-etch-lip mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
+                                          className={`border-t border-etched shadow-etch-lip-lit mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
                                           style={{
                                             width: '300px',
                                             ...(isStaggering

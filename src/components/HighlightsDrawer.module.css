@@ -224,7 +224,7 @@
 }
 
 .highlightList[data-has-expanded] > * > * > * {
-  opacity: 0.4;
+  opacity: 0.55;
 }
 
 .highlightList[data-has-expanded] [data-item-expanded] {
@@ -233,7 +233,7 @@
 
 /* Dim non-expanded page headers when a group is expanded */
 .highlightList[data-group-expanded] [data-page-header] {
-  opacity: 0.4;
+  opacity: 0.55;
 }
 
 .highlightList[data-group-expanded] [data-item-expanded] [data-page-header] {
@@ -576,7 +576,7 @@
 }
 
 .folderHeaderDim {
-  opacity: 0.4;
+  opacity: 0.55;
 }
 
 @media (prefers-reduced-motion: reduce) {
