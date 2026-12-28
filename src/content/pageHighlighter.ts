@@ -1890,8 +1890,15 @@ export function paintQuote(element: HTMLElement, id: string, color: string): voi
   range.selectNodeContents(element);
   applyHighlightToRange(range, id, color, false);
   watchLayout();
-  // The library's columns resize without the window: showing or hiding the folders does
-  quoteSizes ??= new ResizeObserver(scheduleRelayout);
+  // The library's columns resize without the window: showing or hiding the folders does. Redrawn
+  // at once, not debounced: this runs before the frame is painted, and a frame of rewrapped text
+  // under its old shapes shows as the marks blinking out
+  quoteSizes ??= new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const id = target.querySelector<HTMLElement>(MARK_SELECTOR)?.dataset.highlightId;
+      if (id && needsLayout(id)) layoutHighlight(id, false);
+    }
+  });
   quoteSizes.observe(element);
 }
 
