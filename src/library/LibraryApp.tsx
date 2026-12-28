@@ -14,14 +14,17 @@ import { watchPageTitles } from '@/components/pagePreview';
 import { PageRow, type SavedPage } from '@/components/ui/PageRow';
 import { ScrollMark } from '@/components/ui/ScrollMark';
 import { SearchRow } from '@/components/ui/SearchRow';
+import { SortMenu } from '@/components/ui/SortMenu';
 import { TextAction } from '@/components/ui/TextAction';
 import {
   SCOPE_LABELS,
   browseSuggestions,
   buildIndex,
   searchPages,
+  sortResults,
   type ColorName,
   type Scope,
+  type SortOrder,
 } from './search';
 import { markHits } from './searchMarks';
 import { usePageRowDials } from './usePageRowDials';
@@ -74,6 +77,7 @@ const ROWS_PER_DRAW = 50;
 // What is beside the highlights with the sidebar away: the 48px gutter, the list, the 48px margin
 const AWAY_BESIDE = 48 + size['library-list'] + 48;
 const FOLDERS_KEY = 'drawer:library-folders'; // 'closed' while the sidebar is put away
+const SORT_KEY = 'drawer:library-sort'; // the order pages are browsed in
 
 export const LibraryApp: React.FC = () => {
   const allHighlights = useDrawerStore((s) => s.allHighlights);
@@ -120,14 +124,30 @@ export const LibraryApp: React.FC = () => {
   const [cuesOff, setCuesOff] = useState<ReadonlySet<string>>(new Set());
   const searching = query.trim() !== '' || colors.length > 0;
   if (!searching && cuesOff.size) setCuesOff(new Set());
+  const [browseSort, setBrowseSort] = useState<SortOrder>(
+    () => (localStorage.getItem(SORT_KEY) as SortOrder | null) ?? 'recent'
+  );
+  // Every search starts at Recent; another order picked for it lasts as long as the search
+  const [searchSort, setSearchSort] = useState<SortOrder | null>(null);
+  if (!searching && searchSort) setSearchSort(null);
+  const sort = searching ? (searchSort ?? 'recent') : browseSort;
   const index = useMemo(
     () => buildIndex(inView, (url) => names.get(siteFolders[url])),
     [inView, names, siteFolders]
   );
-  const { tier, results, counts, total, partial, cues, hits } = useMemo(
+  const {
+    tier,
+    results: matched,
+    counts,
+    total,
+    partial,
+    cues,
+    hits,
+  } = useMemo(
     () => searchPages(index, query, scope, cuesOff, colors),
     [index, query, scope, cuesOff, colors]
   );
+  const results = useMemo(() => sortResults(matched, sort), [matched, sort]);
   const suggestions = useMemo(
     () => (results.length === 0 ? browseSuggestions(index) : []),
     [results, index]
@@ -142,10 +162,19 @@ export const LibraryApp: React.FC = () => {
   // comes back when the search is cleared)
   const selected = results.find((result) => result.page.url === selectedUrl) ?? results[0];
   const shownUrl = selected?.page.url;
+  const changeSort = (order: SortOrder) => {
+    // Reordering keeps the page being read, even if it was only selected by coming first
+    setSelectedUrl(shownUrl ?? null);
+    if (searching) setSearchSort(order);
+    else {
+      localStorage.setItem(SORT_KEY, order);
+      setBrowseSort(order);
+    }
+  };
 
   // A long list is drawn a screenful or several at a time: more as the end comes near. Any change
   // to the search starts over, and the selected row is always among those drawn.
-  const listKey = `${view}\n${query}\n${scope}\n${colors}\n${[...cuesOff]}`;
+  const listKey = `${view}\n${query}\n${scope}\n${colors}\n${[...cuesOff]}\n${sort}`;
   const [drawn, setDrawn] = useState({ key: '', rows: ROWS_PER_DRAW });
   const rows = drawn.key === listKey ? drawn.rows : ROWS_PER_DRAW;
   const listed = results.slice(0, selected ? Math.max(rows, results.indexOf(selected) + 1) : rows);
@@ -187,10 +216,10 @@ export const LibraryApp: React.FC = () => {
   useEffect(() => {
     highlightsRef.current?.scrollTo({ top: 0 });
   }, [shownUrl, query, scope, colors, cuesOff]);
-  // New results are read from the top
+  // New results, or a new order, are read from the top
   useEffect(() => {
     navRef.current?.scrollTo({ top: 0 });
-  }, [view, searching, query, scope, colors, cuesOff]);
+  }, [view, searching, query, scope, colors, cuesOff, sort]);
 
   // The selected row shows its whole title and the one before it folds back to two lines, so rows
   // change height. Where the clicked row sat is kept, and put back once the new heights are laid
@@ -253,6 +282,7 @@ export const LibraryApp: React.FC = () => {
             onColorsChange={setColors}
             counts={counts}
             within={viewName}
+            sortMenu={<SortMenu value={sort} onChange={changeSort} />}
           />
         </div>
         {foldersOpen && (

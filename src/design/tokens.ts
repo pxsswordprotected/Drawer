@@ -89,6 +89,7 @@ export const size = {
   'drawer-h': 270,
   'library-folders': 176,
   'library-list': 384,
+  'library-sort-menu': 156,
   'library-column': 800,
   'library-column-min': 560,
 } as const;

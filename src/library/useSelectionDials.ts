@@ -6,7 +6,7 @@ import { useDialKit, type DialConfig } from 'dialkit';
  * rewrites them. Temporary: once settled, move them to tokens and remove DialKit.
  */
 const config = {
-  selectedPage: 'linear-gradient(90deg, oklch(0.3258 0 319.61) 25%, #ffffff00 100%)',
+  selectedPage: 'oklch(0.3258 0 319.61)',
   selectedFolder: 'oklch(0.3258 0 263.6)',
 } satisfies DialConfig;
 

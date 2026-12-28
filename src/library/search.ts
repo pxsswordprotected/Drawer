@@ -7,6 +7,19 @@ import { UNSPACED, matchQuality, stem, words } from './searchText';
 
 /** The ways to narrow a search. None chosen (null) searches all of them. */
 export const SCOPES = ['highlights', 'notes', 'pages'] as const;
+
+/** The page list's orders, browsing and searching alike */
+export type SortOrder = 'recent' | 'oldest' | 'most' | 'title';
+
+export function sortResults(results: PageMatch[], order: SortOrder): PageMatch[] {
+  return [...results].sort(({ page: a }, { page: b }) => {
+    if (order === 'oldest') return a.lastSaved - b.lastSaved;
+    if (order === 'title') return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
+    const most = order === 'most' ? b.highlights.length - a.highlights.length : 0;
+    return most || b.lastSaved - a.lastSaved;
+  });
+}
+
 export type Scope = (typeof SCOPES)[number];
 
 export const SCOPE_LABELS: Record<Scope, string> = {
@@ -286,13 +299,11 @@ function matchPage(
   const cuesHold = eligible.length > 0;
   const from = cuesHold ? eligible : all;
 
-  let score = 0;
   const covered = terms.map((term, t) => {
     const typed = Math.min(
       ...term.words.map((_, w) => Math.max(onPage[t][w], ...from.map((h) => onHighlight[h][t][w])))
     );
     const byCue = term.cue !== undefined && cuesHold;
-    score += typed || (byCue ? 0.5 : 0);
     return term.cue ? byCue : typed > 0;
   });
   if (covered.filter(Boolean).length < need) return null;
@@ -331,11 +342,8 @@ function matchPage(
           : Math.max(1, highlightCount + noteCount + (pageHit ? 1 : 0));
   const shown = scope === 'pages' || !hitting.length ? from : hitting;
 
-  // Recency only separates pages that match about as well
-  const days = (Date.now() - page.lastSaved) / 86_400_000;
   return {
     match: { page, matches, nearby, highlights: shown.map((h) => page.highlights[h]) },
-    score: score + 0.2 / (1 + days / 30),
     covered,
   };
 }
@@ -350,8 +358,7 @@ const run = (
 ) =>
   found.pages
     .map((i) => matchPage(index, index.pages[i], terms, found, scope, need, passes))
-    .filter((page) => page !== null)
-    .sort((a, b) => b.score - a.score || b.match.page.lastSaved - a.match.page.lastSaved);
+    .filter((page) => page !== null);
 
 const anyPage = (
   index: SearchIndex,

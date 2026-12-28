@@ -30,6 +30,8 @@ interface Props {
   within?: string;
   /** The scope bar, whose top the sidebar lines up with */
   barRef?: React.Ref<HTMLDivElement>;
+  /** The sort menu, at the scope bar's right end */
+  sortMenu: React.ReactNode;
 }
 
 /**
@@ -52,7 +54,10 @@ export const SearchRow: React.FC<Props> = ({
   counts,
   within,
   barRef,
+  sortMenu,
 }) => {
+  // Counts in the thousands need the room between scopes to fit beside the sort menu
+  const crowded = SCOPES.reduce((digits, s) => digits + String(counts[s]).length, 0) >= 10;
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -195,38 +200,40 @@ export const SearchRow: React.FC<Props> = ({
       </label>
       {/* The chosen scope is held by a bracket: a fine rule under it with its ends turned up.
           kept off-scale: 20px before the list */}
-      <div
-        ref={barRef}
-        role="group"
-        aria-label="Narrow search to"
-        className="mt-3 mb-[20px] flex h-8 gap-6"
-      >
-        {SCOPES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={s === scope}
-            // A press must not take focus from the box: typing carries on
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              onScopeChange(s === scope ? null : s);
-              inputRef.current?.focus();
-            }}
-            // kept off-scale: 6px between a label and its count
-            className={`relative flex cursor-pointer items-center gap-[6px] whitespace-nowrap text-compact tabular-nums transition-colors ${
-              s === scope ? 'text-primary' : 'text-muted hover:text-primary'
-            }`}
-          >
-            <span>{SCOPE_LABELS[s]}</span>
-            <span className="text-muted">{counts[s]}</span>
-            {s === scope && (
-              <span
-                aria-hidden
-                className="absolute -inset-x-1 bottom-px h-1 border border-t-0 border-current"
-              />
-            )}
-          </button>
-        ))}
+      <div ref={barRef} className="mt-3 mb-[20px] flex h-8">
+        <div
+          role="group"
+          aria-label="Narrow search to"
+          className={`flex ${crowded ? 'gap-4' : 'gap-6'}`}
+        >
+          {SCOPES.map((s) => (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={s === scope}
+              // A press must not take focus from the box: typing carries on
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                onScopeChange(s === scope ? null : s);
+                inputRef.current?.focus();
+              }}
+              // kept off-scale: 6px between a label and its count
+              className={`relative flex cursor-pointer items-center gap-[6px] whitespace-nowrap text-compact tabular-nums transition-colors ${
+                s === scope ? 'text-primary' : 'text-muted hover:text-primary'
+              }`}
+            >
+              <span>{SCOPE_LABELS[s]}</span>
+              <span className="text-muted">{counts[s]}</span>
+              {s === scope && (
+                <span
+                  aria-hidden
+                  className="absolute -inset-x-1 bottom-px h-1 border border-t-0 border-current"
+                />
+              )}
+            </button>
+          ))}
+        </div>
+        {sortMenu}
       </div>
     </div>
   );
