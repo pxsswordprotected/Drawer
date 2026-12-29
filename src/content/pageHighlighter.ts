@@ -3,6 +3,7 @@ import type { Highlight } from '@/shared/types';
 import { debugLog, excerpt, pageTextIncludes, snippetOf } from '@/shared/debugLog';
 import { nodeAtXPath, resolveHighlight } from './anchoring';
 import { pageUrl } from '@/shared/pageUrl';
+import { inTextLayer, renderedTextLayer, stretchOf, watchTextLayer, type Stretch } from './pdfLayer';
 import { DRAWER_CONFIG, isMetalColor } from '@/shared/constants';
 import {
   beginConnectorRetract,
@@ -425,6 +426,8 @@ const isInlineLevel = (node: Node | null): boolean =>
 function isLayoutWhitespace(node: Text): boolean {
   if (!BLANK_TEXT.test(node.data)) return false;
   const parent = node.parentElement;
+  // A PDF's spaces are placed like any other text
+  if (parent && inTextLayer(parent)) return false;
   const parentDisplay = parent ? getComputedStyle(parent).display : '';
   if (/flex|grid/.test(parentDisplay)) return true;
   return !(isInlineLevel(node.previousSibling) && isInlineLevel(node.nextSibling));
@@ -1145,7 +1148,8 @@ function strokeShapes(
   boxes: Box[],
   looks: MarkLook[],
   padding: Array<[number, number]>,
-  drawable: boolean[]
+  drawable: boolean[],
+  stretches: (Stretch | null)[] = []
 ): StrokeShape[] {
   const extent = new Map<number, { left: number; right: number; count: number }>();
   looks.forEach((look, i) => {
@@ -1160,12 +1164,14 @@ function strokeShapes(
   const lineShapes = new Map<number, LineShape>();
   return looks.map((look, i) => {
     const e = extent.get(look.line)!;
+    // Boxes are measured on screen; a mark inside stretched text is painted before the stretch
+    const { x, y } = stretches[i] ?? { x: 1, y: 1 };
     const image =
       e.count > 1
         ? strokeImage(look, {
-            markX: boxes[i].left - e.left,
-            lineWidth: e.right - e.left,
-            height: boxes[i].height,
+            markX: (boxes[i].left - e.left) / x,
+            lineWidth: (e.right - e.left) / x,
+            height: boxes[i].height / y,
           })
         : null;
     if (!drawable[i]) return { image, path: null };
@@ -1183,7 +1189,18 @@ function strokeShapes(
       };
       lineShapes.set(look.line, shape);
     }
-    return { image, path: outlinePath(look, boxes[i], shape, padding[i][0], padding[i][1]) };
+    const path = outlinePath(look, boxes[i], shape, padding[i][0], padding[i][1]);
+    return {
+      image,
+      // Every command of the path takes x, y pairs
+      path:
+        path && (x !== 1 || y !== 1)
+          ? path.replace(
+              /(-?[\d.]+) (-?[\d.]+)/g,
+              (_, px, py) => `${(px / x).toFixed(1)} ${(py / y).toFixed(1)}`
+            )
+          : path,
+    };
   });
 }
 
@@ -1195,16 +1212,20 @@ function shapeMarks(marks: HTMLElement[], looks: MarkLook[]): void {
   const layers = marks.map(surface);
   const boxes = layers.map((l) => l.getBoundingClientRect());
   // How far each stroke reaches past its text to the left and right (nothing for a mark that paints itself)
+  const stretches = marks.map(stretchOf);
   const padding = layers.map((l, i): [number, number] => {
     if (l === marks[i]) return [0, 0];
     const style = getComputedStyle(l);
-    return [-parseFloat(style.left), -parseFloat(style.right)];
+    const x = stretches[i]?.x ?? 1;
+    return [-parseFloat(style.left) * x, -parseFloat(style.right) * x];
   });
   const shapes = strokeShapes(
     boxes,
     looks,
     padding,
-    marks.map((m, i) => layers[i] !== m && visibleBoxes(m).length === 1)
+    // Turned text keeps the plain rounded stroke
+    marks.map((m, i) => layers[i] !== m && !!stretches[i] && visibleBoxes(m).length === 1),
+    stretches
   );
   layers.forEach((layer, i) => {
     const { image, path } = shapes[i];
@@ -1301,6 +1322,15 @@ function layoutHighlight(id: string, animate: boolean): void {
     attachMarkClickHandler(mark, id);
   }
   laidOut.set(id, lineFlags(measureLines(marks)));
+  watchTextLayer(marks[0], relayoutWithin);
+}
+
+/** Redraws every highlight with a mark inside `area`, whose text has changed size (a PDF's zoom) */
+function relayoutWithin(area: Element): void {
+  const marks = area.querySelectorAll<HTMLElement>(MARK_SELECTOR);
+  for (const id of new Set(Array.from(marks, (m) => m.dataset.highlightId!))) {
+    layoutHighlight(id, false);
+  }
 }
 
 // ─── Selection preview ───
@@ -1814,16 +1844,27 @@ function restorePending(): void {
   for (const state of tracked.values()) {
     const h = state.highlight;
     if (h.url !== url || hasMarks(h.id)) continue;
-    if (state.applications >= RESTORE_MAX_APPLICATIONS || now < state.nextTryAt) continue;
+    // A PDF's pages come and go as they are scrolled: each is searched when its text is there, and
+    // being re-marked over and over is how it works, not a page fighting back
+    const { pdfPage } = h.position;
+    const root = pdfPage === undefined ? document.body : renderedTextLayer(pdfPage);
+    if (!root) continue;
+    if (
+      pdfPage === undefined &&
+      (state.applications >= RESTORE_MAX_APPLICATIONS || now < state.nextTryAt)
+    )
+      continue;
 
     const started = __DRAWER_DEBUG__ ? performance.now() : 0;
-    const range = resolveHighlight(h.text, h.position, document.body);
+    const range = resolveHighlight(h.text, h.position, root);
     // Read before marks are inserted, which split the range's text nodes
     const foundText = __DRAWER_DEBUG__ && range ? range.toString() : null;
     if (range) {
-      applyHighlightToRange(range, h.id, h.color);
+      // Drawn in once; a PDF page coming back into view has its marks there already
+      applyHighlightToRange(range, h.id, h.color, pdfPage === undefined || !state.applications);
       state.applications++;
       state.misses = 0;
+      if (h.id === jumpingTo) showMark(h.id);
     } else {
       state.misses++;
       state.nextTryAt = now + Math.min(RESTORE_MAX_BACKOFF_MS, 250 * 2 ** state.misses);
@@ -1873,6 +1914,38 @@ function logRestore(state: RestoreState, ms: number, foundText: string | null): 
     },
     snippetAtSavedPath:
       state.misses === 1 ? snippetOf(nodeAtXPath(h.position.startXPath, document.body)) : null,
+  });
+}
+
+// ─── Going to a highlight ───
+
+let jumpingTo: string | null = null; // waiting for its PDF page to be drawn
+
+/** Brings the highlight's first mark into view, if it is out of it */
+function showMark(id: string): void {
+  jumpingTo = null;
+  const mark = document.querySelector(`mark[data-highlight-id="${id}"]`);
+  const box = mark?.getBoundingClientRect();
+  if (box && (box.bottom < 0 || box.top > window.innerHeight)) {
+    mark!.scrollIntoView({ block: 'center' });
+  }
+}
+
+/**
+ * In the PDF viewer, picking a highlight in the drawer goes to it: a document's pages are too many
+ * to find it by scrolling.
+ */
+export function followSelectionInPdf(): void {
+  useDrawerStore.subscribe((s, prev) => {
+    const id = s.selectedHighlightId;
+    if (!id || id === prev.selectedHighlightId) return;
+    const h = s.allHighlights.find((highlight) => highlight.id === id);
+    if (h?.url !== pageUrl() || h.position.pdfPage === undefined) return;
+    if (hasMarks(id)) return showMark(id);
+    jumpingTo = id;
+    document
+      .querySelector(`.page[data-page-number="${h.position.pdfPage}"]`)
+      ?.scrollIntoView({ block: 'start' });
   });
 }
 

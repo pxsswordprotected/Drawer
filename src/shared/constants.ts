@@ -19,6 +19,7 @@ export const WRITE_MESSAGE = 'STORAGE_WRITE';
 export const OPEN_PAGE_MESSAGE = 'OPEN_PAGE';
 
 export const DEFAULT_SETTINGS: Settings = {
+  openPdfs: true,
   defaultColor: '#ffff02', // Yellow highlight
 };
 

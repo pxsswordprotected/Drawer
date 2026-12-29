@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { dialkit } from 'dialkit/vite';
 import { execFileSync } from 'child_process';
+import { cpSync } from 'fs';
 import path from 'path';
 
 // design-system.html is derived from the tokens: written again with every build, watch rebuilds
@@ -11,6 +12,22 @@ const designSystemPage = (): Plugin => ({
   apply: 'build',
   closeBundle() {
     execFileSync(process.execPath, ['scripts/ds-page.ts'], { cwd: __dirname, stdio: 'inherit' });
+  },
+});
+
+// What pdf.js loads as it draws: character maps, the standard fonts, and its image and colour
+// decoders
+const pdfjsAssets = (): Plugin => ({
+  name: 'pdfjs-assets',
+  apply: 'build',
+  closeBundle() {
+    for (const dir of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) {
+      cpSync(
+        path.resolve(__dirname, 'node_modules/pdfjs-dist', dir),
+        path.resolve(__dirname, 'dist/pdfjs', dir),
+        { recursive: true }
+      );
+    }
   },
 });
 
@@ -45,11 +62,12 @@ export default defineConfig(({ mode }) => {
     };
   }
 
-  // Library: the extension's own page (library.html), written next to the content script by
-  // `build:extension`. An extension page loads ES modules, so this is a normal page build.
+  // Library: the extension's own pages (library.html, and pdf.html, the PDF viewer), written next to
+  // the content script by `build:extension`. An extension page loads ES modules, so this is a
+  // normal page build.
   if (mode === 'library') {
     return {
-      plugins,
+      plugins: [...plugins, pdfjsAssets()],
       define: { __DRAWER_DEBUG__: 'false' },
       resolve: {
         alias: {
@@ -59,7 +77,10 @@ export default defineConfig(({ mode }) => {
       build: {
         emptyOutDir: false,
         rollupOptions: {
-          input: path.resolve(__dirname, 'library.html'),
+          input: {
+            library: path.resolve(__dirname, 'library.html'),
+            pdf: path.resolve(__dirname, 'pdf.html'),
+          },
           // Fixed names: rebuilds (watch) overwrite their files instead of piling up hashed copies
           output: {
             entryFileNames: 'assets/[name].js',

@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { useDrawerStore } from '@/store/drawerStore';
 import type { Highlight, PageTitles } from '@/shared/types';
+import { LOCAL_PDF_PREFIX } from '@/shared/pageUrl';
 import { ADD_NOTE, DashedNote, NoteInput, NoteItem, newestFirst } from '@/components/Notes';
 import { forgetQuote, paintQuote } from '@/content/pageHighlighter';
 import { watchPageTitles } from '@/components/pagePreview';
@@ -43,6 +44,7 @@ const formatDate = (timestamp: number) => {
 };
 
 const domainOf = (url: string) => {
+  if (url.startsWith(LOCAL_PDF_PREFIX)) return 'Local PDF';
   try {
     return new URL(url).hostname.replace(/^www\./, '');
   } catch {

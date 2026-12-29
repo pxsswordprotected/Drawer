@@ -3,6 +3,7 @@ import { DraggableLogo } from '../components/DraggableLogo';
 import { HighlightsDrawer } from '../components/HighlightsDrawer';
 import { HighlightTooltip } from '../components/HighlightTooltip';
 import { SelectionPlusIcon } from '../components/SelectionPlusIcon';
+import { PdfOpenButton } from '../components/PdfOpenButton';
 import { useSelectionHandler } from './useSelectionHandler';
 import { useDrawerStore } from '@/store/drawerStore';
 import {
@@ -43,6 +44,7 @@ export const ContentApp: React.FC = () => {
       <DraggableLogo />
       <HighlightsDrawer />
       <HighlightTooltip />
+      <PdfOpenButton />
       <SelectionPlusIcon
         visible={selectionState.visible}
         x={selectionState.x}

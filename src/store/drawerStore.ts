@@ -34,6 +34,7 @@ export interface DrawerState {
   drawerTrigger: DrawerTrigger;
   logoResetCount: number;
   defaultColor: string;
+  openPdfs: boolean;
   tooltip: TooltipEntry | null; // The hover tooltip: at most one, goes away when the cursor leaves. Never set while the drawer is open
   pinnedTooltips: TooltipEntry[]; // Tooltips the user dragged: each stays (set down in the page, drawer open or not) until unpinned or dismissed with Escape; oldest first
 
@@ -67,6 +68,7 @@ export interface DrawerState {
   deleteNote: (highlightId: string, noteId: string) => Promise<void>;
   resetLogoPosition: () => void;
   setDefaultColor: (color: string) => Promise<void>;
+  setOpenPdfs: (openPdfs: boolean) => Promise<void>;
   setHighlightColor: (highlightId: string, color: string) => Promise<void>;
   importBackup: (jsonString: string) => Promise<void>;
   deleteAllHighlights: () => Promise<void>;
@@ -147,6 +149,9 @@ function applyChange(state: DrawerState, change: StoredChange): Partial<DrawerSt
   if (change.settings && change.settings.defaultColor !== state.defaultColor) {
     next.defaultColor = change.settings.defaultColor;
   }
+  if (change.settings && change.settings.openPdfs !== state.openPdfs) {
+    next.openPdfs = change.settings.openPdfs;
+  }
   return next;
 }
 
@@ -192,6 +197,7 @@ export const useDrawerStore = create<DrawerState>((set, get) => ({
   drawerTrigger: null,
   logoResetCount: 0,
   defaultColor: DEFAULT_SETTINGS.defaultColor,
+  openPdfs: DEFAULT_SETTINGS.openPdfs,
   tooltip: null,
   pinnedTooltips: [],
 
@@ -309,6 +315,11 @@ export const useDrawerStore = create<DrawerState>((set, get) => ({
   setDefaultColor: (color: string) => {
     set({ defaultColor: color }); // shown at once; the stored value follows
     return storageService.write({ type: 'updateSettings', updates: { defaultColor: color } });
+  },
+
+  setOpenPdfs: (openPdfs: boolean) => {
+    set({ openPdfs }); // shown at once; the stored value follows
+    return storageService.write({ type: 'updateSettings', updates: { openPdfs } });
   },
 
   deleteAllHighlights: async () => {

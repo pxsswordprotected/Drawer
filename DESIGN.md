@@ -29,6 +29,7 @@ Tokens compile to literal values. Do not convert them to CSS variables: custom p
 | `bg-danger` / `-pressed` | Delete-all button; its hold-to-confirm fill | Error messages |
 | `bg-success-subtle` | Just-succeeded state on Backup, Restore, Copy, Download | |
 | `bg-selection` with `text-inverse` | Text selection | Selected rows |
+| `bg-find` / `-current` | Find’s matches in the PDF viewer; the one gone to | Anything else |
 | `bg-row-selected` | The selected page’s row in the library | The drawer’s list |
 | `text-primary` | Content, icons, the active item | |
 | `text-muted` | Meta, placeholders, idle items on `bg-surface` | Text on `bg-control` (3.5:1) |
@@ -106,6 +107,7 @@ Components live in `src/components/ui/` and take no `className`. Parents own pla
 | NoteField | The library and the drawer's list: add field on top reading “[+] note”, no indent, 24px between notes, no dividers, and each saved note has a `text-primary` dash (“-”) 8px to its left (`DashedNote`). The hover tooltip keeps its “Notes” label and divided rows |
 | Drawer page title | The open page takes the library's selected-page fill with the etched outline round it (8px past the title), at regular weight; no divider above it |
 | Panel | The drawer and notes tooltip surface |
+| PDF viewer | `pdf.html`: a `bg-surface` bar over the pages (title, page count, find, zoom and download `IconButton`s; Cmd/Ctrl+F opens a find box in the bar, ruled like the library’s search, with a count and previous, next and close) and pdf.js's white pages 16px apart. Highlights multiply onto the paper so the print stays dark. Over the browser's own PDF viewer, an “Open in Drawer” `Button` sits 24px in from the bottom left |
 
 A control used once stays where it is, marked `kept raw:`.
 

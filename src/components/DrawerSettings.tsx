@@ -8,11 +8,14 @@ import { duration } from '@/design/tokens';
 import { Button } from './ui/Button';
 import { HoldButton } from './ui/HoldButton';
 import { Swatch } from './ui/Swatch';
+import { ToggleRow } from './ui/ToggleRow';
 
 export const DrawerSettings: React.FC = () => {
   const resetLogoPosition = useDrawerStore((state) => state.resetLogoPosition);
   const defaultColor = useDrawerStore((state) => state.defaultColor);
   const setDefaultColor = useDrawerStore((state) => state.setDefaultColor);
+  const openPdfs = useDrawerStore((state) => state.openPdfs);
+  const setOpenPdfs = useDrawerStore((state) => state.setOpenPdfs);
   const allHighlights = useDrawerStore((state) => state.allHighlights);
   const importBackup = useDrawerStore((state) => state.importBackup);
   const deleteAllHighlights = useDrawerStore((state) => state.deleteAllHighlights);
@@ -109,6 +112,7 @@ export const DrawerSettings: React.FC = () => {
       {/* General */}
       <div className="flex flex-col gap-2">
         <span className="text-muted text-caption font-default">General</span>
+        <ToggleRow label="Open PDFs in Drawer" checked={openPdfs} onChange={setOpenPdfs} />
         <div className="flex items-center gap-2">
           <Button sharp onClick={resetLogoPosition}>
             Reset position

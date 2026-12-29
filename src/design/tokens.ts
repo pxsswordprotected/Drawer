@@ -22,6 +22,7 @@ const p = {
   gray900A30: 'rgba(11, 12, 13, 0.30)',
   blackA70: 'rgba(0, 0, 0, 0.70)',
   blue200: '#B3D7FE',
+  orange300: '#FFB35C',
   blueGray800: '#27303E',
   green500: '#4CAF50',
   green900: '#2A3A2A',
@@ -40,6 +41,9 @@ export const background = {
   thumb: p.gray400,
   'thumb-hover': p.gray300,
   selection: p.blue200,
+  // Find in a PDF, multiplied onto the paper: every match, and the one gone to
+  find: p.blue200,
+  'find-current': p.orange300,
   'row-selected': p.blueGray800,
   danger: p.red600,
   'danger-pressed': p.red800,

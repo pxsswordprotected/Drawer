@@ -43,12 +43,36 @@ const onHost = (hostname: string, site: string) =>
 /** Only http(s) pages can be opened from the drawer; a saved file: or about: URL is not a link to follow */
 export const isWebUrl = (url: string) => /^https?:\/\//i.test(url);
 
+/** The prefix of a local PDF's address: its fingerprint follows */
+export const LOCAL_PDF_PREFIX = 'urn:pdf:';
+
+/** True on Drawer's own PDF viewer */
+export const isPdfViewerUrl = (url: URL | Location) =>
+  url.protocol.endsWith('-extension:') && url.pathname === '/pdf.html';
+
+/**
+ * The address of the file a viewer URL shows: everything after `file=`, unencoded, as the redirect
+ * that brought it there puts it (so it is always the last parameter).
+ */
+export function pdfFileOf(href: string): string | null {
+  const at = /[?&]file=/.exec(href);
+  return at && href.slice(at.index + at[0].length);
+}
+
 export function pageUrl(href: string = window.location.href): string {
   let url: URL;
   try {
     url = new URL(href);
   } catch {
     return href;
+  }
+  if (isPdfViewerUrl(url)) {
+    // Only as the first parameter: a file's own address may have one of the same name
+    if (url.search.startsWith('?local=')) {
+      return LOCAL_PDF_PREFIX + url.searchParams.get('local');
+    }
+    const file = pdfFileOf(href);
+    if (file) return pageUrl(file);
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return href;
 

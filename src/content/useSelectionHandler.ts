@@ -11,6 +11,7 @@ import {
   trackHighlight,
 } from './pageHighlighter';
 import { describeRange, domTextOf, trimRangeToText } from './anchoring';
+import { splitByPage, type PagePart } from './pdfLayer';
 import { pageUrl } from '@/shared/pageUrl';
 import { DRAWER_CONFIG } from '@/shared/constants';
 import { requestPageCapture } from './requestPageCapture';
@@ -238,27 +239,38 @@ export function useSelectionHandler() {
         rawRange.endContainer !== range.endContainer ||
         rawRange.endOffset !== range.endOffset);
 
-    const highlight: Highlight = {
-      // The preview's id when it is still for this selection, so the marks match what was previewed
-      id: (range && claimSelectionPreview(range, defaultColor)) || crypto.randomUUID(),
-      // The page's own text, not the browser's rendered selection text: they differ under
-      // text-transform and hidden text, and restoring a highlight matches against the DOM
-      text: (range && domTextOf(range, document.body)) || selectionState.selectedText,
-      url: pageUrl(),
-      pageTitle: document.title,
-      notes: [],
-      color: defaultColor,
-      timestamp: Date.now(),
-      position: range
-        ? describeRange(range, document.body)
-        : {
-            startXPath: '',
-            endXPath: '',
-            startOffset: 0,
-            endOffset: 0,
-            textContext: { before: '', after: '' },
-          },
-    };
+    // One highlight, but in the PDF viewer one for each page the selection covers: a page is
+    // anchored in, and re-marked, on its own
+    const parts: (PagePart | null)[] = range ? (splitByPage(range) ?? [null]) : [null];
+    const previewId = range && claimSelectionPreview(range, defaultColor);
+    const timestamp = Date.now();
+    const drafts = parts.map((part, i) => {
+      const target = part?.range ?? range;
+      const root = part?.layer ?? document.body;
+      const highlight: Highlight = {
+        // The preview's id when it is still for this selection, so the marks match what was previewed
+        id: (i === 0 && previewId) || crypto.randomUUID(),
+        // The page's own text, not the browser's rendered selection text: they differ under
+        // text-transform and hidden text, and restoring a highlight matches against the DOM
+        text: part?.text ?? ((target && domTextOf(target, root)) || selectionState.selectedText),
+        url: pageUrl(),
+        pageTitle: document.title,
+        notes: [],
+        color: defaultColor,
+        timestamp: timestamp + i,
+        position: target
+          ? { ...describeRange(target, root), ...(part && { pdfPage: part.page }) }
+          : {
+              startXPath: '',
+              endXPath: '',
+              startOffset: 0,
+              endOffset: 0,
+              textContext: { before: '', after: '' },
+            },
+      };
+      return { highlight, range: target };
+    });
+    const [{ highlight }] = drafts;
 
     // The common ancestor survives mark insertion; used for the debug snippet on failure
     const ancestor = range?.commonAncestorContainer ?? null;
@@ -266,13 +278,21 @@ export function useSelectionHandler() {
     try {
       // Wrap selected text in <mark> elements on the page
       let skippedWhitespaceNodes = 0;
-      if (range) {
-        skippedWhitespaceNodes = applyHighlightToRange(range, highlight.id, highlight.color);
+      for (const draft of drafts) {
+        if (draft.range) {
+          skippedWhitespaceNodes += applyHighlightToRange(
+            draft.range,
+            draft.highlight.id,
+            draft.highlight.color
+          );
+        }
       }
 
-      await useDrawerStore.getState().saveHighlight(highlight);
-      // Keep it marked if the host page rebuilds its DOM (see restoreHighlights)
-      trackHighlight(highlight);
+      for (const draft of drafts) {
+        await useDrawerStore.getState().saveHighlight(draft.highlight);
+        // Keep it marked if the host page rebuilds its DOM (see restoreHighlights)
+        trackHighlight(draft.highlight);
+      }
 
       if (__DRAWER_DEBUG__) {
         const markCount = document.querySelectorAll(`mark[data-highlight-id="${highlight.id}"]`).length;

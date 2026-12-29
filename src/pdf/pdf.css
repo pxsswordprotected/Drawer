@@ -1,0 +1,24 @@
+/* The page column of the PDF viewer, over pdf.js's own stylesheet */
+.pdfViewer .page {
+  box-sizing: content-box;
+  margin: theme('spacing.4') auto;
+  border: 0;
+}
+
+/* The marks lie in the text layer, over the drawn page. Multiplied, a highlight tints the paper and
+   leaves the print as dark as it was; the layer's own text is transparent, so nothing else changes */
+.pdfViewer .textLayer {
+  mix-blend-mode: multiply;
+  opacity: 1;
+}
+
+/* Find's matches (FindBar.tsx) */
+::highlight(pdf-find) {
+  background-color: theme('backgroundColor.find');
+  color: transparent;
+}
+
+::highlight(pdf-find-current) {
+  background-color: theme('backgroundColor.find-current');
+  color: transparent;
+}

@@ -20,6 +20,7 @@ export interface Highlight {
 export interface HighlightPosition {
   startXPath: string; // XPath to start node
   endXPath: string; // XPath to end node
+  pdfPage?: number; // in the PDF viewer: the page (from 1) whose text layer the paths are relative to
   startOffset: number; // Text offset in start node
   endOffset: number; // Text offset in end node
   textContext: {
@@ -43,6 +44,7 @@ export interface HighlightPosition {
 
 export interface Settings {
   defaultColor: string;
+  openPdfs: boolean; // PDFs open in Drawer's viewer, not the browser's
 }
 
 /** User-chosen page titles, keyed by page URL. A page with no entry shows its saved title. */

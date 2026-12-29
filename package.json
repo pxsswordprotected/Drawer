@@ -25,6 +25,7 @@
   "dependencies": {
     "dialkit": "^3.0.1",
     "lucide-react": "^0.563.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-draggable": "^4.4.6",

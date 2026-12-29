@@ -7,6 +7,7 @@
 import { runWrite } from '@/shared/storage';
 import { OPEN_PAGE_MESSAGE, WRITE_MESSAGE } from '@/shared/constants';
 import { openPage, type TabOpener } from './openPage';
+import { initPdfRouting } from './pdfRouting';
 import type { WriteOp } from '@/shared/types';
 import { cancelCapture, capturePreview } from './capturePreview';
 import { deletePreview, readPreview } from './previewCache';
@@ -19,9 +20,13 @@ const api = typeof browser !== 'undefined' ? browser : chrome;
 api.commands.onCommand.addListener(async (command: string) => {
   const tabs = await api.tabs.query({ active: true, currentWindow: true });
   if (!tabs[0]?.id) return;
-  if (command === 'toggle-drawer') api.tabs.sendMessage(tabs[0].id, { type: 'TOGGLE_DRAWER' });
-  if (command === 'create-highlight') api.tabs.sendMessage(tabs[0].id, { type: 'CREATE_HIGHLIGHT' });
+  // A tab with no content script (our PDF viewer, which hears the command itself) rejects
+  const send = (type: string) => api.tabs.sendMessage(tabs[0].id!, { type })?.catch(() => {});
+  if (command === 'toggle-drawer') void send('TOGGLE_DRAWER');
+  if (command === 'create-highlight') void send('CREATE_HIGHLIGHT');
 });
+
+initPdfRouting(api as typeof chrome);
 
 const isWrite = (message: unknown): message is { type: typeof WRITE_MESSAGE; op: WriteOp } =>
   typeof message === 'object' && message !== null && 'type' in message && message.type === WRITE_MESSAGE;

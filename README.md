@@ -7,6 +7,7 @@ A browser extension for saving and organizing text highlights & notes across the
 ## What it does
 
 - Highlight text on any webpage and save it
+- Highlight PDFs too: they open in Drawer's own viewer (turn "Open PDFs in Drawer" off in settings to keep the browser's; the right-click menu still offers it). For a file on your computer, allow access to file URLs, or right-click the toolbar button and choose "Open a PDF file"
 - View all your highlights in a floating drawer, grouped by page
 - Browse every saved page, its highlights and notes in the library (click the toolbar button)
 - Add notes to highlights

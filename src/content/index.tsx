@@ -3,14 +3,16 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { ContentApp } from './ContentApp';
 import { createShadowRootUI } from './shadowRoot';
-import { initMarkDimming } from './pageHighlighter';
+import { followSelectionInPdf, initMarkDimming } from './pageHighlighter';
 import { initHighlightHover } from './highlightHover';
 import { useDrawerStore } from '@/store/drawerStore';
 import { initDebugLog } from '@/shared/debugLog';
+import { isPdfViewerUrl } from '@/shared/pageUrl';
 import fontDataUrl from '../../public/fonts/Geist-Variable.woff2';
 
 if (__DRAWER_DEBUG__) initDebugLog();
 initMarkDimming();
+if (isPdfViewerUrl(location)) followSelectionInPdf();
 
 // Cross-browser runtime API (Firefox exposes `browser`, Chrome exposes `chrome`)
 const runtime = (typeof browser !== 'undefined' ? browser : chrome).runtime;
@@ -53,6 +55,16 @@ root.render(
     <ContentApp />
   </React.StrictMode>
 );
+
+// Our PDF viewer runs this script as a page of the extension: commands reach it directly, since
+// the background can only message content scripts
+if (isPdfViewerUrl(location)) {
+  chrome.commands.onCommand.addListener((command: string) => {
+    if (command === 'toggle-drawer' && document.hasFocus()) {
+      useDrawerStore.getState().toggleDrawer('keyboard');
+    }
+  });
+}
 
 // Listen for messages from background script
 runtime.onMessage.addListener((message: { type: string }) => {
