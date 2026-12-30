@@ -12,6 +12,53 @@
   opacity: 1;
 }
 
+/* On a dark page (pageFixes.ts) multiplying leaves nothing to see: the marks lighten it instead,
+   faintly enough that the light print stays readable */
+.pdfViewer .page[data-dark] .textLayer {
+  mix-blend-mode: screen;
+  opacity: 0.5;
+}
+
+/* Printing: the page images alone (printDocument.ts). The browser's own Print menu item cannot wait
+   for them to be drawn, so it prints the way to them */
+#pdf-print {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: white;
+  }
+
+  body > * {
+    display: none !important;
+  }
+
+  body > #pdf-print {
+    display: block !important;
+  }
+
+  #pdf-print img {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    object-fit: contain;
+    break-after: page;
+  }
+
+  #pdf-print img:last-child {
+    break-after: auto;
+  }
+
+  body:not(:has(#pdf-print))::after {
+    content: 'To print this document, press ⌘P or Ctrl+P in the viewer.';
+    color: black;
+  }
+}
+
 /* Find's matches (FindBar.tsx) */
 ::highlight(pdf-find) {
   background-color: theme('backgroundColor.find');

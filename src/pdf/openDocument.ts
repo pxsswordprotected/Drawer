@@ -1,6 +1,7 @@
 import {
   getDocument,
   GlobalWorkerOptions,
+  PasswordResponses,
   type PDFDocumentProxy,
 } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.mjs?url';
@@ -34,10 +35,22 @@ export async function openDocument(source: string | File): Promise<PDFDocumentPr
     wasmUrl: '/pdfjs/wasm/',
     iccUrl: '/pdfjs/iccs/',
   });
-  task.onPassword = (update: (password: string) => void) => {
-    const password = window.prompt('This PDF is protected. Password:');
-    if (password === null) void task.destroy();
-    else update(password);
+  let declined = false;
+  task.onPassword = (update: (password: string) => void, reason: number) => {
+    const password = window.prompt(
+      reason === PasswordResponses.INCORRECT_PASSWORD
+        ? 'Wrong password. Try again:'
+        : 'This PDF is protected. Password:'
+    );
+    if (password === null) {
+      declined = true;
+      void task.destroy();
+    } else update(password);
   };
-  return task.promise;
+  try {
+    return await task.promise;
+  } catch (error) {
+    if (declined) throw new Error('This PDF needs its password. Reload to enter it.');
+    throw error;
+  }
 }

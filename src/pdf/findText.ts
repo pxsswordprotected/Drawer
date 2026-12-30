@@ -7,15 +7,36 @@ import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 const HYPHENATED = /\p{L}-$/u;
 
+/**
+ * A character as Find compares it: ligatures as their letters, Latin accents off, curly quotes
+ * and hyphen look-alikes as the keys type them. A soft hyphen is nothing, except where it ends a
+ * line and so splits a word.
+ */
+const fold = (char: string) =>
+  char
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFC')
+    .replace(/[‘’‚‛′]/g, "'")
+    .replace(/[“”„‟″]/g, '"')
+    .replace(/[‐‑−]/g, '-');
+
+/** How many code units the character at `at` takes */
+const unitsAt = (text: string, at: number) => (text.codePointAt(at)! > 0xffff ? 2 : 1);
+
 /** Builds a page's line, noting where in `T` each of its characters came from */
 function line<T>() {
   let text = '';
   const from: [T, number][] = [];
   return {
     add(piece: string, source: T) {
-      for (let at = 0; at < piece.length; at++) {
-        for (const char of piece[at].normalize('NFKC')) {
-          const next = /\s/.test(char) ? ' ' : char;
+      for (let at = 0; at < piece.length; at += unitsAt(piece, at)) {
+        // A whole code point: a maths letter is two units, and folds to a plain one
+        const char = piece.slice(at, at + unitsAt(piece, at));
+        const folded = char === '\u00ad' ? (at === piece.length - 1 ? '-' : '') : fold(char);
+        // By code unit, as the match indices count
+        for (let i = 0; i < folded.length; i++) {
+          const next = /\s/.test(folded[i]) ? ' ' : folded[i];
           if (next === ' ' && text.endsWith(' ')) continue;
           text += next;
           from.push([source, at]);
@@ -39,9 +60,13 @@ function line<T>() {
 export async function documentText(doc: PDFDocumentProxy): Promise<string[]> {
   const pages: string[] = [];
   for (let n = 1; n <= doc.numPages; n++) {
-    const page = await doc.getPage(n);
-    // As the text layer asks for it: unnormalized, so the two agree
-    const { items } = await page.getTextContent({ disableNormalization: true });
+    // A page that cannot be read has no matches; the others are still searched
+    const items = await doc
+      .getPage(n)
+      // As the text layer asks for it: unnormalized, so the two agree
+      .then((page) => page.getTextContent({ disableNormalization: true }))
+      .then((content) => content.items)
+      .catch(() => []);
     const built = line<null>();
     for (const item of items) {
       if (!('str' in item)) continue;
@@ -55,7 +80,9 @@ export async function documentText(doc: PDFDocumentProxy): Promise<string[]> {
 
 /** Where `query` is in a page's line, whatever its case: [start, end) pairs */
 export function matchesIn(text: string, query: string): [number, number][] {
-  const wanted = query.normalize('NFKC').replace(/\s+/g, ' ');
+  const wanted = Array.from(query.replace(/\u00ad/g, ''), fold)
+    .join('')
+    .replace(/\s+/g, ' ');
   if (!wanted.trim()) return [];
   const pattern = new RegExp(wanted.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
   return Array.from(text.matchAll(pattern), (m) => [m.index, m.index + m[0].length]);
@@ -76,7 +103,7 @@ export function rangesIn(layer: Element, query: string): Range[] {
     const [last, to] = from[end - 1];
     range.setStart(first, at);
     // A match may end with the space a line's end stands for, which is a `<br>`, not text
-    if (last instanceof Text) range.setEnd(last, to + 1);
+    if (last instanceof Text) range.setEnd(last, to + unitsAt(last.data, to));
     else range.setEndAfter(last);
     return range;
   });
