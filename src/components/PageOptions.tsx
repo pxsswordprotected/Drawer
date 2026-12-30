@@ -15,7 +15,7 @@ import { MenuItem } from './ui/MenuItem';
 import { usePageHint } from './usePageHint';
 
 const MENU_HEIGHT = 116; // three rows plus padding
-const HOLD_DELETE_MS = 2000; // how long Delete is held to remove the page; its marks sweep away in step
+const HOLD_DELETE_MS = 1500; // how long Delete is held to remove the page; its marks sweep away in step
 // Picking Copy confirms like a Mac menu item: the item takes a solid highlight, which goes off and
 // back on once, then the menu fades away. The label never changes, so nothing has to be read to
 // know it worked. The page's rows in the list and its highlights on the page flash in step.
