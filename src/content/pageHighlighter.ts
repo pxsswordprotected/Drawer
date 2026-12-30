@@ -4,6 +4,7 @@ import { debugLog, excerpt, pageTextIncludes, snippetOf } from '@/shared/debugLo
 import { nodeAtXPath, resolveHighlight } from './anchoring';
 import { pageUrl } from '@/shared/pageUrl';
 import { DRAWER_CONFIG, isMetalColor, quoteLevel } from '@/shared/constants';
+import { duration } from '@/design/tokens';
 import {
   beginConnectorRetract,
   cancelConnectorRetract,
@@ -36,7 +37,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
 // holding until HOLD_DELETE_MS deletes the highlight.
 const FEEDBACK_DELAY_MS = 150; // press length before the delete feedback (shrink) starts
 const CLICK_GRACE_MS = 250; // shorter releases still count as a click, even after feedback started
-const HOLD_DELETE_MS = 900; // total press length that deletes
+const HOLD_DELETE_MS = duration.hold; // total press length that deletes
 
 // Unfocused marks fade their colour while another highlight is focused (see initMarkDimming)
 const DIM_VAR = '--drawer-mark-dim';

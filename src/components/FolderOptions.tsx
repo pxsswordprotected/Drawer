@@ -44,11 +44,11 @@ export const FolderOptions: React.FC<FolderOptionsProps> = ({
   const startHold = () => {
     if (holdTimer.current) return;
     setHolding(true);
-    holdShrink(nameIn(anchorRef.current), nameMotion, true, duration.hold);
+    holdShrink(nameIn(anchorRef.current), nameMotion, true, duration['hold-folder']);
     holdTimer.current = setTimeout(() => {
       holdTimer.current = null;
       void deleteFolder(folderId);
-    }, duration.hold);
+    }, duration['hold-folder']);
   };
 
   // Releasing early, leaving the item, closing the menu or unmounting: everything reverses
@@ -57,7 +57,7 @@ export const FolderOptions: React.FC<FolderOptionsProps> = ({
     clearTimeout(holdTimer.current);
     holdTimer.current = null;
     setHolding(false);
-    holdShrink(nameIn(anchorRef.current), nameMotion, false, duration.hold);
+    holdShrink(nameIn(anchorRef.current), nameMotion, false, duration['hold-folder']);
   };
 
   useEffect(() => {
@@ -84,7 +84,7 @@ export const FolderOptions: React.FC<FolderOptionsProps> = ({
           label="Delete"
           keyNav={menu.keyNav}
           holding={holding}
-          holdMs={duration.hold}
+          holdMs={duration['hold-folder']}
           onPointerDown={(e) => {
             if (e.button === 0) startHold();
           }}

@@ -116,7 +116,7 @@ export const shadow = {
   float: '0 10px 15px -3px rgba(0, 0, 0, 0.10), 0 4px 6px -4px rgba(0, 0, 0, 0.10)',
 } as const;
 
-export const duration = { press: 80, fast: 150, base: 200, slow: 250, 'hold-release': 400, hold: 1000, 'hold-all': 2000 } as const;
+export const duration = { press: 80, fast: 150, base: 200, slow: 250, 'hold-release': 400, hold: 1500, 'hold-folder': 1000, 'hold-all': 2500 } as const;
 
 export const ease = {
   'out-expo': 'cubic-bezier(0.19, 1, 0.22, 1)',

@@ -1170,10 +1170,10 @@ try {
     await page.mouse.down();
     await pause(150);
     expect('hold: tooltip closes on press', (await tooltip(page)) === null || (await tooltip(page))!.closing);
-    await pause(1100);
+    await pause(1600);
     await page.mouse.up();
     await pause(900);
-    expect('hold 1s: highlight deleted', (await markRects(page, ids.top)).length === 0);
+    expect('hold 1.5s: highlight deleted', (await markRects(page, ids.top)).length === 0);
     await park(page);
   }
 
