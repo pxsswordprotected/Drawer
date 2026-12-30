@@ -35,6 +35,20 @@ export const HIGHLIGHT_COLORS = {
 /** Whether `color` is the metal highlight, which has a brushed fill of its own instead of a tint */
 export const isMetalColor = (color: string): boolean => color.toLowerCase() === HIGHLIGHT_COLORS.metal.toLowerCase();
 
+// How strong the strokes behind each saved quote in the drawer's list are, beside the ones on a
+// page. Uneven so they read alike on the dark surface: yellow is far brighter there than blue
+const QUOTE_LEVELS: Record<string, number> = {
+  [HIGHLIGHT_COLORS.yellow]: 0.3,
+  [HIGHLIGHT_COLORS.green]: 0.45,
+  [HIGHLIGHT_COLORS.orange]: 0.4,
+  [HIGHLIGHT_COLORS.blue]: 0.55,
+  [HIGHLIGHT_COLORS.pink]: 0.5,
+  [HIGHLIGHT_COLORS.purple]: 0.6,
+  [HIGHLIGHT_COLORS.metal]: 0.3,
+};
+
+export const quoteLevel = (color: string): number => QUOTE_LEVELS[color] ?? 0.45;
+
 export const DRAWER_CONFIG = {
   SHADOW_DOM_ID: 'drawer-extension-root',
   Z_INDEX: 2147483647, // Max z-index to ensure drawer is always on top

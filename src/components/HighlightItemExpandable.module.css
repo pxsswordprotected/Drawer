@@ -16,6 +16,18 @@
   line-height: 1.5;
 }
 
+/* The highlight's own strokes, faint, behind the quote; their ends reach into the list's padding */
+.backing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.highlightText,
+.highlightTextExpanded {
+  position: relative;
+}
+
 /* Expandable item container */
 .expandableItem {
   cursor: pointer;

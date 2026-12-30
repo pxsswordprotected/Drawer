@@ -3,7 +3,7 @@ import type { Highlight } from '@/shared/types';
 import { debugLog, excerpt, pageTextIncludes, snippetOf } from '@/shared/debugLog';
 import { nodeAtXPath, resolveHighlight } from './anchoring';
 import { pageUrl } from '@/shared/pageUrl';
-import { DRAWER_CONFIG, isMetalColor } from '@/shared/constants';
+import { DRAWER_CONFIG, isMetalColor, quoteLevel } from '@/shared/constants';
 import {
   beginConnectorRetract,
   cancelConnectorRetract,
@@ -1372,19 +1372,18 @@ function selectionRects(range: Range): PreviewRect[] | null {
 }
 
 /**
- * Lays the selection out as the strokes it will become and readies them, hidden, in the shadow root.
- * Returns the id the highlight should be saved under (so the real marks match the preview), or null when
- * there is nothing to preview.
+ * The strokes a highlight of these text boxes would be drawn with, as loose boxes placed where the
+ * boxes are (in a positioned parent's coordinates), `level` times as strong: for showing a
+ * highlight's look without marking the text.
  */
-export function prepareSelectionPreview(range: Range, color: string): string | null {
-  discardSelectionPreview();
-  const host = document.getElementById(DRAWER_CONFIG.SHADOW_DOM_ID)?.shadowRoot;
-  const rects = host ? selectionRects(range) : null;
-  if (!host || !rects) return null;
-
-  const id = crypto.randomUUID();
+function looseStrokes(
+  rects: PreviewRect[],
+  id: string,
+  color: string,
+  totalLen: number,
+  level: number
+): HTMLElement[] {
   const metal = isMetalColor(color);
-  const totalLen = range.toString().length;
   const joined = (i: number) => i + 1 < rects.length && sameLine(rects[i].box, rects[i + 1].box);
   let offset = 0;
   let lineOffset = 0;
@@ -1431,26 +1430,74 @@ export function prepareSelectionPreview(range: Range, color: string): string | n
     looks.map(() => true)
   );
 
-  const layer = document.createElement('div');
-  layer.style.cssText = `position:fixed;inset:0;pointer-events:none;user-select:none;opacity:0;transition:opacity ${PREVIEW_FADE_MS}ms ease-out;`;
-  looks.forEach((look, i) => {
+  return looks.map((look, i) => {
     const position = `left calc(50% + ${metrics[i].wobble.toFixed(2)}px)`;
     const clip = shapes[i].path ? `clip-path:path('${shapes[i].path}');` : '';
     const stroke = document.createElement('div');
     stroke.style.cssText =
-      `position:fixed;left:${boxes[i].left}px;top:${rects[i].box.top - pad[i].top}px;width:${boxes[i].width}px;height:${boxes[i].height}px;` +
-      `${COLOR_VAR}:${color};${TONE_VAR}:${metrics[i].tone.toFixed(3)};${DIM_VAR}:${PREVIEW_LEVEL};` +
+      `position:absolute;left:${boxes[i].left}px;top:${rects[i].box.top - pad[i].top}px;width:${boxes[i].width}px;height:${boxes[i].height}px;` +
+      `${COLOR_VAR}:${color};${TONE_VAR}:${metrics[i].tone.toFixed(3)};${DIM_VAR}:${level};` +
       `background-image:${shapes[i].image ?? strokeImage(look)};background-position:${Array(
         metal ? 4 : 2
       )
         .fill(position)
         .join(', ')};` +
       `background-repeat:no-repeat;background-size:100% 100%;${clip}`;
-    layer.appendChild(stroke);
+    return stroke;
   });
+}
+
+/**
+ * Lays the selection out as the strokes it will become and readies them, hidden, in the shadow root.
+ * Returns the id the highlight should be saved under (so the real marks match the preview), or null when
+ * there is nothing to preview.
+ */
+export function prepareSelectionPreview(range: Range, color: string): string | null {
+  discardSelectionPreview();
+  const host = document.getElementById(DRAWER_CONFIG.SHADOW_DOM_ID)?.shadowRoot;
+  const rects = host ? selectionRects(range) : null;
+  if (!host || !rects) return null;
+
+  const id = crypto.randomUUID();
+  const layer = document.createElement('div');
+  layer.style.cssText = `position:fixed;inset:0;pointer-events:none;user-select:none;opacity:0;transition:opacity ${PREVIEW_FADE_MS}ms ease-out;`;
+  layer.append(...looseStrokes(rects, id, color, range.toString().length, PREVIEW_LEVEL));
   host.insertBefore(layer, host.firstChild); // under the extension's own UI
   preview = { id, color, range: range.cloneRange(), layer, shown: false };
   return id;
+}
+
+/**
+ * Draws highlight `id`'s strokes faintly into `layer`, behind the lines of `text`: a saved quote in
+ * the drawer's list. Only what `text` shows is drawn (a clamped quote stops at its last line).
+ * `layer` covers the text's positioned parent.
+ */
+export function drawQuoteBacking(
+  layer: HTMLElement,
+  text: HTMLElement,
+  id: string,
+  color: string
+): void {
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  const origin = layer.getBoundingClientRect();
+  // The drawer may be mid-way through a scaling animation: boxes are wanted as laid out
+  const scale = origin.width / layer.offsetWidth || 1;
+  const bottom = text.getBoundingClientRect().bottom;
+  const rects = (selectionRects(range) ?? [])
+    .filter(({ box }) => box.top + box.height / 2 < bottom)
+    .map((rect) => ({
+      ...rect,
+      box: new DOMRect(
+        (rect.box.x - origin.x) / scale,
+        (rect.box.y - origin.y) / scale,
+        rect.box.width / scale,
+        rect.box.height / scale
+      ),
+    }));
+  layer.replaceChildren(
+    ...looseStrokes(rects, id, color, text.textContent?.length ?? 0, quoteLevel(color))
+  );
 }
 
 /** Fades the prepared preview in */

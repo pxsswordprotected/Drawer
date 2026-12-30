@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { Highlight } from '@/shared/types';
+import { drawQuoteBacking } from '@/content/pageHighlighter';
 import { useDrawerStore } from '@/store/drawerStore';
 import { TrashIcon } from '@/shared/TrashIcon';
 import { NotesSection } from './Notes';
@@ -45,6 +46,19 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
     !isExpanded &&
     (useDrawerStore.getState().selectedHighlightId != null || !useDrawerStore.getState().isOpen);
 
+  // The quote's strokes, again whenever its lines change (expanding, fonts arriving). The observer
+  // reports once on starting, and before the frame is painted
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const backingRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const text = textRef.current!;
+    const sizes = new ResizeObserver(() =>
+      drawQuoteBacking(backingRef.current!, text, highlight.id, highlight.color)
+    );
+    sizes.observe(text);
+    return () => sizes.disconnect();
+  }, [highlight.id, highlight.color, highlight.text, isExpanded]);
+
   const handleClick = useCallback(() => {
     if (isExpanded) {
       clearSelectedHighlight();
@@ -78,7 +92,9 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
     >
       <div className={styles.highlightVisual} style={{ position: 'relative' }}>
         {checkboxSlot}
+        <div ref={backingRef} aria-hidden className={styles.backing} />
         <p
+          ref={textRef}
           className={`${isExpanded ? styles.highlightTextExpanded : styles.highlightText} text-primary`}
         >
           {highlight.text}
