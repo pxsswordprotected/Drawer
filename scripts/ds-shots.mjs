@@ -459,14 +459,14 @@ try {
       await page.mouse.move(b.x, b.y);
       await page.mouse.down();
       await sleep(250);
-      // Freeze the hold fill at 600 of its 1000ms: every run shows one frame, and nothing is deleted
+      // Freeze the hold fill at 1200 of its 2000ms: every run shows one frame, and nothing is deleted
       await page.evaluate(() => {
         for (const a of document
           .getElementById('drawer-extension-root')
           .shadowRoot.getAnimations()) {
           a.pause();
           a.currentTime =
-            a.transitionProperty === 'clip-path' ? 600 : a.effect.getComputedTiming().endTime;
+            a.transitionProperty === 'clip-path' ? 1200 : a.effect.getComputedTiming().endTime;
         }
       });
     });

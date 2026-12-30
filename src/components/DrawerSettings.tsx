@@ -35,7 +35,7 @@ export const DrawerSettings: React.FC = () => {
       resetTimerRef.current = setTimeout(() => {
         setIsDeleted(false);
       }, 2000);
-    }, duration.hold);
+    }, duration['hold-all']);
   };
 
   const stopDelete = () => {
@@ -143,7 +143,7 @@ export const DrawerSettings: React.FC = () => {
             variant="solid"
             label="Delete all"
             holding={isHolding}
-            holdMs={duration.hold}
+            holdMs={duration['hold-all']}
             done={isDeleted}
             empty={allHighlights.length === 0}
             onPointerDown={allHighlights.length > 0 && !isDeleted ? startDelete : undefined}

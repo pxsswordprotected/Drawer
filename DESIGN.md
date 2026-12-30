@@ -74,6 +74,7 @@ The one other case is a word a search matched: it looks two steps heavier (like 
 | `base` | 200 | Content fading in |
 | `slow` | 250 | Staggered entry, notes expanding |
 | `hold` / `hold-release` | 1000 / 400 | Hold-to-delete only |
+| `hold-all` | 2000 | Holding Delete all |
 
 One curve: `out-expo`. `overshoot` is only for releasing hold-to-delete. While the icon is being dragged it follows the pointer with no transition. Every movement has a `prefers-reduced-motion` fallback that only fades.
 
