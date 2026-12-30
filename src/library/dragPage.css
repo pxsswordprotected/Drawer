@@ -10,8 +10,23 @@ html[data-page-drag] * {
   opacity: 0.4;
 }
 
-/* The folder that letting go would put it in */
-[data-drop-over] {
+/* The folder that letting go would put it in: a row, or the box a larger target holds */
+[data-drop-over]:not(:has([data-drop-box])),
+[data-drop-over] [data-drop-box] {
   background-color: theme('backgroundColor.row-selected');
   box-shadow: inset 0 0 0 1px theme('borderColor.edge');
+}
+
+/* The New folder field gives way to the offer to drop the page there */
+[data-new-folder-hint],
+html[data-page-drag] [data-new-folder-field] {
+  display: none;
+}
+
+html[data-page-drag] [data-new-folder-hint] {
+  display: block;
+}
+
+[data-drop-over] [data-new-folder-hint] {
+  color: theme('textColor.primary');
 }

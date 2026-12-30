@@ -9,6 +9,8 @@ const DRAG_THRESHOLD = 4;
 const CARD_WIDTH = 248;
 const CARD_OFFSET = 16; // from the pointer, so the folder under it stays readable
 const EDGE = 8; // least distance the card keeps from the window's edges
+/** The drop target that makes a folder. Folder ids are UUIDs, so it cannot be one */
+export const NEW_FOLDER = 'new';
 
 export interface DraggedPage {
   title: string;
@@ -50,8 +52,8 @@ function blink(element: HTMLElement) {
 
 /**
  * Watches a press on `row`'s title. Folder rows say what they are with `data-drop-folder` (an id,
- * or '' for no folder) and `data-drop-name`. Escape, or letting go anywhere else, leaves the page
- * where it was.
+ * '' for no folder, or NEW_FOLDER) and `data-drop-name`. Escape, or letting go anywhere else,
+ * leaves the page where it was.
  */
 export function startPageDrag(
   press: { clientX: number; clientY: number },
@@ -82,14 +84,18 @@ export function startPageDrag(
       row.setAttribute('data-dragged', '');
       getSelection()?.removeAllRanges();
     }
-    const x = Math.min(e.clientX + CARD_OFFSET, innerWidth - CARD_WIDTH - EDGE);
-    const y = Math.min(e.clientY + CARD_OFFSET, innerHeight - drag.card.offsetHeight - EDGE);
-    drag.card.style.transform = `translate(${x}px, ${y}px)`;
     const target = document
       .elementFromPoint(e.clientX, e.clientY)
       ?.closest<HTMLElement>('[data-drop-folder]');
     // Its own folder is no destination
     aim(target && target.dataset.dropFolder !== (page.folderId ?? '') ? target : null);
+    // Placed after aiming: naming the destination makes the card taller. Near the window's foot
+    // it goes above the pointer, or it would cover what is aimed at
+    const x = Math.min(e.clientX + CARD_OFFSET, innerWidth - CARD_WIDTH - EDGE);
+    const height = drag.card.offsetHeight;
+    const below = e.clientY + CARD_OFFSET;
+    const y = below + height <= innerHeight - EDGE ? below : e.clientY - CARD_OFFSET - height;
+    drag.card.style.transform = `translate(${x}px, ${y}px)`;
   };
 
   const putDown = () => {
@@ -125,7 +131,7 @@ export function startPageDrag(
     if (dragged) swallowClick();
     if (!target) return;
     onDrop(target.dataset.dropFolder || null);
-    blink(target);
+    blink(target.querySelector<HTMLElement>('[data-drop-box]') ?? target);
   };
 
   const key = (e: KeyboardEvent) => {

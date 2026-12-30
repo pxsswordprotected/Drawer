@@ -29,7 +29,7 @@ import {
 import { markHits } from './searchMarks';
 import { usePageRowDials } from './usePageRowDials';
 import { ALL_PAGES, UNFILED, FolderNav } from './FolderNav';
-import { startPageDrag } from './dragPage';
+import { NEW_FOLDER, startPageDrag } from './dragPage';
 import { SidebarToggle } from './SidebarToggle';
 import { useReadingSpacing, type ReadingSpacing } from './useReadingDials';
 import { size } from '@/design/tokens';
@@ -96,6 +96,8 @@ export const LibraryApp: React.FC = () => {
   };
   const names = useMemo(() => new Map(folders.map((f) => [f.id, f.name])), [folders]);
   const [chosenView, setView] = useState(ALL_PAGES);
+  // The page dropped on New folder, until the folder is named
+  const [filing, setFiling] = useState<string | null>(null);
   // A deleted folder's view falls back to everything
   const view =
     chosenView === ALL_PAGES || chosenView === UNFILED || names.has(chosenView)
@@ -249,6 +251,8 @@ export const LibraryApp: React.FC = () => {
       view={view}
       onView={setView}
       dials={rowDials}
+      filing={filing}
+      onFiled={() => setFiling(null)}
     />
   );
 
@@ -343,7 +347,10 @@ export const LibraryApp: React.FC = () => {
                       summary: `${page.domain} / ${summary}`,
                       folderId: names.has(siteFolders[page.url]) ? siteFolders[page.url] : null,
                     },
-                    (folderId) => void setSiteFolder(page.url, folderId)
+                    (folderId) => {
+                      if (folderId === NEW_FOLDER) setFiling(page.url);
+                      else void setSiteFolder(page.url, folderId);
+                    }
                   )
                 }
                 // Under Pages the page itself is the match, so its row keeps the highlight count

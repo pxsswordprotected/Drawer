@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Files, Folder as FolderIcon, Plus } from 'lucide-react';
 import { FolderOptions } from '@/components/FolderOptions';
 import { RenameField } from '@/components/ui/RenameField';
@@ -6,6 +6,7 @@ import { SelectionFill } from '@/components/ui/SelectionFill';
 import { useDrawerStore } from '@/store/drawerStore';
 import type { Folder } from '@/shared/types';
 import type { PageRowDials } from './usePageRowDials';
+import { NEW_FOLDER } from './dragPage';
 
 /** The two views that are not folders. Folder ids are UUIDs, so neither can be one */
 export const ALL_PAGES = 'all';
@@ -103,15 +104,40 @@ interface Props {
   view: string;
   onView: (view: string) => void;
   dials: PageRowDials;
+  /** The page dropped on New folder, waiting for the folder's name */
+  filing: string | null;
+  onFiled: () => void;
 }
 
 /**
  * The library's sidebar, like a Mac file window's: everything, what is in no folder, then the
- * folders, with a field at the foot to make one. A page's title can be dragged onto a folder.
+ * folders, with a field at the foot to make one. A page's title can be dragged onto a folder, or
+ * onto that field: naming the new folder then puts the page in it.
  */
-export const FolderNav: React.FC<Props> = ({ folders, counts, view, onView, dials }) => {
+export const FolderNav: React.FC<Props> = ({
+  folders,
+  counts,
+  view,
+  onView,
+  dials,
+  filing,
+  onFiled,
+}) => {
   const createFolder = useDrawerStore((s) => s.createFolder);
+  const setSiteFolder = useDrawerStore((s) => s.setSiteFolder);
   const [name, setName] = useState('');
+  const fieldRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (filing === null) return;
+    setName('');
+    fieldRef.current!.focus();
+  }, [filing]);
+
+  const fileInNewFolder = async (url: string, folderName: string) => {
+    const id = await createFolder(folderName);
+    if (id) await setSiteFolder(url, id);
+  };
   const row = (id: string, label: string, drop?: string, folder?: Folder) => (
     <FolderRow
       key={id}
@@ -142,28 +168,52 @@ export const FolderNav: React.FC<Props> = ({ folders, counts, view, onView, dial
           {folders.map((folder) => row(folder.id, folder.name, folder.id, folder))}
         </div>
       </nav>
-      {/* px-2, as the rows have: the plus sits under the folder icons */}
-      <label className="flex items-center gap-2 border-t border-etched px-2 pb-4 pt-3 shadow-etch-lip-inset">
-        <Plus size={16} strokeWidth={1.5} aria-hidden className="shrink-0 text-muted" />
-        {/* kept raw: one-off, the new folder field */}
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing) return;
-            if (e.key === 'Enter') {
-              void createFolder(name);
+      {/* The whole foot takes a drop; only the box inside, a folder row's size, is filled */}
+      <label
+        data-drop-folder={NEW_FOLDER}
+        data-drop-name="new folder"
+        className="block border-t border-etched pb-3 pt-2 shadow-etch-lip-inset"
+      >
+        {/* h-8 and px-2, as the rows have: the plus sits under the folder icons */}
+        <span data-drop-box className="flex h-8 items-center gap-2 rounded-control px-2">
+          <Plus size={16} strokeWidth={1.5} aria-hidden className="shrink-0 text-muted" />
+          <span data-new-folder-hint className="text-body text-muted">
+            Drop to create
+          </span>
+          {/* kept raw: one-off, the new folder field */}
+          <input
+            ref={fieldRef}
+            data-new-folder-field
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === 'Enter') {
+                // With a page waiting, leaving the field is what files it
+                if (filing !== null) return e.currentTarget.blur();
+                void createFolder(name);
+                setName('');
+              } else if (e.key === 'Escape') {
+                e.currentTarget.value = ''; // read by the blur: nothing is made
+                setName('');
+                e.currentTarget.blur();
+              }
+            }}
+            onBlur={(e) => {
+              // Switching windows blurs too, but the field keeps the focus: still naming
+              if (filing === null || document.activeElement === e.currentTarget) return;
+              void fileInNewFolder(filing, e.currentTarget.value);
               setName('');
-            } else if (e.key === 'Escape') {
-              setName('');
-              e.currentTarget.blur();
-            }
-          }}
-          placeholder="New folder"
-          aria-label="New folder"
-          className="w-full min-w-0 bg-transparent text-body text-primary outline-none placeholder:text-muted"
-        />
+              onFiled();
+            }}
+            placeholder={filing === null ? 'New folder' : 'Name folder'}
+            aria-label="New folder"
+            className="w-full min-w-0 bg-transparent text-body text-primary outline-none placeholder:text-muted"
+          />
+          {/* The page waiting for the name, counted where a folder's pages are */}
+          {filing !== null && <span className="text-caption tabular-nums text-muted">1</span>}
+        </span>
       </label>
     </div>
   );
