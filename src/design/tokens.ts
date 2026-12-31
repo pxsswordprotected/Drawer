@@ -78,7 +78,7 @@ export const weight = { default: 300, active: 400 } as const;
 
 export const spacing = {
   0: 0, px: 1, 1: 4, 2: 8, 3: 12, 4: 16, 6: 24, 8: 32, 12: 48,
-  'drawer-inset': 38,
+  'drawer-inset': 28,
 } as const;
 
 /** Fixed dimensions, usable as w-*, h-*, min/max-w-*. */

@@ -39,9 +39,8 @@ export const FolderSectionLabel: React.FC<FolderSectionLabelProps> = ({
       onClick={onToggle}
     >
       <span data-drop-box aria-hidden className={styles.dropBox} />
-      {/* Open or shut says whether the section is. It hangs in the gutter, so the name starts
-          where the titles do */}
-      <Icon size={16} strokeWidth={1.5} aria-hidden className="-ml-6 mr-2 shrink-0" />
+      {/* Open or shut says whether the section is */}
+      <Icon size={16} strokeWidth={1.5} aria-hidden className="mr-2 shrink-0" />
       {renaming && folderId ? (
         <RenameField
           title={name}

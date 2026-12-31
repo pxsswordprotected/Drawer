@@ -1017,14 +1017,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                             {prevGroup && (
                               <div
                                 className={`border-t border-etched shadow-etch-lip-lit mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
-                                style={{
-                                  width: '300px',
-                                  ...(isStaggering
-                                    ? {
-                                        animationDelay: `${correctedDelay}ms`,
-                                      }
-                                    : {}),
-                                }}
+                                style={isStaggering ? { animationDelay: `${correctedDelay}ms` } : undefined}
                               />
                             )}
                             <div
@@ -1184,14 +1177,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                       {!isLastInGroup && selectedHighlightId !== highlight.id && (
                                         <div
                                           className={`border-t border-etched shadow-etch-lip-lit mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
-                                          style={{
-                                            width: '300px',
-                                            ...(isStaggering
-                                              ? {
-                                                  animationDelay: `${staggerDelayMs(globalIdx) + 17}ms`,
-                                                }
-                                              : {}),
-                                          }}
+                                          style={isStaggering ? { animationDelay: `${staggerDelayMs(globalIdx) + 17}ms` } : undefined}
                                         />
                                       )}
                                     </React.Fragment>
@@ -1313,7 +1299,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                 <div
                   ref={listRef}
                   // kept off-scale: pb-[64px] is the room the floating export bar covers
-                  className={`px-drawer-inset pb-2 ${exportMode ? 'pb-[64px]' : ''} ${allHighlights.length === 0 && !isLoading ? 'h-full' : ''} ${styles.highlightList}`}
+                  className={`px-drawer-inset pb-4 ${exportMode ? 'pb-[64px]' : ''} ${allHighlights.length === 0 && !isLoading ? 'h-full' : ''} ${styles.highlightList}`}
                   data-has-expanded={selectedShown ? '' : undefined}
                   data-group-expanded={openShown ? '' : undefined}
                   data-export-mode={exportMode && !exportExiting ? '' : undefined}
@@ -1326,12 +1312,12 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                         className="bg-control rounded-control animate-pulse"
                         style={{ height: '64px' }}
                       />
-                      <div className="border-t border-etched shadow-etch-lip-lit mx-auto" style={{ width: '300px' }} />
+                      <div className="border-t border-etched shadow-etch-lip-lit mx-auto" />
                       <div
                         className="bg-control rounded-control animate-pulse"
                         style={{ height: '48px' }}
                       />
-                      <div className="border-t border-etched shadow-etch-lip-lit mx-auto" style={{ width: '300px' }} />
+                      <div className="border-t border-etched shadow-etch-lip-lit mx-auto" />
                       <div
                         className="bg-control rounded-control animate-pulse"
                         style={{ height: '56px' }}
@@ -1397,7 +1383,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                   <div
                     ref={resultListRef}
                     // kept off-scale: pb-[64px] is the room the floating export bar covers
-                    className={`px-drawer-inset pb-2 ${exportMode ? 'pb-[64px]' : ''} ${styles.highlightList} ${styles.results}`}
+                    className={`px-drawer-inset pb-4 ${exportMode ? 'pb-[64px]' : ''} ${styles.highlightList} ${styles.results}`}
                     data-has-expanded={
                       results.some((r) => r.highlights.some((h) => h.id === selectedHighlightId))
                         ? ''

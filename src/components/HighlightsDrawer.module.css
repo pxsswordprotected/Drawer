@@ -345,8 +345,8 @@
   align-items: center;
   box-sizing: border-box;
   height: 40px; /* keep in step with FOLDER_LABEL_HEIGHT in HighlightsDrawer.tsx */
-  margin: 0 -38px;
-  padding: 16px 38px 4px;
+  margin: 0 -28px; /* the list's drawer-inset, so the label's fill spans the drawer */
+  padding: 16px 28px 4px;
   background: theme('backgroundColor.surface');
   white-space: nowrap;
   overflow: visible;
@@ -354,12 +354,12 @@
 
 /* What a dragged page's drop target fills (dragPage.css): a box round the label or the New folder
    row, behind its text. kept off-scale: 32px tall as the library's folder rows, centred on the
-   20px line, and 6px in from the drawer's sides */
+   20px line, reaching 8px past the icon and the margin across, as a library row does */
 .dropBox {
   position: absolute;
   top: 10px;
-  left: 6px;
-  right: 6px;
+  left: 20px;
+  right: 20px;
   height: 32px;
   z-index: -1;
   border-radius: theme('borderRadius.control');
@@ -372,8 +372,8 @@
 }
 
 .newFolderRow .dropBox {
-  left: -32px;
-  right: -32px;
+  left: -8px;
+  right: -8px;
 }
 
 /* A search's first result starts right under the scope bar, as the library page's rows do */

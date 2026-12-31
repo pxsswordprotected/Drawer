@@ -38,8 +38,8 @@ export const NewFolderRow: React.FC<Props> = ({ filing, onFiled }) => {
       className={`${styles.newFolderRow} flex cursor-text items-center pt-4 pb-1 text-compact text-muted transition-colors hover:text-primary`}
     >
       <span data-drop-box aria-hidden className={styles.dropBox} />
-      {/* Hangs in the gutter where the folder icons do, so the text starts where the titles do */}
-      <Plus size={16} strokeWidth={1.5} aria-hidden className="-ml-6 mr-2 shrink-0" />
+      {/* The plus starts where the folder icons do */}
+      <Plus size={16} strokeWidth={1.5} aria-hidden className="mr-2 shrink-0" />
       <span data-new-folder-hint>Drop to create</span>
       {/* kept raw: one-off, the new-folder field */}
       <input

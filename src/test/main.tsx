@@ -17,9 +17,17 @@ if (process.env.NODE_ENV === 'development' && !localStorage.getItem('slowmo-dial
   );
 }
 
+// Dev server only: DialKit and its styles stay out of every build
+const DrawerDials = import.meta.hot ? React.lazy(() => import('./DrawerDials')) : null;
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <TestApp />
+    {DrawerDials && (
+      <React.Suspense fallback={null}>
+        <DrawerDials />
+      </React.Suspense>
+    )}
     {process.env.NODE_ENV === 'development' && <Agentation />}
     {process.env.NODE_ENV === 'development' && <Slowmo />}
   </React.StrictMode>

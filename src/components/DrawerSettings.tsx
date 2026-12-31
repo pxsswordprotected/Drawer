@@ -86,7 +86,7 @@ export const DrawerSettings: React.FC = () => {
 
   return (
     // kept off-scale: gap-[20px] between sections of a fixed-height, vertically centred column
-    <div className="flex flex-col gap-[20px] px-drawer-inset py-3 h-full justify-center">
+    <div className="flex flex-col gap-[20px] px-drawer-inset py-4 h-full justify-center">
       {/* Highlights */}
       <div className="flex flex-col gap-2">
         <span className="text-muted text-caption font-default">Highlights</span>
