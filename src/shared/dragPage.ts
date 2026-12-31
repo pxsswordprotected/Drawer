@@ -40,14 +40,23 @@ function dragCard(page: DraggedPage) {
 }
 
 /** The classic Mac double blink of a folder that has just taken something in */
-function blink(element: HTMLElement) {
+function blink(element: HTMLElement): Animation | undefined {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const lit = { backgroundColor: background['row-selected'] };
   const dark = { backgroundColor: 'transparent' };
-  element.animate([lit, { ...dark, offset: 0.33 }, { ...lit, offset: 0.66 }, lit], {
+  return element.animate([lit, { ...dark, offset: 0.33 }, { ...lit, offset: 0.66 }, lit], {
     duration: 240,
     easing: 'steps(1, end)',
   });
+}
+
+interface Options {
+  /** Where the card goes, and what says a drag is on. The drawer's lives in a shadow root */
+  host?: HTMLElement;
+  /** The press has travelled far enough: it is a drag now */
+  onStart?: () => void;
+  /** The drag is over, after the blink if the page was dropped somewhere */
+  onEnd?: () => void;
 }
 
 /**
@@ -59,8 +68,13 @@ export function startPageDrag(
   press: { clientX: number; clientY: number },
   row: HTMLElement,
   page: DraggedPage,
-  onDrop: (folderId: string | null) => void
+  onDrop: (folderId: string | null) => void,
+  { host = document.body, onStart, onEnd }: Options = {}
 ) {
+  // Taken now: what was pressed may be gone by the time the pointer moves
+  const root = row.getRootNode() as Document | ShadowRoot;
+  const flagged = host === document.body ? document.documentElement : host;
+  let pointer = { clientX: press.clientX, clientY: press.clientY };
   let drag: ReturnType<typeof dragCard> | null = null;
   let over: HTMLElement | null = null;
   let cancelled = false;
@@ -74,17 +88,19 @@ export function startPageDrag(
     drag.destination.hidden = !over;
   };
 
-  const move = (e: PointerEvent) => {
+  const move = (e: { clientX: number; clientY: number }) => {
     if (cancelled) return;
+    pointer = { clientX: e.clientX, clientY: e.clientY };
     if (!drag) {
       if (Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) < DRAG_THRESHOLD) return;
       drag = dragCard(page);
-      document.body.append(drag.card);
-      document.documentElement.setAttribute('data-page-drag', '');
+      host.append(drag.card);
+      flagged.setAttribute('data-page-drag', '');
       row.setAttribute('data-dragged', '');
       getSelection()?.removeAllRanges();
+      onStart?.();
     }
-    const target = document
+    const target = root
       .elementFromPoint(e.clientX, e.clientY)
       ?.closest<HTMLElement>('[data-drop-folder]');
     // Its own folder is no destination
@@ -101,17 +117,30 @@ export function startPageDrag(
   const putDown = () => {
     aim(null);
     drag?.card.remove();
-    document.documentElement.removeAttribute('data-page-drag');
+    flagged.removeAttribute('data-page-drag');
     row.removeAttribute('data-dragged');
   };
 
+  // The wheel moves the folders under a pointer that stays put
+  const scrolled = () => drag && move(pointer);
+  const noSelect = (e: Event) => drag && e.preventDefault();
+
   const end = () => {
+    window.removeEventListener('scroll', scrolled, true);
+    root.removeEventListener('scroll', scrolled, true);
+    window.removeEventListener('selectstart', noSelect, true);
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', release);
-    window.removeEventListener('pointercancel', end);
     window.removeEventListener('keydown', key, true);
-    window.removeEventListener('blur', end);
+    window.removeEventListener('blur', abandon);
+    window.removeEventListener('pointercancel', abandon);
     putDown();
+  };
+
+  const abandon = () => {
+    const dragged = !!drag;
+    end();
+    if (dragged) onEnd?.();
   };
 
   // The browser still clicks what was pressed: after a drag that click means nothing
@@ -128,10 +157,13 @@ export function startPageDrag(
     const target = cancelled ? null : over;
     const dragged = !!drag;
     end();
-    if (dragged) swallowClick();
-    if (!target) return;
+    if (!dragged) return;
+    swallowClick();
+    if (!target) return onEnd?.();
     onDrop(target.dataset.dropFolder || null);
-    blink(target.querySelector<HTMLElement>('[data-drop-box]') ?? target);
+    const blinked = blink(target.querySelector<HTMLElement>('[data-drop-box]') ?? target);
+    if (blinked) void blinked.finished.then(onEnd, onEnd);
+    else onEnd?.();
   };
 
   const key = (e: KeyboardEvent) => {
@@ -140,11 +172,16 @@ export function startPageDrag(
     e.stopPropagation();
     cancelled = true; // the button is still down: its release is still to be swallowed
     putDown();
+    onEnd?.();
   };
 
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', release);
-  window.addEventListener('pointercancel', end);
+  window.addEventListener('pointercancel', abandon);
   window.addEventListener('keydown', key, true);
-  window.addEventListener('blur', end);
+  window.addEventListener('blur', abandon);
+  window.addEventListener('scroll', scrolled, true);
+  // A scroll inside a shadow root does not reach the window
+  if (root !== document) root.addEventListener('scroll', scrolled, true);
+  window.addEventListener('selectstart', noSelect, true);
 }

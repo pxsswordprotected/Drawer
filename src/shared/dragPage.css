@@ -1,6 +1,6 @@
 /* While a page is being dragged (dragPage.ts) */
-html[data-page-drag],
-html[data-page-drag] * {
+[data-page-drag],
+[data-page-drag] * {
   cursor: grabbing !important;
   user-select: none !important;
 }
@@ -19,11 +19,11 @@ html[data-page-drag] * {
 
 /* The New folder field gives way to the offer to drop the page there */
 [data-new-folder-hint],
-html[data-page-drag] [data-new-folder-field] {
+[data-page-drag] [data-new-folder-field] {
   display: none;
 }
 
-html[data-page-drag] [data-new-folder-hint] {
+[data-page-drag] [data-new-folder-hint] {
   display: block;
 }
 
