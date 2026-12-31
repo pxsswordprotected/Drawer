@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useDrawerStore } from '@/store/drawerStore';
 import type { Highlight } from '@/shared/types';
 import { PageOptions } from './PageOptions';
-import { useSelectionColors } from '@/library/useSelectionDials';
 import { RenameField } from './ui/RenameField';
 import styles from './HighlightsDrawer.module.css';
 
@@ -27,24 +26,16 @@ export const PageTitle: React.FC<PageTitleProps> = ({
 }) => {
   const [renaming, setRenaming] = useState(false);
   const setPageTitle = useDrawerStore((s) => s.setPageTitle);
-  const { selectedPage } = useSelectionColors();
+  // The open page is marked by weight alone. Not while exporting, when rows are checked instead
+  const active = !isCollapsed && menuEnabled;
 
   return (
     <>
-      {/* The open page is marked as the library's selected row is, not by weight: its fill, with
-          the etched line round it. Not while exporting, when rows are checked instead */}
-      {!isCollapsed && menuEnabled && (
-        <span
-          aria-hidden
-          className="absolute -inset-2 rounded-control border border-etched shadow-etch-outline"
-          style={{ background: selectedPage }} // kept: the library's, tuned there
-        />
-      )}
       {renaming ? (
         <RenameField
           title={title}
           size="body"
-          active={false}
+          active={active}
           onDone={(next) => {
             setRenaming(false);
             if (next !== null) void setPageTitle(url, next);
@@ -53,8 +44,7 @@ export const PageTitle: React.FC<PageTitleProps> = ({
       ) : (
         <p
           data-page-title
-          // relative: over the fill
-          className={`relative text-body font-default ${styles.pageTitle} ${
+          className={`text-body ${active ? 'font-active' : 'font-default'} ${styles.pageTitle} ${
             isCollapsed ? styles.pageTitleClamped : ''
           } text-primary`}
         >

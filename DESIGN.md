@@ -51,7 +51,7 @@ The highlight palette is user content, not UI. It stays in `src/shared/constants
 | `text-title` | 20/26 | Library page titles |
 | `text-quote` | 20/30 | Highlight quotes in the library |
 
-Two weights: 300 comes with every size, and `font-active` (400) marks the one selected or expanded item, unless a fill already marks it (the library's page rows and the drawer's open page). Weight means "active", never "important".
+Two weights: 300 comes with every size, and `font-active` (400) marks the one selected or expanded item, unless a fill already marks it (the library's page rows). Weight means "active", never "important".
 
 The one other case is a word a search matched: it looks two steps heavier (like 500) through `::highlight(search-hit)` (a 0.35px text shadow on each side), not through `font-weight`, so results never rewrap as you type.
 
@@ -107,7 +107,7 @@ Components live in `src/components/ui/` and take no `className`. Parents own pla
 | TextAction | A line of text that acts, in search results. A link (underlined) or, with `pressed`, a toggle |
 | Highlights column | At most 800px, centred in the space right of the list. Docking the sidebar keeps its margins as they are with the sidebar away and narrows the column instead, down to a readable 560px (the `library-column` sizes) |
 | NoteField | The library and the drawer's list: add field on top reading “[+] note”, no indent, 24px between notes, no dividers, and each saved note has a `text-primary` dash (“-”) 8px to its left (`DashedNote`). The hover tooltip keeps its “Notes” label and divided rows |
-| Drawer page title | The open page takes the library's selected-page fill with the etched outline round it (8px past the title), at regular weight; no divider above it |
+| Drawer page title | The open page is `font-active`, with no fill; like every page after the first, it keeps the divider above it |
 | Panel | The drawer and notes tooltip surface |
 
 A control used once stays where it is, marked `kept raw:`.
