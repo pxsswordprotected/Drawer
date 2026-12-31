@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useMe
 import { useDrawerStore } from '@/store/drawerStore';
 import { useShallow } from 'zustand/react/shallow';
 import { Highlight, ExportScope } from '@/shared/types';
+import type { PageMatch, Scope } from '@/library/search';
 import { DRAWER_CONFIG, staggerDelayMs } from '@/shared/constants';
 import { Button, ButtonDone } from './ui/Button';
 import { GutterCheckbox } from './ui/GutterCheckbox';
@@ -15,6 +16,10 @@ import { generateMarkdown, downloadMarkdown, copyMarkdown } from '@/shared/expor
 import { DrawerSettings } from './DrawerSettings';
 import { PageTitle } from './PageTitle';
 import { NewFolderRow } from './NewFolderRow';
+import { SearchRow } from './ui/SearchRow';
+import { SearchEmpty, SearchNotices } from './SearchStatus';
+import { useDrawerSearch } from './useDrawerSearch';
+import { markHits, hasHit } from '@/library/searchMarks';
 import { NEW_FOLDER, startPageDrag } from '@/shared/dragPage';
 import { duration, ease } from '@/design/tokens';
 import { flushSync } from 'react-dom';
@@ -72,6 +77,63 @@ interface PageGroup {
   mostRecentTimestamp: number;
   folderId: string | null; // null: in no folder
 }
+
+const NO_COUNTS = { highlights: 0, notes: 0, pages: 0 };
+const stayPut = () => {}; // a result that is opened stays where it was clicked
+const RESULT_ROWS = 20; // highlights drawn before the list is scrolled, and added each time it nears the end
+
+/** Under a result's title, as on the library page: the site, how much matched, and the folder */
+const ResultMeta: React.FC<{
+  url: string;
+  found: PageMatch;
+  count: number;
+  folder?: string;
+  linkable: boolean;
+  scope: Scope | null;
+  searching: boolean;
+}> = ({ url, found, count, folder, linkable, scope, searching }) => {
+  const matched = searching && scope !== 'pages';
+  const { matches, nearby } = found;
+  const times = (n: number) => `${n} ${n === 1 ? 'match' : 'matches'}`;
+  const summary = !matched
+    ? String(count)
+    : !nearby
+      ? times(matches)
+      : nearby === matches
+        ? `${nearby} nearby`
+        : `${times(matches - nearby)}, ${nearby} nearby`;
+  return (
+    <p className="mt-1 flex items-center gap-1 text-caption text-muted">
+      {linkable ? (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-hit="domain"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            void openSavedPage(url);
+          }}
+          className="truncate underline-offset-2 transition-colors hover:text-primary hover:underline"
+        >
+          {domainOf(url)}
+        </a>
+      ) : (
+        <span data-hit="domain" className="truncate">
+          {domainOf(url)}
+        </span>
+      )}
+      <span className="shrink-0">/ {summary}</span>
+      {folder && (
+        <span data-hit="folder" className="ml-2 truncate">
+          {folder}
+        </span>
+      )}
+    </p>
+  );
+};
 
 // memo: no props, so parent re-renders (e.g. every host-page mouseup) never reach it
 export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
@@ -184,6 +246,74 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
   const scrollBeforeDrag = useRef<number | null>(null);
   const takesOut = !!drag?.from; // it is in a folder, so Unfiled is somewhere to put it
 
+  const search = useDrawerSearch(allHighlights, pageTitles, folders, siteFolders);
+  const { searching } = search;
+  const contentRef = useRef<HTMLDivElement>(null); // the search box and what is under it
+  const listScroll = useRef(0); // where the list was, for when a search ends
+  const resultListRef = useRef<HTMLDivElement>(null);
+  // Results are all open; a click on a title folds that one until the search changes
+  const [foldedResults, setFoldedResults] = useState<ReadonlySet<string>>(new Set());
+  const [drawnRows, setDrawnRows] = useState(RESULT_ROWS);
+  const searchKey = `${search.query}\n${search.scope}\n${search.colors}\n${[...search.cuesOff]}`;
+  const [drawnKey, setDrawnKey] = useState(searchKey);
+  if (drawnKey !== searchKey) {
+    setDrawnKey(searchKey);
+    setDrawnRows(RESULT_ROWS);
+    setFoldedResults(new Set());
+  }
+  const toggleResult = (url: string) =>
+    setFoldedResults((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(url)) next.add(url);
+      return next;
+    });
+  // A broad search matches hundreds of highlights: they are drawn a few pages at a time
+  const results = search.outcome?.results ?? [];
+  let drawn = 0;
+  for (let rows = 0; drawn < results.length && rows < drawnRows; drawn++) {
+    rows += search.scope === 'pages' ? 1 : results[drawn].highlights.length;
+  }
+  const drawMore = () => {
+    const list = scrollContainerRef.current!;
+    const left = list.scrollHeight - list.scrollTop - list.clientHeight;
+    if (left < list.clientHeight && drawn < results.length) setDrawnRows((n) => n + RESULT_ROWS);
+  };
+  // The search box scrolls with what is under it: one scroll box, so its place in the list is kept
+  // here while results are showing
+  const handleScroll = () => {
+    if (searching) drawMore();
+    else listScroll.current = scrollContainerRef.current!.scrollTop;
+  };
+  useLayoutEffect(() => {
+    const box = scrollContainerRef.current;
+    if (box) box.scrollTop = searching ? 0 : listScroll.current;
+  }, [searching]);
+  // New results are read from the top
+  useLayoutEffect(() => {
+    if (searching) scrollContainerRef.current?.scrollTo({ top: 0 });
+  }, [searching, searchKey]);
+  // The matched words one step heavier, as on the library page
+  const hits = search.outcome?.hits;
+  useLayoutEffect(() => {
+    if (!searching || !hits?.words.length) return;
+    const kinds = new Set(['title', 'domain', 'folder']);
+    if (search.scope === null || search.scope === 'highlights') kinds.add('quote');
+    if (search.scope === null || search.scope === 'notes') kinds.add('note');
+    return markHits(resultListRef.current!, hits, kinds);
+  }, [searching, hits, search.scope]);
+  const notesMatched = (highlight: Highlight) =>
+    (search.scope === null || search.scope === 'notes') &&
+    highlight.notes.some((note) => hasHit(note.text, search.isHit));
+  // Cmd/Ctrl held over a result's title shows the page, as over any title here
+  useEffect(() => {
+    if (isOpen && searching) return watchPageTitles(resultListRef.current!);
+  }, [isOpen, searching]);
+  // Anything that brings a highlight up in the list ends the search, so that the list is there
+  const resetSearch = search.reset;
+  useEffect(() => {
+    if (pendingScrollHighlightId || lastAddedHighlightId) resetSearch();
+  }, [pendingScrollHighlightId, lastAddedHighlightId, resetSearch]);
+
   // One section per folder, empty ones too, then the pages in none. Its name label sticks while they scroll
   const sections = useMemo(() => {
     const out: { folderId: string | null; name: string | null; groups: PageGroup[] }[] = folders.map(
@@ -193,6 +323,8 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
     if (unfiled.length > 0 || takesOut) out.push({ folderId: null, name: null, groups: unfiled });
     return out;
   }, [pageGroups, folders, takesOut]);
+
+  const groupByUrl = useMemo(() => new Map(pageGroups.map((g) => [g.url, g])), [pageGroups]);
 
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
@@ -405,6 +537,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
         setExportIncludePageTitles(true);
         setExportBarHeight(undefined);
         setSettingsMode(false);
+        resetSearch();
         setDrag(null);
         setFiling(null);
         setBottomRoom(0);
@@ -412,7 +545,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
         clearSelectedHighlight();
       }
     },
-    [isClosing, clearSelectedHighlight]
+    [isClosing, clearSelectedHighlight, resetSearch]
   );
 
   const handleStaggerEnd = useCallback(() => {
@@ -516,7 +649,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
     const short = list.clientHeight - (list.scrollHeight - top);
     if (short > 0) flushSync(() => setBottomRoom(short));
     list.scrollTop = top;
-    slideList(listRef.current!, list.scrollTop - from);
+    slideList(contentRef.current!, list.scrollTop - from);
   }, []);
 
   // Whatever expands a page (opening from its mark, a new highlight) also
@@ -775,7 +908,8 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
       lastPendingIdRef.current = pendingScrollHighlightId;
       pendingScrollInstantRef.current = !isVisible;
     }
-    if (!pendingScrollHighlightId || isLoading) return;
+    // Not while the list is still put away for a search (a click on a mark is ending it)
+    if (!pendingScrollHighlightId || isLoading || searching) return;
 
     const index = highlightGlobalIndices.map.get(pendingScrollHighlightId);
 
@@ -810,7 +944,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
     }, 50);
 
     return () => clearTimeout(timeoutId);
-  }, [pendingScrollHighlightId, isLoading, highlightGlobalIndices, isVisible, scrollTo, collapsedSections, selectHighlight, requestNoteFocus, clearPendingScrollHighlight]);
+  }, [pendingScrollHighlightId, isLoading, highlightGlobalIndices, isVisible, scrollTo, collapsedSections, searching, selectHighlight, requestNoteFocus, clearPendingScrollHighlight]);
 
   // Put the current page's group at the list's top edge each time the drawer opens, instead of
   // keeping wherever the list was last scrolled. Runs before the first painted frame, and only
@@ -851,9 +985,222 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
 
   // Render-phase state update: instantly cancel stagger if a new item is added.
   // React will discard the current render and restart with isStaggering = false.
-  if (lastAddedHighlightId && isStaggering) {
+  if ((lastAddedHighlightId || searching) && isStaggering) {
     setIsStaggering(false);
   }
+
+  // One page: its title and, open, its highlights. `found` makes it a search result
+                      let hiddenHighlightsBefore = 0;
+                      const renderGroup = (
+                        group: PageGroup,
+                        prevGroup: PageGroup | undefined,
+                        found?: PageMatch
+                      ) => {
+                        const isCollapsed = found
+                          ? search.scope === 'pages' || foldedResults.has(group.url)
+                          : expandedGroupUrl !== group.url;
+                        // A result shows what matched; its page's menu still acts on the whole page
+                        const rows = found
+                          ? group.highlights.filter((h) => found.highlights.some((m) => m.id === h.id))
+                          : group.highlights;
+                        // The page can be opened from here: a web page, not the one you are on, not while exporting
+                        const linkable = !exportMode && !group.isCurrentPage && isWebUrl(group.url);
+                        const rawGlobalIndex =
+                          highlightGlobalIndices.map.get(group.highlights[0]?.id) ?? 0;
+                        const effectiveIndex = Math.max(0, rawGlobalIndex - hiddenHighlightsBefore);
+                        const correctedDelay = staggerDelayMs(effectiveIndex);
+                        if (isCollapsed && !found) {
+                          hiddenHighlightsBefore += group.highlights.length;
+                        }
+                        return (
+                          <React.Fragment key={group.url}>
+                            {prevGroup && (
+                              <div
+                                className={`border-t border-etched shadow-etch-lip-lit mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
+                                style={{
+                                  width: '300px',
+                                  ...(isStaggering
+                                    ? {
+                                        animationDelay: `${correctedDelay}ms`,
+                                      }
+                                    : {}),
+                                }}
+                              />
+                            )}
+                            <div
+                              data-copy-group
+                              ref={group.isCurrentPage && !found ? currentPageSectionRef : undefined}
+                            >
+                              {/* Keep every group reachable, including a lone group from another page. */}
+                                <div
+                                  data-item-expanded={!isCollapsed ? '' : undefined}
+                                  data-export-selected={
+                                    exportMode &&
+                                    rows.some((h) => exportSelectedIds.has(h.id))
+                                      ? ''
+                                      : undefined
+                                  }
+                                  className={`pt-4 ${isCollapsed ? 'pb-4' : 'pb-2'} ${isStaggering ? styles.staggerEntry : ''}`}
+                                  style={
+                                    isStaggering
+                                      ? {
+                                          animationDelay: `${correctedDelay}ms`,
+                                        }
+                                      : undefined
+                                  }
+                                >
+                                  <div
+                                    data-page-header
+                                    ref={(header) => {
+                                      if (header && linkable) previewTargets.set(header, group.url);
+                                    }}
+                                    data-page-url={group.url}
+                                    data-linkable={linkable ? '' : undefined}
+                                    className={styles.pageHeader}
+                                    onPointerDown={found ? undefined : (e) => pressTitle(e, group)}
+                                    onClick={(e) => {
+                                      // Cmd/Ctrl-click on a title opens that page instead of toggling the group
+                                      if (linkable && isLinkModifier(e)) {
+                                        void openSavedPage(group.url);
+                                        return;
+                                      }
+                                      if (found) {
+                                        toggleResult(group.url);
+                                        return;
+                                      }
+                                      // Always clear selected highlight when switching pages
+                                      if (selectedHighlightId) {
+                                        clearSelectedHighlight();
+                                      }
+                                      handleStaggerEnd(); // rows mounted from here on show at once
+                                      toggleGroupExpanded(group.url);
+                                      if (isCollapsed) {
+                                        const headerEl = e.currentTarget as HTMLElement;
+                                        requestAnimationFrame(() => scrollTo(headerEl));
+                                      }
+                                    }}
+                                  >
+                                    {exportMode &&
+                                      (() => {
+                                        const allInGroup = rows.every((h) =>
+                                          exportSelectedIds.has(h.id)
+                                        );
+                                        const someInGroup = rows.some((h) =>
+                                          exportSelectedIds.has(h.id)
+                                        );
+                                        return (
+                                          <GutterCheckbox
+                                            checked={allInGroup}
+                                            indeterminate={someInGroup && !allInGroup}
+                                            disabled={exportScreen === 'options'}
+                                            exiting={exportExiting}
+                                            onChange={() => toggleExportPage(rows)}
+                                          />
+                                        );
+                                      })()}
+                                    <PageTitle
+                                      url={group.url}
+                                      title={group.pageTitle || group.url}
+                                      highlights={group.highlights}
+                                      isCollapsed={isCollapsed}
+                                      menuEnabled={!exportMode}
+                                      inSearch={!!found}
+                                    />
+                                  </div>
+                                  {/* The way back to the page: switches to its tab if it is open, else opens
+                                      it in a new tab. Not for the page you are on. Modified clicks keep the
+                                      browser's own behaviour (background tab, new window). */}
+                                  {found && (
+                                    <ResultMeta
+                                      url={group.url}
+                                      found={found}
+                                      count={group.highlights.length}
+                                      folder={folders.find((f) => f.id === group.folderId)?.name}
+                                      linkable={linkable}
+                                      scope={search.scope}
+                                      searching={!!search.query.trim() || search.colors.length > 0}
+                                    />
+                                  )}
+                                  {!found && !isCollapsed && linkable && (
+                                    <a
+                                      href={group.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      aria-label={`Open ${group.pageTitle || group.url}`}
+                                      onClick={(e) => {
+                                        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                                        e.preventDefault();
+                                        void openSavedPage(group.url);
+                                      }}
+                                      className="mt-3 block w-fit text-caption text-muted underline underline-offset-2 transition-colors hover:text-primary"
+                                    >
+                                      Page
+                                    </a>
+                                  )}
+                                </div>
+
+                              {/* Highlights within this group */}
+                              {!isCollapsed &&
+                                rows.map((highlight, i) => {
+                                  const globalIdx = highlightGlobalIndices.map.get(highlight.id)!;
+                                  const isLastInGroup = i === rows.length - 1;
+                                  return (
+                                    <React.Fragment key={highlight.id}>
+                                      <div
+                                        ref={found ? undefined : (el) => (itemRefs.current[globalIdx] = el)}
+                                        data-item-expanded={
+                                          selectedHighlightId === highlight.id ? '' : undefined
+                                        }
+                                        data-export-selected={
+                                          exportMode && exportSelectedIds.has(highlight.id)
+                                            ? ''
+                                            : undefined
+                                        }
+                                        className={
+                                          selectedHighlightId === highlight.id ? 'pt-4' : 'py-4'
+                                        }
+                                      >
+                                        <HighlightItemExpandable
+                                          checkboxSlot={
+                                            exportMode ? (
+                                              <GutterCheckbox
+                                                checked={exportSelectedIds.has(highlight.id)}
+                                                disabled={exportScreen === 'options'}
+                                                exiting={exportExiting}
+                                                onChange={() => toggleExportHighlight(highlight.id)}
+                                              />
+                                            ) : undefined
+                                          }
+                                          highlight={highlight}
+                                          index={globalIdx}
+                                          onScrollToItem={found ? stayPut : handleScrollToItem}
+                                          inSearch={!!found}
+                                          openNotes={!!found && notesMatched(highlight)}
+                                          isStaggering={isStaggering}
+                                          expandInstantly={instantExpandId === highlight.id}
+                                          disableHold={exportMode}
+                                        />
+                                      </div>
+                                      {!isLastInGroup && selectedHighlightId !== highlight.id && (
+                                        <div
+                                          className={`border-t border-etched shadow-etch-lip-lit mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
+                                          style={{
+                                            width: '300px',
+                                            ...(isStaggering
+                                              ? {
+                                                  animationDelay: `${staggerDelayMs(globalIdx) + 17}ms`,
+                                                }
+                                              : {}),
+                                          }}
+                                        />
+                                      )}
+                                    </React.Fragment>
+                                  );
+                                })}
+                            </div>
+                          </React.Fragment>
+                        );
+                      };
 
   return (
     <div
@@ -925,16 +1272,52 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
           onKeyDown={handleKeyDown}
         >
           {settingsMode && <DrawerSettings />}
-            <div style={{ display: settingsMode ? 'none' : undefined }} className="h-full">
-              {/* Single scroll container with expandable items */}
-              <div ref={scrollContainerRef} className={`${styles.scrollContainer} h-full`}>
+            <div
+              style={{ display: settingsMode ? 'none' : undefined }}
+              className="h-full"
+            >
+              {/* The search box, then the list or the results. The box is not pinned: it scrolls away */}
+              <div
+                ref={scrollContainerRef}
+                onScroll={handleScroll}
+                className={`${styles.scrollContainer} h-full`}
+              >
+              <div ref={contentRef} className={allHighlights.length === 0 ? 'h-full' : undefined}>
+                  {allHighlights.length > 0 && (
+                    // Keys typed here are the field's: the drawer moves its selection with the arrows,
+                    // and the page has shortcuts of its own. Escape closes the drawer once there is
+                    // nothing left in the search to clear
+                    <div
+                      // kept off-scale: 14px, where the folder icons start (38px inset less their 24)
+                      className="px-[14px] pt-4"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape' && !search.typed && !search.scope && !search.colors.length) {
+                          return;
+                        }
+                        e.stopPropagation();
+                      }}
+                    >
+                      <SearchRow
+                        drawer={{ searching }}
+                        query={search.typed}
+                        onQueryChange={search.setTyped}
+                        scope={search.scope}
+                        onScopeChange={search.setScope}
+                        colors={search.colors}
+                        onColorsChange={search.setColors}
+                        counts={search.outcome?.counts ?? NO_COUNTS}
+                      />
+                    </div>
+                  )}
                 <div
                   ref={listRef}
                   // kept off-scale: pb-[64px] is the room the floating export bar covers
-                  className={`px-drawer-inset py-2 ${exportMode ? 'pb-[64px]' : ''} ${allHighlights.length === 0 && !isLoading ? 'h-full' : ''} ${styles.highlightList}`}
+                  className={`px-drawer-inset pb-2 ${exportMode ? 'pb-[64px]' : ''} ${allHighlights.length === 0 && !isLoading ? 'h-full' : ''} ${styles.highlightList}`}
                   data-has-expanded={selectedShown ? '' : undefined}
                   data-group-expanded={openShown ? '' : undefined}
                   data-export-mode={exportMode && !exportExiting ? '' : undefined}
+                  // Put away, not gone, while searching: it keeps its folds
+                  style={searching ? { display: 'none' } : undefined}
                 >
                   {isLoading ? (
                     <>
@@ -963,189 +1346,6 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                     </div>
                   ) : (
                     (() => {
-                      let hiddenHighlightsBefore = 0;
-                      const renderGroup = (group: PageGroup, prevGroup: PageGroup | undefined) => {
-                        const isCollapsed = expandedGroupUrl !== group.url;
-                        // The page can be opened from here: a web page, not the one you are on, not while exporting
-                        const linkable = !exportMode && !group.isCurrentPage && isWebUrl(group.url);
-                        const rawGlobalIndex =
-                          highlightGlobalIndices.map.get(group.highlights[0]?.id) ?? 0;
-                        const effectiveIndex = Math.max(0, rawGlobalIndex - hiddenHighlightsBefore);
-                        const correctedDelay = staggerDelayMs(effectiveIndex);
-                        if (isCollapsed) {
-                          hiddenHighlightsBefore += group.highlights.length;
-                        }
-                        return (
-                          <React.Fragment key={group.url}>
-                            {prevGroup && (
-                              <div
-                                className={`border-t border-etched shadow-etch-lip-lit mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
-                                style={{
-                                  width: '300px',
-                                  ...(isStaggering
-                                    ? {
-                                        animationDelay: `${correctedDelay}ms`,
-                                      }
-                                    : {}),
-                                }}
-                              />
-                            )}
-                            <div
-                              data-copy-group
-                              ref={group.isCurrentPage ? currentPageSectionRef : undefined}
-                            >
-                              {/* Keep every group reachable, including a lone group from another page. */}
-                                <div
-                                  data-item-expanded={!isCollapsed ? '' : undefined}
-                                  data-export-selected={
-                                    exportMode &&
-                                    group.highlights.some((h) => exportSelectedIds.has(h.id))
-                                      ? ''
-                                      : undefined
-                                  }
-                                  className={`pt-4 ${isCollapsed ? 'pb-4' : 'pb-2'} ${isStaggering ? styles.staggerEntry : ''}`}
-                                  style={
-                                    isStaggering
-                                      ? {
-                                          animationDelay: `${correctedDelay}ms`,
-                                        }
-                                      : undefined
-                                  }
-                                >
-                                  <div
-                                    data-page-header
-                                    ref={(header) => {
-                                      if (header && linkable) previewTargets.set(header, group.url);
-                                    }}
-                                    data-page-url={group.url}
-                                    data-linkable={linkable ? '' : undefined}
-                                    className={styles.pageHeader}
-                                    onPointerDown={(e) => pressTitle(e, group)}
-                                    onClick={(e) => {
-                                      // Cmd/Ctrl-click on a title opens that page instead of toggling the group
-                                      if (linkable && isLinkModifier(e)) {
-                                        void openSavedPage(group.url);
-                                        return;
-                                      }
-                                      // Always clear selected highlight when switching pages
-                                      if (selectedHighlightId) {
-                                        clearSelectedHighlight();
-                                      }
-                                      handleStaggerEnd(); // rows mounted from here on show at once
-                                      toggleGroupExpanded(group.url);
-                                      if (isCollapsed) {
-                                        const headerEl = e.currentTarget as HTMLElement;
-                                        requestAnimationFrame(() => scrollTo(headerEl));
-                                      }
-                                    }}
-                                  >
-                                    {exportMode &&
-                                      (() => {
-                                        const allInGroup = group.highlights.every((h) =>
-                                          exportSelectedIds.has(h.id)
-                                        );
-                                        const someInGroup = group.highlights.some((h) =>
-                                          exportSelectedIds.has(h.id)
-                                        );
-                                        return (
-                                          <GutterCheckbox
-                                            checked={allInGroup}
-                                            indeterminate={someInGroup && !allInGroup}
-                                            disabled={exportScreen === 'options'}
-                                            exiting={exportExiting}
-                                            onChange={() => toggleExportPage(group.highlights)}
-                                          />
-                                        );
-                                      })()}
-                                    <PageTitle
-                                      url={group.url}
-                                      title={group.pageTitle || group.url}
-                                      highlights={group.highlights}
-                                      isCollapsed={isCollapsed}
-                                      menuEnabled={!exportMode}
-                                    />
-                                  </div>
-                                  {/* The way back to the page: switches to its tab if it is open, else opens
-                                      it in a new tab. Not for the page you are on. Modified clicks keep the
-                                      browser's own behaviour (background tab, new window). */}
-                                  {!isCollapsed && linkable && (
-                                    <a
-                                      href={group.url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      aria-label={`Open ${group.pageTitle || group.url}`}
-                                      onClick={(e) => {
-                                        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-                                        e.preventDefault();
-                                        void openSavedPage(group.url);
-                                      }}
-                                      className="mt-3 block w-fit text-caption text-muted underline underline-offset-2 transition-colors hover:text-primary"
-                                    >
-                                      Page
-                                    </a>
-                                  )}
-                                </div>
-
-                              {/* Highlights within this group */}
-                              {!isCollapsed &&
-                                group.highlights.map((highlight, i) => {
-                                  const globalIdx = highlightGlobalIndices.map.get(highlight.id)!;
-                                  const isLastInGroup = i === group.highlights.length - 1;
-                                  return (
-                                    <React.Fragment key={highlight.id}>
-                                      <div
-                                        ref={(el) => (itemRefs.current[globalIdx] = el)}
-                                        data-item-expanded={
-                                          selectedHighlightId === highlight.id ? '' : undefined
-                                        }
-                                        data-export-selected={
-                                          exportMode && exportSelectedIds.has(highlight.id)
-                                            ? ''
-                                            : undefined
-                                        }
-                                        className={
-                                          selectedHighlightId === highlight.id ? 'pt-4' : 'py-4'
-                                        }
-                                      >
-                                        <HighlightItemExpandable
-                                          checkboxSlot={
-                                            exportMode ? (
-                                              <GutterCheckbox
-                                                checked={exportSelectedIds.has(highlight.id)}
-                                                disabled={exportScreen === 'options'}
-                                                exiting={exportExiting}
-                                                onChange={() => toggleExportHighlight(highlight.id)}
-                                              />
-                                            ) : undefined
-                                          }
-                                          highlight={highlight}
-                                          index={globalIdx}
-                                          onScrollToItem={handleScrollToItem}
-                                          isStaggering={isStaggering}
-                                          expandInstantly={instantExpandId === highlight.id}
-                                          disableHold={exportMode}
-                                        />
-                                      </div>
-                                      {!isLastInGroup && selectedHighlightId !== highlight.id && (
-                                        <div
-                                          className={`border-t border-etched shadow-etch-lip-lit mx-auto ${isStaggering ? styles.staggerDivider : ''}`}
-                                          style={{
-                                            width: '300px',
-                                            ...(isStaggering
-                                              ? {
-                                                  animationDelay: `${staggerDelayMs(globalIdx) + 17}ms`,
-                                                }
-                                              : {}),
-                                          }}
-                                        />
-                                      )}
-                                    </React.Fragment>
-                                  );
-                                })}
-                            </div>
-                          </React.Fragment>
-                        );
-                      };
                       // Pages in no folder get a label of their own once any folder section exists,
                       // so where one section ends and the next begins reads at a glance
                       const hasFolderSection = sections.some((s) => s.folderId);
@@ -1184,14 +1384,54 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                       });
                       return (
                         <>
-                          <NewFolderRow filing={filing} onFiled={() => setFiling(null)} />
                           {list}
+                          <NewFolderRow filing={filing} onFiled={() => setFiling(null)} />
                           {!folded && <div aria-hidden style={{ height: bottomRoom }} />}
                         </>
                       );
                     })()
                   )}
                 </div>
+              {searching && (
+                  <div
+                    ref={resultListRef}
+                    // kept off-scale: pb-[64px] is the room the floating export bar covers
+                    className={`px-drawer-inset pb-2 ${exportMode ? 'pb-[64px]' : ''} ${styles.highlightList} ${styles.results}`}
+                    data-has-expanded={
+                      results.some((r) => r.highlights.some((h) => h.id === selectedHighlightId))
+                        ? ''
+                        : undefined
+                    }
+                    data-export-mode={exportMode && !exportExiting ? '' : undefined}
+                  >
+                    <SearchNotices
+                      tier={search.outcome!.tier}
+                      partial={search.outcome!.partial}
+                      cues={search.outcome!.cues}
+                      onToggleCue={search.toggleCue}
+                    />
+                    <div>
+                      {results.slice(0, drawn).map((found, i) => {
+                        const group = groupByUrl.get(found.page.url);
+                        const before = i ? groupByUrl.get(results[i - 1].page.url) : undefined;
+                        return group && renderGroup(group, before, found);
+                      })}
+                    </div>
+                    {results.length === 0 && (
+                      <SearchEmpty
+                        query={search.query}
+                        scope={search.scope}
+                        colors={search.colors}
+                        total={search.outcome!.total}
+                        suggestions={search.suggestions}
+                        onScopeChange={search.setScope}
+                        onColorsChange={search.setColors}
+                        onQueryChange={search.setTyped}
+                      />
+                    )}
+                  </div>
+              )}
+              </div>
               </div>
               {/* Floating export bar */}
               {exportMode &&

@@ -11,17 +11,11 @@ export interface Hits {
   typos: boolean;
 }
 
-/**
- * Draws the matched words one step heavier in every `[data-hit]` element under `root` whose kind
- * is listed, and again whenever what is there changes. It only registers ranges with the CSS
- * Custom Highlight API: no element is added or moved, so nothing reflows. Returns the undo.
- */
-export function markHits(root: HTMLElement, hits: Hits, kinds: ReadonlySet<string>): () => void {
-  // Firefox before 140 has no Custom Highlight API: results simply go unmarked there
-  if (!('highlights' in CSS)) return () => {};
+/** Whether a word as saved is one the search matched */
+export function hitTester(hits: Hits): (raw: string) => boolean {
   const typed = hits.words.map((word) => ({ word, stem: stem(word) }));
   const known = new Map<string, boolean>();
-  const isHit = (raw: string) => {
+  return (raw) => {
     let hit = known.get(raw);
     if (hit === undefined) {
       const saved = words(raw)[0];
@@ -32,6 +26,21 @@ export function markHits(root: HTMLElement, hits: Hits, kinds: ReadonlySet<strin
     }
     return hit;
   };
+}
+
+/** Whether any word of `text` was matched */
+export const hasHit = (text: string, isHit: (raw: string) => boolean) =>
+  (text.match(WORD) ?? []).some(isHit);
+
+/**
+ * Draws the matched words one step heavier in every `[data-hit]` element under `root` whose kind
+ * is listed, and again whenever what is there changes. It only registers ranges with the CSS
+ * Custom Highlight API: no element is added or moved, so nothing reflows. Returns the undo.
+ */
+export function markHits(root: HTMLElement, hits: Hits, kinds: ReadonlySet<string>): () => void {
+  // Firefox before 140 has no Custom Highlight API: results simply go unmarked there
+  if (!('highlights' in CSS)) return () => {};
+  const isHit = hitTester(hits);
   const marks = new Highlight();
 
   const paint = () => {

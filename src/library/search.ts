@@ -1,6 +1,7 @@
 import type { SavedPage } from '@/components/ui/PageRow';
 import { HIGHLIGHT_COLORS } from '@/shared/constants';
-import type { Highlight } from '@/shared/types';
+import type { Highlight, PageTitles } from '@/shared/types';
+import { domainOf } from '@/shared/pageUrl';
 import { readCue, type Cue } from './searchCues';
 import type { Hits } from './searchMarks';
 import { UNSPACED, matchQuality, stem, words } from './searchText';
@@ -25,6 +26,29 @@ export function sortResults(results: PageMatch[], order: SortOrder): PageMatch[]
 }
 
 export type Scope = (typeof SCOPES)[number];
+
+/** Every page with highlights, most recently highlighted first */
+export function savedPages(highlights: Highlight[], pageTitles: PageTitles): SavedPage[] {
+  const byUrl = new Map<string, SavedPage>();
+  for (const highlight of highlights) {
+    let page = byUrl.get(highlight.url);
+    if (!page) {
+      page = {
+        url: highlight.url,
+        title: '',
+        domain: domainOf(highlight.url),
+        highlights: [],
+        lastSaved: 0,
+      };
+      byUrl.set(highlight.url, page);
+    }
+    page.highlights.push(highlight); // the store lists highlights oldest first
+    page.lastSaved = highlight.timestamp;
+    page.title ||= highlight.pageTitle;
+  }
+  for (const page of byUrl.values()) page.title = pageTitles[page.url] || page.title || page.url;
+  return [...byUrl.values()].sort((a, b) => b.lastSaved - a.lastSaved);
+}
 
 export const SCOPE_LABELS: Record<Scope, string> = {
   highlights: 'Highlights',
@@ -303,11 +327,13 @@ function matchPage(
   const cuesHold = eligible.length > 0;
   const from = cuesHold ? eligible : all;
 
+  let score = 0;
   const covered = terms.map((term, t) => {
     const typed = Math.min(
       ...term.words.map((_, w) => Math.max(onPage[t][w], ...from.map((h) => onHighlight[h][t][w])))
     );
     const byCue = term.cue !== undefined && cuesHold;
+    score += typed || (byCue ? 0.5 : 0);
     return term.cue ? byCue : typed > 0;
   });
   if (covered.filter(Boolean).length < need) return null;
@@ -346,8 +372,11 @@ function matchPage(
           : Math.max(1, highlightCount + noteCount + (pageHit ? 1 : 0));
   const shown = scope === 'pages' || !hitting.length ? from : hitting;
 
+  // Recency only separates pages that match about as well
+  const days = (Date.now() - page.lastSaved) / 86_400_000;
   return {
     match: { page, matches, nearby, highlights: shown.map((h) => page.highlights[h]) },
+    score: score + 0.2 / (1 + days / 30),
     covered,
   };
 }
@@ -362,7 +391,9 @@ const run = (
 ) =>
   found.pages
     .map((i) => matchPage(index, index.pages[i], terms, found, scope, need, passes))
-    .filter((page) => page !== null);
+    .filter((page) => page !== null)
+    // Best first. The library re-sorts by the order chosen there; the drawer keeps this one
+    .sort((a, b) => b.score - a.score || b.match.page.lastSaved - a.match.page.lastSaved);
 
 const anyPage = (
   index: SearchIndex,

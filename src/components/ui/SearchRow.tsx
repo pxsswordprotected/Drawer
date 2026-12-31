@@ -31,7 +31,12 @@ interface Props {
   /** The scope bar, whose top the sidebar lines up with */
   barRef?: React.Ref<HTMLDivElement>;
   /** The sort menu, at the scope bar's right end */
-  sortMenu: React.ReactNode;
+  sortMenu?: React.ReactNode;
+  /**
+   * In the drawer: the scope bar only while searching (2px closer to the hairline), chips that
+   * never wrap (the row scrolls sideways) and no Cmd+K, which there belongs to the page underneath
+   */
+  drawer?: { searching: boolean };
 }
 
 /**
@@ -55,6 +60,7 @@ export const SearchRow: React.FC<Props> = ({
   within,
   barRef,
   sortMenu,
+  drawer,
 }) => {
   // Counts in the thousands need the room between scopes to fit beside the sort menu
   const crowded = SCOPES.reduce((digits, s) => digits + String(counts[s]).length, 0) >= 10;
@@ -63,7 +69,9 @@ export const SearchRow: React.FC<Props> = ({
 
   // Cmd+K (Ctrl+K off the Mac) comes to the box from anywhere on the page, with what is in it
   // selected so that typing starts over
+  const inPage = !drawer;
   useEffect(() => {
+    if (!inPage) return;
     const onKeyDown = (e: KeyboardEvent) => {
       // The same modifier that opens links: the platform's command key
       if (e.key.toLowerCase() !== 'k' || !isLinkModifier(e) || e.shiftKey || e.altKey) return;
@@ -73,7 +81,7 @@ export const SearchRow: React.FC<Props> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [inPage]);
   const filtered = scope !== null || colors.length > 0;
   const completion = focused
     ? completeOperator(query, [
@@ -119,13 +127,17 @@ export const SearchRow: React.FC<Props> = ({
         setFocused(false);
       }}
     >
-      <label className="flex flex-wrap gap-3 pb-4 border-b border-muted text-body">
+      <label
+        className={`flex gap-3 pb-4 border-b border-muted text-body ${
+          drawer ? 'overflow-x-auto scrollbar-hide' : 'flex-wrap'
+        }`}
+      >
         {/* The filters, as chips one line tall so the rule below stays put (until there are too
             many for one line). A color's chip is tinted with it, as a highlight is */}
         {chips.map(({ label, color }) => (
           <span
             key={label}
-            className="rounded-tight bg-control px-2 text-primary whitespace-nowrap"
+            className="shrink-0 rounded-tight bg-control px-2 text-primary whitespace-nowrap"
             // kept: the highlight color is the user's content, not a token, mixed into the chip
             style={
               color && {
@@ -200,7 +212,13 @@ export const SearchRow: React.FC<Props> = ({
       </label>
       {/* The chosen scope is held by a bracket: a fine rule under it with its ends turned up.
           kept off-scale: 20px before the list */}
-      <div ref={barRef} className="mt-3 mb-[20px] flex h-8">
+      <div
+        ref={barRef}
+        // kept off-scale: 10px under the drawer's hairline, 2px less than the library's
+        className={`mb-[20px] flex h-8 ${drawer ? 'mt-[10px]' : 'mt-3'} ${
+          drawer && !drawer.searching ? 'hidden' : ''
+        }`}
+      >
         <div
           role="group"
           aria-label="Narrow search to"

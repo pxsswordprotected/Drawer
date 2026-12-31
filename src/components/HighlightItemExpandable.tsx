@@ -15,6 +15,10 @@ interface HighlightItemExpandableProps {
   disableHold?: boolean;
   expandInstantly?: boolean;
   checkboxSlot?: React.ReactNode;
+  /** A search result: the quote is shown whole, so that what matched is on screen */
+  inSearch?: boolean;
+  /** A result whose note matched: its notes are open without being selected */
+  openNotes?: boolean;
 }
 
 // memo + boolean selector: selecting a highlight re-renders only the rows whose
@@ -27,8 +31,12 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
   disableHold = false,
   expandInstantly = false,
   checkboxSlot,
+  inSearch = false,
+  openNotes = false,
 }: HighlightItemExpandableProps) {
-  const isExpanded = useDrawerStore((s) => s.selectedHighlightId === highlight.id);
+  const isSelected = useDrawerStore((s) => s.selectedHighlightId === highlight.id);
+  const isExpanded = isSelected || openNotes;
+  const isWhole = isExpanded || inSearch;
   const selectHighlight = useDrawerStore((s) => s.selectHighlight);
   const clearSelectedHighlight = useDrawerStore((s) => s.clearSelectedHighlight);
 
@@ -57,7 +65,7 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
     );
     sizes.observe(text);
     return () => sizes.disconnect();
-  }, [highlight.id, highlight.color, highlight.text, isExpanded]);
+  }, [highlight.id, highlight.color, highlight.text, isWhole]);
 
   const hold = useQuoteHold(highlight.id, backingRef, !disableHold);
 
@@ -66,7 +74,7 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
       hold.spentRef.current = false;
       return;
     }
-    if (isExpanded) {
+    if (isSelected) {
       clearSelectedHighlight();
     } else {
       selectHighlight(highlight.id);
@@ -75,7 +83,7 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
     requestAnimationFrame(() => onScrollToItem(index));
   }, [
     hold.spentRef,
-    isExpanded,
+    isSelected,
     clearSelectedHighlight,
     selectHighlight,
     highlight.id,
@@ -107,7 +115,8 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
         <div ref={backingRef} aria-hidden className={styles.backing} />
         <p
           ref={textRef}
-          className={`${isExpanded ? styles.highlightTextExpanded : styles.highlightText} text-primary`}
+          data-hit="quote"
+          className={`${isWhole ? styles.highlightTextExpanded : styles.highlightText} text-primary`}
         >
           {highlight.text}
         </p>
@@ -116,7 +125,7 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
       <div
         className={
           isExpanded
-            ? expandInstantly
+            ? expandInstantly || openNotes
               ? styles.notesOuterExpandedInstant
               : styles.notesOuterExpanded
             : isSwitchCollapse
@@ -127,7 +136,11 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
       >
         <div className={styles.notesInner} onClick={handleNotesClick} data-no-hold>
           <div className={`${isExpanded ? styles.notesFadeInActive : styles.notesFadeIn}`}>
-            <NotesSection highlightId={highlight.id} notes={highlight.notes} />
+            <NotesSection
+              highlightId={highlight.id}
+              notes={highlight.notes}
+              mirrored={inSearch}
+            />
           </div>
         </div>
       </div>

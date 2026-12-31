@@ -11,6 +11,7 @@ interface PageTitleProps {
   highlights: Highlight[]; // Every highlight saved on the page
   isCollapsed: boolean;
   menuEnabled: boolean; // False in export mode: right-click is left to the browser
+  inSearch?: boolean; // Among search results, where weight marks what matched
 }
 
 /**
@@ -23,11 +24,12 @@ export const PageTitle: React.FC<PageTitleProps> = ({
   highlights,
   isCollapsed,
   menuEnabled,
+  inSearch,
 }) => {
   const [renaming, setRenaming] = useState(false);
   const setPageTitle = useDrawerStore((s) => s.setPageTitle);
   // The open page is marked by weight alone. Not while exporting, when rows are checked instead
-  const active = !isCollapsed && menuEnabled;
+  const active = !isCollapsed && menuEnabled && !inSearch;
 
   return (
     <>
@@ -44,6 +46,7 @@ export const PageTitle: React.FC<PageTitleProps> = ({
       ) : (
         <p
           data-page-title
+          data-hit="title"
           className={`text-body ${active ? 'font-active' : 'font-default'} ${styles.pageTitle} ${
             isCollapsed ? styles.pageTitleClamped : ''
           } text-primary`}

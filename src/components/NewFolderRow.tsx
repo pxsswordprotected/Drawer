@@ -11,7 +11,7 @@ interface Props {
 }
 
 /**
- * The first row of the drawer's list: type a name, Enter adds the folder. The field stays for the
+ * The last row of the drawer's list, after the folders: type a name, Enter adds the folder. The field stays for the
  * next. A page's title can be dragged onto the row: naming the new folder then puts the page in it.
  */
 export const NewFolderRow: React.FC<Props> = ({ filing, onFiled }) => {
@@ -35,7 +35,7 @@ export const NewFolderRow: React.FC<Props> = ({ filing, onFiled }) => {
     <label
       data-drop-folder={NEW_FOLDER}
       data-drop-name="new folder"
-      className={`${styles.newFolderRow} flex cursor-text items-center py-2 text-compact text-muted transition-colors hover:text-primary`}
+      className={`${styles.newFolderRow} flex cursor-text items-center pt-4 pb-1 text-compact text-muted transition-colors hover:text-primary`}
     >
       <span data-drop-box aria-hidden className={styles.dropBox} />
       {/* Hangs in the gutter where the folder icons do, so the text starts where the titles do */}

@@ -170,12 +170,15 @@ interface NoteRowsProps {
   // Which edge of each row carries the divider (the last row has none); 'dashes': no dividers,
   // each note held by a dash, as in the library
   look: 'top' | 'bottom' | 'dashes';
+  mirrored?: boolean; // search marks matched words in the notes: see NoteField
 }
 
-export const NoteRows: React.FC<NoteRowsProps> = ({ highlightId, notes, look }) => (
+export const NoteRows: React.FC<NoteRowsProps> = ({ highlightId, notes, look, mirrored }) => (
   <>
     {notes.map((note, i) => {
-      const item = <NoteItem noteId={note.id} highlightId={highlightId} text={note.text} />;
+      const item = (
+        <NoteItem noteId={note.id} highlightId={highlightId} text={note.text} mirrored={mirrored} />
+      );
       const divider =
         i === notes.length - 1 || look === 'dashes'
           ? ''
@@ -194,10 +197,11 @@ export const NoteRows: React.FC<NoteRowsProps> = ({ highlightId, notes, look }) 
 interface NotesSectionProps {
   highlightId: string;
   notes: Note[];
+  mirrored?: boolean;
 }
 
 /** The add-note input and the note list (newest first), as in the library; the drawer's layout */
-export const NotesSection: React.FC<NotesSectionProps> = ({ highlightId, notes }) => {
+export const NotesSection: React.FC<NotesSectionProps> = ({ highlightId, notes, mirrored }) => {
   const sortedNotes = useMemo(() => newestFirst(notes), [notes]);
 
   return (
@@ -207,7 +211,7 @@ export const NotesSection: React.FC<NotesSectionProps> = ({ highlightId, notes }
         hasNotes={sortedNotes.length > 0}
         placeholder={ADD_NOTE}
       />
-      <NoteRows highlightId={highlightId} notes={sortedNotes} look="dashes" />
+      <NoteRows mirrored={mirrored} highlightId={highlightId} notes={sortedNotes} look="dashes" />
     </div>
   );
 };

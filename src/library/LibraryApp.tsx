@@ -7,7 +7,7 @@ import React, {
   useState,
 } from 'react';
 import { useDrawerStore } from '@/store/drawerStore';
-import type { Highlight, PageTitles } from '@/shared/types';
+import type { Highlight } from '@/shared/types';
 import { ADD_NOTE, DashedNote, NoteInput, NoteItem, newestFirst } from '@/components/Notes';
 import { forgetQuote, paintQuote } from '@/content/pageHighlighter';
 import { watchPageTitles } from '@/components/pagePreview';
@@ -15,11 +15,10 @@ import { PageRow, type SavedPage } from '@/components/ui/PageRow';
 import { ScrollMark } from '@/components/ui/ScrollMark';
 import { SearchRow } from '@/components/ui/SearchRow';
 import { SortMenu } from '@/components/ui/SortMenu';
-import { TextAction } from '@/components/ui/TextAction';
 import {
-  SCOPE_LABELS,
   browseSuggestions,
   buildIndex,
+  savedPages,
   searchPages,
   sortResults,
   type ColorName,
@@ -27,9 +26,9 @@ import {
   type SortOrder,
 } from './search';
 import { markHits } from './searchMarks';
+import { SearchEmpty, SearchNotices } from '@/components/SearchStatus';
 import { usePageRowDials } from './usePageRowDials';
 import { ALL_PAGES, UNFILED, FolderNav } from './FolderNav';
-import { domainOf } from '@/shared/pageUrl';
 import { NEW_FOLDER, startPageDrag } from '@/shared/dragPage';
 import { SidebarToggle } from './SidebarToggle';
 import { useReadingSpacing, type ReadingSpacing } from './useReadingDials';
@@ -42,29 +41,6 @@ const formatDate = (timestamp: number) => {
     .map((part) => String(part).padStart(2, '0'))
     .join(' / ');
 };
-
-/** Every page with highlights, most recently highlighted first */
-function savedPages(highlights: Highlight[], pageTitles: PageTitles): SavedPage[] {
-  const byUrl = new Map<string, SavedPage>();
-  for (const highlight of highlights) {
-    let page = byUrl.get(highlight.url);
-    if (!page) {
-      page = {
-        url: highlight.url,
-        title: '',
-        domain: domainOf(highlight.url),
-        highlights: [],
-        lastSaved: 0,
-      };
-      byUrl.set(highlight.url, page);
-    }
-    page.highlights.push(highlight); // the store lists highlights oldest first
-    page.lastSaved = highlight.timestamp;
-    page.title ||= highlight.pageTitle;
-  }
-  for (const page of byUrl.values()) page.title = pageTitles[page.url] || page.title || page.url;
-  return [...byUrl.values()].sort((a, b) => b.lastSaved - a.lastSaved);
-}
 
 const ROWS_PER_DRAW = 50;
 // What is beside the highlights with the sidebar away: the 48px gutter, the list, the 48px margin
@@ -300,29 +276,7 @@ export const LibraryApp: React.FC = () => {
             // ring and copy wash room inside the scroll box, which would otherwise cut them off
             className="group/nav -mx-2 -mt-3 flex-1 min-h-0 overflow-y-auto scrollbar-hide px-2 pt-3 pb-12"
           >
-            {/* What the search did beyond the words as typed: said quietly, above what it found */}
-            {(cues.length > 0 || tier === 'close' || partial) && (
-              <div className="text-body text-muted">
-                {tier === 'close' && <p>Showing close matches</p>}
-                {partial && (
-                  <p className="break-words">
-                    Matched {partial.matched} of {partial.of} words
-                    {partial.missing.length > 0 &&
-                      ` — not found: ${partial.missing.map((word) => `“${word}”`).join(', ')}`}
-                  </p>
-                )}
-                {cues.length > 0 && (
-                  <div className="flex flex-wrap gap-x-3">
-                    <span>Also matching</span>
-                    {cues.map((cue) => (
-                      <TextAction key={cue.key} pressed={cue.on} onClick={() => toggleCue(cue.key)}>
-                        {cue.label}
-                      </TextAction>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+            <SearchNotices tier={tier} partial={partial} cues={cues} onToggleCue={toggleCue} />
             {listed.map(({ page, matches, nearby }) => (
               <PageRow
                 key={page.url}
@@ -359,52 +313,21 @@ export const LibraryApp: React.FC = () => {
                 {view === UNFILED ? 'Every page is in a folder.' : `No pages in ${viewName} yet.`}
               </p>
             )}
-            {/* Never a dead end: point at the scope that does match, or at ways into the library */}
             {pages.length > 0 && results.length === 0 && (searching || inView.length > 0) && (
               // 12px, which with the 20px under the scopes is 32px
-              <div className="mt-3 flex flex-col items-start gap-2 text-body text-muted">
-                <p className="break-words">
-                  {scope && total
-                    ? `No matches in ${SCOPE_LABELS[scope]} for “${query.trim()}”.`
-                    : !query.trim()
-                      ? `No ${colors.join(' or ')} highlights.`
-                      : colors.length
-                        ? `Nothing matches “${query.trim()}” in ${colors.join(' or ')} highlights.`
-                        : `Nothing matches “${query.trim()}”${viewName ? ` in ${viewName}` : ''}.`}
-                </p>
-                {viewName && (
-                  <TextAction onClick={() => setView(ALL_PAGES)}>Search all pages</TextAction>
-                )}
-                {scope && total > 0 ? (
-                  <TextAction onClick={() => setScope(null)}>Show all {total}</TextAction>
-                ) : (
-                  <>
-                    {colors.length > 0 && query.trim() !== '' && (
-                      <TextAction onClick={() => setColors([])}>Search every color</TextAction>
-                    )}
-                    {suggestions.map((suggestion) => (
-                      <TextAction
-                        key={suggestion.label}
-                        onClick={() => {
-                          setScope(null);
-                          setColors(suggestion.color ? [suggestion.color] : []);
-                          setTyped(suggestion.query ?? '');
-                        }}
-                      >
-                        Browse {suggestion.label} ({suggestion.count})
-                      </TextAction>
-                    ))}
-                    <TextAction
-                      onClick={() => {
-                        setScope(null);
-                        setColors([]);
-                        setTyped('');
-                      }}
-                    >
-                      Clear search
-                    </TextAction>
-                  </>
-                )}
+              <div className="mt-3">
+                <SearchEmpty
+                  query={query}
+                  scope={scope}
+                  colors={colors}
+                  total={total}
+                  suggestions={suggestions}
+                  within={viewName}
+                  onSearchAll={() => setView(ALL_PAGES)}
+                  onScopeChange={setScope}
+                  onColorsChange={setColors}
+                  onQueryChange={setTyped}
+                />
               </div>
             )}
           </nav>

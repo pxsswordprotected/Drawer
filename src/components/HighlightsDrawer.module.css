@@ -372,9 +372,13 @@
 }
 
 .newFolderRow .dropBox {
-  top: 2px;
   left: -32px;
   right: -32px;
+}
+
+/* A search's first result starts right under the scope bar, as the library page's rows do */
+.results > div > [data-copy-group]:first-child > :first-child {
+  padding-top: 0;
 }
 
 /* ─── Custom checkbox (Option 1: minimal border box) ─── */
