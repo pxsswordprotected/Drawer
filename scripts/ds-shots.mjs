@@ -426,10 +426,6 @@ try {
       await need('[data-context-menu]');
       await away();
     });
-    await shot('15-drawer-folders', DRAWER_CLIP, async () => {
-      await toolbar('Folders');
-      await need('[data-folder-list]');
-    });
     await shot('16-drawer-settings', DRAWER_CLIP, async () => {
       await toolbar('Settings');
       await need('button', 'Delete all');

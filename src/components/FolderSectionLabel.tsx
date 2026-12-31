@@ -8,6 +8,7 @@ import styles from './HighlightsDrawer.module.css';
 interface FolderSectionLabelProps {
   folderId: string | null; // null: the pages in no folder, which have no menu
   name: string;
+  count: number; // pages in it
   collapsed: boolean;
   onToggle: () => void;
 }
@@ -19,6 +20,7 @@ interface FolderSectionLabelProps {
 export const FolderSectionLabel: React.FC<FolderSectionLabelProps> = ({
   folderId,
   name,
+  count,
   collapsed,
   onToggle,
 }) => {
@@ -50,6 +52,7 @@ export const FolderSectionLabel: React.FC<FolderSectionLabelProps> = ({
       ) : (
         <span data-folder-title>{name}</span>
       )}
+      <span className="ml-2 text-caption text-muted">{count}</span>
       {folderId && (
         <FolderOptions
           folderId={folderId}

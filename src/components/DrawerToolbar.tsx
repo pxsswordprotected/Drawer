@@ -1,5 +1,5 @@
 import React from 'react';
-import { Folder, Settings } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { IconButton } from './ui/IconButton';
 import drawerStyles from './HighlightsDrawer.module.css';
 import { DRAWER_CONFIG } from '../shared/constants';
@@ -8,11 +8,9 @@ interface DrawerToolbarProps {
   logoPosition: { x: number; y: number };
   isExportActive: boolean;
   isSettingsActive: boolean;
-  isFoldersActive: boolean;
   closing: boolean; // exit animation playing: the parent unmounts the toolbar when the drawer finishes closing
   onExportToggle: () => void;
   onSettingsClick: () => void;
-  onFoldersClick: () => void;
 }
 
 const TOOLBAR_WIDTH = 28;
@@ -21,9 +19,9 @@ const GAP = 2;
 const PADDING_Y = 5;
 const LOGO_HALF = 22; // half of 44px logo
 const TOOLBAR_GAP = 6; // gap between toolbar bottom and logo top
-const BUTTON_COUNT = 3;
+const BUTTON_COUNT = 2;
 const TOOLBAR_HEIGHT =
-  PADDING_Y + ICON_BUTTON_SIZE * BUTTON_COUNT + GAP * (BUTTON_COUNT - 1) + PADDING_Y; // 98
+  PADDING_Y + ICON_BUTTON_SIZE * BUTTON_COUNT + GAP * (BUTTON_COUNT - 1) + PADDING_Y; // 68
 
 const toolbarStyle = {
   width: `${TOOLBAR_WIDTH}px`,
@@ -35,11 +33,9 @@ export const DrawerToolbar: React.FC<DrawerToolbarProps> = ({
   logoPosition,
   isExportActive,
   isSettingsActive,
-  isFoldersActive,
   closing,
   onExportToggle,
   onSettingsClick,
-  onFoldersClick,
 }) => {
   const topAbove = logoPosition.y - LOGO_HALF - TOOLBAR_GAP - TOOLBAR_HEIGHT;
   const fitsAbove = topAbove >= DRAWER_CONFIG.EDGE_MARGIN;
@@ -65,10 +61,6 @@ export const DrawerToolbar: React.FC<DrawerToolbarProps> = ({
       <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256">
         <path d="M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z" />
       </svg>
-    </IconButton>
-    {/* Folders */}
-    <IconButton label="Folders" active={isFoldersActive} onClick={onFoldersClick}>
-      <Folder size={18} strokeWidth={1.5} />
     </IconButton>
     {/* Settings */}
     <IconButton label="Settings" active={isSettingsActive} onClick={onSettingsClick}>
