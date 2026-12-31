@@ -77,6 +77,37 @@
   animation: itemStaggerEnter theme('transitionDuration.slow') theme('transitionTimingFunction.out-expo') both;
 }
 
+/* A folder's rows coming out from under its name. No `to`: each ends at its own opacity, which is
+   lower while another page is open. `backwards`: nothing is left on a row afterwards */
+@keyframes folderRowEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.sectionOpening > :not([data-folder-label]) {
+  animation: folderRowEnter theme('transitionDuration.fast') theme('transitionTimingFunction.out-expo') backwards;
+}
+
+/* 20ms apart for five rows, the rest with the fifth. After the label, the first row is one child
+   and each later one two: its divider and its page */
+.sectionOpening > :nth-child(n + 3) {
+  animation-delay: 20ms;
+}
+
+.sectionOpening > :nth-child(n + 5) {
+  animation-delay: 40ms;
+}
+
+.sectionOpening > :nth-child(n + 7) {
+  animation-delay: 60ms;
+}
+
+.sectionOpening > :nth-child(n + 9) {
+  animation-delay: 80ms;
+}
+
 /* Disable animations for users who prefer reduced motion */
 @media (prefers-reduced-motion: reduce) {
   @keyframes drawerEnter {
@@ -111,6 +142,12 @@
     }
     to {
       opacity: 1;
+    }
+  }
+
+  @keyframes folderRowEnter {
+    from {
+      opacity: 0;
     }
   }
 }

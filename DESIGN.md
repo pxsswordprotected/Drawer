@@ -71,7 +71,7 @@ The one other case is a word a search matched: it looks two steps heavier (like 
 | Token | ms | Use for |
 |---|---|---|
 | `press` | 80 | Going down |
-| `fast` | 150 | Release, hover, toggles, drawer open and close |
+| `fast` | 150 | Release, hover, toggles, drawer open and close, a folder’s rows entering |
 | `base` | 200 | Content fading in |
 | `slow` | 250 | Staggered entry, notes expanding |
 | `hold` / `hold-release` | 1500 / 400 | Hold-to-delete only: a mark, a library quote, a drawer quote, a page |
@@ -108,7 +108,7 @@ Components live in `src/components/ui/` and take no `className`. Parents own pla
 | TextAction | A line of text that acts, in search results. A link (underlined) or, with `pressed`, a toggle |
 | Highlights column | At most 800px, centred in the space right of the list. Docking the sidebar keeps its margins as they are with the sidebar away and narrows the column instead, down to a readable 560px (the `library-column` sizes) |
 | NoteField | The library and the drawer's list: add field on top reading “[+] note”, no indent, 24px between notes, no dividers, and each saved note has a `text-primary` dash (“-”) 8px to its left (`DashedNote`). The hover tooltip keeps its “Notes” label and divided rows |
-| Drawer folder label | Pinned over its pages: a 16px icon in the gutter, the library sidebar’s folder, open while the section is (`FolderOpen`) and shut while it is folded, 8px before the name, which starts at the titles’ left edge. No chevron. Unfiled too |
+| Drawer folder label | Pinned over its pages: a 16px icon in the gutter, the library sidebar’s folder, open while the section is (`FolderOpen`) and shut while it is folded, 8px before the name, which starts at the titles’ left edge. No chevron. Unfiled too. Opening by click: its rows fade in and slide down 4px from under the label (`fast`), 20ms apart for the first five, the rest with the fifth. Folding is instant |
 | Drawer page title | The open page is `font-active`, with no fill; like every page after the first, it keeps the divider above it |
 | Panel | The drawer and notes tooltip surface |
 

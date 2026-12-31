@@ -192,6 +192,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
   const [foldersMode, setFoldersMode] = useState(false);
   const [pendingOpenUrl, setPendingOpenUrl] = useState<string | null>(null); // page to scroll to once the list shows
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set()); // folder sections folded in the list
+  const [openingSection, setOpeningSection] = useState<string | null>(null); // the one a click just opened
   const [exportEmptyMessage, setExportEmptyMessage] = useState(false);
 
   const currentPageHighlights = useMemo(
@@ -440,8 +441,10 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
     if (header) scrollTo(header, 'top', 'instant');
   }, [pendingOpenUrl, foldersMode, expandedGroupUrl, scrollTo]);
 
-  const toggleSectionCollapsed = useCallback((key: string) => {
-    setIsStaggering(false); // rows mounted from here on show at once
+  // `opening`: the click unfolds it, so its rows enter. Folding is instant
+  const toggleSectionCollapsed = useCallback((key: string, opening: boolean) => {
+    setIsStaggering(false); // ends the drawer's own, slower entrance
+    setOpeningSection(opening ? key : null);
     setCollapsedSections((prev) => {
       const next = new Set(prev);
       if (!next.delete(key)) next.add(key);
@@ -1099,13 +1102,21 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                         // Only labelled sections can collapse; without a label there is nothing to reopen it
                         const isSectionCollapsed = label !== null && collapsedSections.has(sectionKey);
                         return (
-                          <div key={sectionKey} data-folder-section={label !== null ? '' : undefined}>
+                          <div
+                            key={sectionKey}
+                            data-folder-section={label !== null ? '' : undefined}
+                            className={openingSection === sectionKey ? styles.sectionOpening : undefined}
+                            onAnimationEnd={(e) => {
+                              // The last row lands last. Dropping the class stops a replay when the list is shown again
+                              if (e.target === e.currentTarget.lastElementChild) setOpeningSection(null);
+                            }}
+                          >
                             {label !== null && (
                               <FolderSectionLabel
                                 folderId={section.folderId}
                                 name={label}
                                 collapsed={isSectionCollapsed}
-                                onToggle={() => toggleSectionCollapsed(sectionKey)}
+                                onToggle={() => toggleSectionCollapsed(sectionKey, isSectionCollapsed)}
                               />
                             )}
                             {!isSectionCollapsed &&
