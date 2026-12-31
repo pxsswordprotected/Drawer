@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useMe
 import { useDrawerStore } from '@/store/drawerStore';
 import { useShallow } from 'zustand/react/shallow';
 import { Highlight, ExportScope } from '@/shared/types';
-import { DRAWER_CONFIG } from '@/shared/constants';
+import { DRAWER_CONFIG, staggerDelayMs } from '@/shared/constants';
 import { Button, ButtonDone } from './ui/Button';
 import { GutterCheckbox } from './ui/GutterCheckbox';
 import { Panel } from './ui/Panel';
@@ -21,10 +21,6 @@ import { isLinkModifier, openSavedPage } from '@/shared/openPage';
 import { previewTargets, watchPageTitles } from './pagePreview';
 
 const EDGE_MARGIN = DRAWER_CONFIG.EDGE_MARGIN;
-
-// Stagger animation constants (shared between delay calculations and scroll timing)
-const STAGGER_BASE = 20;
-const STAGGER_PER_ITEM = 35;
 
 // A folder's name label sticks to the top of the list: 16 top padding + 20 line + 4 bottom (see .folderLabel)
 const FOLDER_LABEL_HEIGHT = 40;
@@ -416,6 +412,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
   const handleOpenPage = useCallback(
     (url: string) => {
       if (selectedHighlightId) clearSelectedHighlight();
+      setIsStaggering(false);
       setFoldersMode(false);
       setExpandedGroupUrl(url);
       // The page may already be the expanded one inside a collapsed section
@@ -444,6 +441,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
   }, [pendingOpenUrl, foldersMode, expandedGroupUrl, scrollTo]);
 
   const toggleSectionCollapsed = useCallback((key: string) => {
+    setIsStaggering(false); // rows mounted from here on show at once
     setCollapsedSections((prev) => {
       const next = new Set(prev);
       if (!next.delete(key)) next.add(key);
@@ -918,7 +916,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                         const rawGlobalIndex =
                           highlightGlobalIndices.map.get(group.highlights[0]?.id) ?? 0;
                         const effectiveIndex = Math.max(0, rawGlobalIndex - hiddenHighlightsBefore);
-                        const correctedDelay = STAGGER_BASE + effectiveIndex * STAGGER_PER_ITEM;
+                        const correctedDelay = staggerDelayMs(effectiveIndex);
                         if (isCollapsed) {
                           hiddenHighlightsBefore += group.highlights.length;
                         }
@@ -977,11 +975,8 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                       if (selectedHighlightId) {
                                         clearSelectedHighlight();
                                       }
-                                      const isClosing = !isCollapsed;
+                                      handleStaggerEnd(); // rows mounted from here on show at once
                                       toggleGroupExpanded(group.url);
-                                      if (isClosing) {
-                                        handleStaggerEnd();
-                                      }
                                       if (isCollapsed) {
                                         const headerEl = e.currentTarget as HTMLElement;
                                         requestAnimationFrame(() => scrollTo(headerEl));
@@ -1082,7 +1077,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                             width: '300px',
                                             ...(isStaggering
                                               ? {
-                                                  animationDelay: `${STAGGER_BASE + globalIdx * STAGGER_PER_ITEM + 17}ms`,
+                                                  animationDelay: `${staggerDelayMs(globalIdx) + 17}ms`,
                                                 }
                                               : {}),
                                           }}

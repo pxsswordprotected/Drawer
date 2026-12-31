@@ -5,6 +5,7 @@ import { useDrawerStore } from '@/store/drawerStore';
 import { NotesSection } from './Notes';
 import { useQuoteHold } from './useQuoteHold';
 import styles from './HighlightItemExpandable.module.css';
+import { staggerDelayMs } from '@/shared/constants';
 
 interface HighlightItemExpandableProps {
   highlight: Highlight;
@@ -86,7 +87,7 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
     e.stopPropagation();
   }, []);
 
-  const staggerDelay = 20 + index * 35; // matches STAGGER_BASE + index * STAGGER_PER_ITEM
+  const staggerDelay = staggerDelayMs(index);
 
   return (
     <div

@@ -2,15 +2,6 @@
    small raised control in a sunken groove, after the gel scrollbar of early Mac OS X without its
    color. The pill and the groove only ever show together. */
 
-/* The list's edges, sinking into the page */
-.fadeTop {
-  background: linear-gradient(to bottom, theme('backgroundColor.surface'), transparent);
-}
-
-.fadeBottom {
-  background: linear-gradient(to top, theme('backgroundColor.surface'), transparent);
-}
-
 /* At rest it takes no presses */
 .rail {
   pointer-events: none;

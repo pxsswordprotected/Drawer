@@ -344,30 +344,6 @@ const TooltipBody: React.FC<{ highlight: Highlight; above: boolean }> = ({ highl
   const notes = useMemo(() => newestFirst(highlight.notes), [highlight.notes]);
   const hasNotes = notes.length > 0;
   const listRef = useRef<HTMLDivElement>(null);
-  const [fade, setFade] = useState({ top: false, bottom: false });
-
-  const updateFade = useCallback(() => {
-    const el = listRef.current;
-    if (!el) return;
-    const offset = Math.abs(el.scrollTop); // distance from the input end
-    const hiddenNear = offset > 1;
-    const hiddenFar = el.scrollHeight - el.clientHeight - offset > 1;
-    const next = above
-      ? { top: hiddenFar, bottom: hiddenNear }
-      : { top: hiddenNear, bottom: hiddenFar };
-    setFade((prev) => (prev.top === next.top && prev.bottom === next.bottom ? prev : next));
-  }, [above]);
-
-  // Panel height changes, notes added/removed, a note's textarea growing
-  useEffect(() => {
-    const el = listRef.current;
-    if (!el) return;
-    updateFade();
-    const ro = new ResizeObserver(updateFade);
-    ro.observe(el);
-    for (const child of el.children) ro.observe(child);
-    return () => ro.disconnect();
-  }, [notes, updateFade]);
 
   // Keep the list at the input end when a note is added
   const count = notes.length;
@@ -390,9 +366,6 @@ const TooltipBody: React.FC<{ highlight: Highlight; above: boolean }> = ({ highl
     <div
       ref={listRef}
       data-tooltip-list
-      data-fade-top={fade.top ? '' : undefined}
-      data-fade-bottom={fade.bottom ? '' : undefined}
-      onScroll={updateFade}
       // scrollContainer (hidden scrollbar, overflow-y) is applied here, not through `composes`:
       // composing across files adds a second copy of that stylesheet with theme() left unresolved
       className={`${styles.scrollContainer} ${tooltipStyles.list} ${above ? tooltipStyles.listAbove : tooltipStyles.listBelow}`}

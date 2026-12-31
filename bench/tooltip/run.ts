@@ -166,8 +166,6 @@ interface Metrics {
   panelBottom: number;
   areas: { value: string; placeholder: string | null; top: number; bottom: number }[]; // textareas, visual order
   scrollTop: number;
-  fadeTop: boolean;
-  fadeBottom: boolean;
   mask: string;
   wrapperTransition: string;
   panelTransition: string;
@@ -191,8 +189,6 @@ const metrics = (page: Page): Promise<Metrics> =>
         })
         .sort((x, y) => x.top - y.top),
       scrollTop: list.scrollTop,
-      fadeTop: list.hasAttribute('data-fade-top'),
-      fadeBottom: list.hasAttribute('data-fade-bottom'),
       mask: cs.maskImage || cs.webkitMaskImage || 'none',
       wrapperTransition: getComputedStyle(el).transitionDuration,
       panelTransition: getComputedStyle(panel).transitionDuration,
@@ -788,7 +784,7 @@ try {
     }
     const full = await metrics(page);
     const before = await ui(page, (r) => (r.querySelector('[data-tooltip-list]') as HTMLElement).scrollTop);
-    expect('wheel: list opens at the input end with a fade only at the far edge', before === 0 && full.fadeTop && !full.fadeBottom, { before, full });
+    expect('wheel: list opens at the input end, with no mask', before === 0 && full.mask === 'none', { before, full });
     const scrollY = await page.evaluate(() => window.scrollY);
     await page.mouse.move(tip.rect.left + 188, full.top + 135);
     await page.mouse.wheel({ deltaY: -300 });
@@ -836,8 +832,8 @@ try {
       m8.areas.at(-1)!.placeholder !== null && m8.areas.at(-1)!.bottom <= m8.panelBottom + 0.5 && m8.areas.at(-2)!.value === noteText(8),
       m8.areas.slice(-3)
     );
-    expect('above: list opens at the input end, fade only at the top', m8.scrollTop === 0 && m8.fadeTop && !m8.fadeBottom, m8);
-    expect('above: the fade is a mask on the list', m8.mask !== 'none', m8.mask);
+    expect('above: list opens at the input end', m8.scrollTop === 0, m8);
+    expect('above: the list is cut off straight, no mask', m8.mask === 'none', m8.mask);
     expect('instant: no transition on the wrapper or the panel', m8.wrapperTransition === '0s' && m8.panelTransition === '0s', m8);
 
     // Scroll up, then add: back at the input end
@@ -845,10 +841,10 @@ try {
     await page.mouse.wheel({ deltaY: -300 });
     await pause(300);
     const scrolled = await metrics(page);
-    expect('scrolled up: fade appears at the input end', scrolled.scrollTop < 0 && scrolled.fadeBottom, scrolled);
+    expect('scrolled up: list moves away from the input end', scrolled.scrollTop < 0, scrolled);
     await addNote(noteText(9));
     const after = await metrics(page);
-    expect('add a note while scrolled: list returns to the input end', after.scrollTop === 0 && !after.fadeBottom, after);
+    expect('add a note while scrolled: list returns to the input end', after.scrollTop === 0, after);
     await page.mouse.click(60, 700);
     await pause(500);
 
@@ -928,7 +924,7 @@ try {
       mB.areas[0].placeholder !== null && mB.areas[1].value === noteText(8) && mB.areas[0].top >= mB.top - 0.5,
       mB.areas.slice(0, 3)
     );
-    expect('below: list opens at the input end, fade only at the bottom', mB.scrollTop === 0 && mB.fadeBottom && !mB.fadeTop, mB);
+    expect('below: list opens at the input end', mB.scrollTop === 0, mB);
     await page.mouse.click(60, 700);
     await pause(500);
 

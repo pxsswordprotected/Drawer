@@ -19,22 +19,6 @@
   padding-bottom: 8px;
 }
 
-/* The mask exists only while an edge has hidden content. Its #000 is mask opacity, not a color */
-.list[data-fade-top],
-.list[data-fade-bottom] {
-  --fade-top: 0px;
-  --fade-bottom: 0px;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
-}
-
-.list[data-fade-top] {
-  --fade-top: 16px;
-}
-
-.list[data-fade-bottom] {
-  --fade-bottom: 16px;
-}
 
 /*
  * Header label that is also the copy button. "Notes", "Copy" and "Copied" share one grid cell, so the

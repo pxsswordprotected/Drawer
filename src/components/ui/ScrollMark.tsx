@@ -3,18 +3,11 @@ import styles from './ScrollMark.module.css';
 
 const BOTTOM_GAP = 16; // where the rail ends, from the bottom of the box; it starts with the list
 const GUTTER = 36; // the space right of the list that wakes the mark: to its press target's far edge
-const FADE = 32; // an edge fade's height (h-8), and the scrolling it takes to come in fully
 const SCROLL_END_MS = 250; // no scrolling for this long and it has stopped; spans a wheel's notches
 const INTENT_MS = 200; // scrolling this soon after a wheel, touch or key is the reader's own
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Tab']);
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
-
-/** How strong an edge fade is with `beyond` px of list past that edge: eased in and out */
-const fadeFor = (beyond: number) => {
-  const t = clamp(beyond / FADE);
-  return String(t * t * (3 - 2 * t));
-};
 
 interface Props {
   /**
@@ -30,17 +23,14 @@ interface Props {
 }
 
 /**
- * A list's scrollbar, quiet until wanted, and the soft edges of the list it belongs to. At rest it
- * is a hairline on a fainter one. Scrolling, or bringing the pointer near, wakes it into a pill in
- * its groove, which can be dragged, or pressed anywhere along to jump there. Scrolling the list
- * from the code (a new search, keeping a clicked row in place) does not wake it. The edges fade
- * where there is more list past them. All of it is gone when everything fits.
+ * A list's scrollbar, quiet until wanted. At rest it is a hairline on a fainter one. Scrolling, or
+ * bringing the pointer near, wakes it into a pill in its groove, which can be dragged, or pressed
+ * anywhere along to jump there. Scrolling the list from the code (a new search, keeping a clicked
+ * row in place) does not wake it. It is gone when everything fits.
  */
 export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
   const railRef = useRef<HTMLDivElement>(null);
   const carriageRef = useRef<HTMLDivElement>(null);
-  const topRef = useRef<HTMLDivElement>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
   // While held: how far through the drag has asked to be, and where on the pill it was taken hold of
   const drag = useRef<{ through: number; grip: number } | null>(null);
   const near = useRef(false);
@@ -60,30 +50,19 @@ export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
     const box = scroller.current;
     const rail = railRef.current;
     const carriage = carriageRef.current;
-    const top = topRef.current;
-    const bottom = bottomRef.current;
-    if (!box || !rail || !carriage || !top || !bottom) return;
+    if (!box || !rail || !carriage) return;
     const distance = travel();
-    rail.hidden = top.hidden = bottom.hidden = distance < 1;
+    rail.hidden = distance < 1;
     if (rail.hidden) return;
 
     // The box's own padding is not list: the rail starts below the top one
-    const { paddingTop, paddingBottom } = getComputedStyle(box);
+    const { paddingTop } = getComputedStyle(box);
     const length = box.clientHeight - parseFloat(paddingTop) - BOTTOM_GAP;
     rail.style.top = `${box.offsetTop + parseFloat(paddingTop)}px`;
     rail.style.height = `${length}px`;
     // Under a drag the pill stays with the pointer, even before the rows there are drawn
     const through = drag.current?.through ?? clamp(box.scrollTop / distance);
     carriage.style.transform = `translateY(${through * (length - carriage.offsetHeight)}px)`;
-
-    for (const fade of [top, bottom]) {
-      fade.style.left = `${box.offsetLeft}px`;
-      fade.style.width = `${box.offsetWidth}px`;
-    }
-    top.style.top = `${box.offsetTop}px`;
-    bottom.style.top = `${box.offsetTop + box.clientHeight - FADE}px`;
-    top.style.opacity = fadeFor(box.scrollTop);
-    bottom.style.opacity = fadeFor(distance - box.scrollTop - parseFloat(paddingBottom));
   }, [scroller, travel]);
 
   const follow = useCallback(() => {
@@ -198,18 +177,6 @@ export function ScrollMark({ scroller, drawn, total, onReach }: Props) {
 
   return (
     <>
-      <div
-        ref={topRef}
-        aria-hidden
-        data-scroll-fade="top"
-        className={`${styles.fadeTop} pointer-events-none absolute z-10 h-8`}
-      />
-      <div
-        ref={bottomRef}
-        aria-hidden
-        data-scroll-fade="bottom"
-        className={`${styles.fadeBottom} pointer-events-none absolute z-10 h-8`}
-      />
       {/* kept off-scale: the 24px press target is centred 24px right of the list */}
       <div
         ref={railRef}
