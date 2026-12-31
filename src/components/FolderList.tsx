@@ -312,7 +312,7 @@ export const FolderList: React.FC<FolderListProps> = ({ pages, onOpenPage }) => 
                               void setSiteFolder(page.url, null);
                             }}
                           >
-                            <TrashIcon size={14} tone="neutral" />
+                            <TrashIcon size={14} />
                           </IconButton>
                         </div>
                       </div>

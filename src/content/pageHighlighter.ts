@@ -35,8 +35,8 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
 
 // Mark press timing. Releasing before CLICK_GRACE_MS is a click (opens the drawer);
 // holding until HOLD_DELETE_MS deletes the highlight.
-const FEEDBACK_DELAY_MS = 150; // press length before the delete feedback (shrink) starts
-const CLICK_GRACE_MS = 250; // shorter releases still count as a click, even after feedback started
+export const FEEDBACK_DELAY_MS = 150; // press length before the delete feedback (shrink) starts
+export const CLICK_GRACE_MS = 250; // shorter releases still count as a click, even after feedback started
 const HOLD_DELETE_MS = duration.hold; // total press length that deletes
 
 // Unfocused marks fade their colour while another highlight is focused (see initMarkDimming)
@@ -1499,6 +1499,14 @@ export function drawQuoteBacking(
   layer.replaceChildren(
     ...looseStrokes(rects, id, color, text.textContent?.length ?? 0, quoteLevel(color))
   );
+}
+
+/** A quote's backing strokes under a hold: they sweep away over `ms` like a mark's, or grow back (null) */
+export function sweepQuoteBacking(layer: HTMLElement | null, ms: number | null): void {
+  for (const stroke of Array.from(layer?.children ?? []) as HTMLElement[]) {
+    stroke.style.transition = ms === null ? GROW_TRANSITION : `background-size ${ms}ms linear`;
+    stroke.style.backgroundSize = ms === null ? '100% 100%' : '0% 100%';
+  }
 }
 
 /** Fades the prepared preview in */

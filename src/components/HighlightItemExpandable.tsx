@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { Highlight } from '@/shared/types';
 import { drawQuoteBacking } from '@/content/pageHighlighter';
 import { useDrawerStore } from '@/store/drawerStore';
-import { TrashIcon } from '@/shared/TrashIcon';
 import { NotesSection } from './Notes';
+import { useQuoteHold } from './useQuoteHold';
 import styles from './HighlightItemExpandable.module.css';
 
 interface HighlightItemExpandableProps {
@@ -11,7 +11,7 @@ interface HighlightItemExpandableProps {
   index: number;
   isStaggering?: boolean;
   onScrollToItem: (index: number) => void;
-  hideActions?: boolean;
+  disableHold?: boolean;
   expandInstantly?: boolean;
   checkboxSlot?: React.ReactNode;
 }
@@ -23,14 +23,13 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
   index,
   isStaggering = false,
   onScrollToItem,
-  hideActions = false,
+  disableHold = false,
   expandInstantly = false,
   checkboxSlot,
 }: HighlightItemExpandableProps) {
   const isExpanded = useDrawerStore((s) => s.selectedHighlightId === highlight.id);
   const selectHighlight = useDrawerStore((s) => s.selectHighlight);
   const clearSelectedHighlight = useDrawerStore((s) => s.clearSelectedHighlight);
-  const deleteHighlight = useDrawerStore((s) => s.deleteHighlight);
 
   // Track previous expanded state to detect switch-collapse (another highlight selected)
   const prevExpandedRef = useRef(isExpanded);
@@ -59,7 +58,13 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
     return () => sizes.disconnect();
   }, [highlight.id, highlight.color, highlight.text, isExpanded]);
 
+  const hold = useQuoteHold(highlight.id, backingRef, !disableHold);
+
   const handleClick = useCallback(() => {
+    if (hold.spentRef.current) {
+      hold.spentRef.current = false;
+      return;
+    }
     if (isExpanded) {
       clearSelectedHighlight();
     } else {
@@ -67,15 +72,15 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
     }
     // Top edge stays in place for both expand and collapse — scroll immediately
     requestAnimationFrame(() => onScrollToItem(index));
-  }, [isExpanded, clearSelectedHighlight, selectHighlight, highlight.id, onScrollToItem, index]);
-
-  const handleDelete = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation();
-      deleteHighlight(highlight.id);
-    },
-    [deleteHighlight, highlight.id]
-  );
+  }, [
+    hold.spentRef,
+    isExpanded,
+    clearSelectedHighlight,
+    selectHighlight,
+    highlight.id,
+    onScrollToItem,
+    index,
+  ]);
 
   const handleNotesClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
@@ -88,6 +93,7 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
       className={`${styles.expandableItem} ${isStaggering ? styles.staggerEntry : ''}`}
       data-expanded={isExpanded ? 'true' : 'false'}
       onClick={handleClick}
+      onPointerDown={hold.onPointerDown}
       style={isStaggering ? { animationDelay: `${staggerDelay}ms` } : undefined}
     >
       <div className={styles.highlightVisual} style={{ position: 'relative' }}>
@@ -99,11 +105,6 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
         >
           {highlight.text}
         </p>
-        {!hideActions && (
-          <div className={styles.trashIcon}>
-            <TrashIcon size={14} onClick={handleDelete} />
-          </div>
-        )}
       </div>
 
       <div
@@ -118,7 +119,7 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
         }
         aria-hidden={!isExpanded}
       >
-        <div className={styles.notesInner} onClick={handleNotesClick}>
+        <div className={styles.notesInner} onClick={handleNotesClick} data-no-hold>
           <div className={`${isExpanded ? styles.notesFadeInActive : styles.notesFadeIn}`}>
             <NotesSection highlightId={highlight.id} notes={highlight.notes} />
           </div>

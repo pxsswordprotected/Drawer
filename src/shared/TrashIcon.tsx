@@ -2,14 +2,10 @@ import React from 'react';
 
 interface TrashIconProps {
   size?: number;
-  className?: string;
-  /** 'danger' (red) for destructive deletes; 'neutral' (grey) for non-destructive removals */
-  tone?: 'danger' | 'neutral';
-  onClick?: (e: React.MouseEvent) => void;
 }
 
-export const TrashIcon: React.FC<TrashIconProps> = ({ size = 16, className, tone = 'danger', onClick }) => {
-  const color = tone === 'danger' ? 'text-danger' : 'text-muted';
+/** A grey minus in a circle: takes a page out of a folder, deleting nothing */
+export const TrashIcon: React.FC<TrashIconProps> = ({ size = 16 }) => {
   return (
     <svg
       width={size}
@@ -20,8 +16,7 @@ export const TrashIcon: React.FC<TrashIconProps> = ({ size = 16, className, tone
       strokeWidth="1"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className ? `${color} ${className}` : color}
-      onClick={onClick}
+      className="text-muted"
     >
       <circle cx="12" cy="12" r="10" />
       <path d="M8 12h8" />

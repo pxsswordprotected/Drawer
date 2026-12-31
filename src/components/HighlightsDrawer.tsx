@@ -1075,7 +1075,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                           onScrollToItem={handleScrollToItem}
                                           isStaggering={isStaggering}
                                           expandInstantly={instantExpandId === highlight.id}
-                                          hideActions={exportMode}
+                                          disableHold={exportMode}
                                         />
                                       </div>
                                       {!isLastInGroup && selectedHighlightId !== highlight.id && (
