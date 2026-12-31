@@ -45,6 +45,20 @@ function slideLabels(before: Map<HTMLElement, number>) {
   }
 }
 
+/**
+ * The list has just jumped by `by` to bring an opened folder to the top: slide it the same way so
+ * the move is seen. A long jump travels no further than the drawer is tall, so it is as quick as a
+ * short one. No motion under reduced motion.
+ */
+function slideList(content: HTMLElement, by: number) {
+  if (!by || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const from = Math.max(-DRAWER_CONFIG.HEIGHT, Math.min(DRAWER_CONFIG.HEIGHT, by));
+  content.animate([{ transform: `translateY(${from}px)` }, {}], {
+    duration: duration.base,
+    easing: ease['out-expo'],
+  });
+}
+
 // Key of a section in collapsedSections: pages in no folder share one
 const UNFILED_KEY = 'no-folder';
 const sectionKeyOf = (folderId: string | null) => folderId ?? UNFILED_KEY;
@@ -209,6 +223,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
   const [settingsMode, setSettingsMode] = useState(false);
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set()); // folder sections folded in the list
   const [openingSection, setOpeningSection] = useState<string | null>(null); // the one a click just opened
+  const [bottomRoom, setBottomRoom] = useState(0); // lets an opened folder near the end reach the top
   const [exportEmptyMessage, setExportEmptyMessage] = useState(false);
 
   const currentPageHighlights = useMemo(
@@ -392,6 +407,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
         setSettingsMode(false);
         setDrag(null);
         setFiling(null);
+        setBottomRoom(0);
         // Deselect only now that the drawer is hidden, so nothing moves during the exit
         clearSelectedHighlight();
       }
@@ -472,14 +488,35 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
     );
   };
 
+  // The list dims round what is open, so only while that can be seen: not once its folder is folded
+  const openGroup = pageGroups.find((g) => g.url === expandedGroupUrl);
+  const openShown =
+    !!openGroup &&
+    !folded &&
+    !(folders.length > 0 && collapsedSections.has(sectionKeyOf(openGroup.folderId)));
+  const selectedShown = openShown && openGroup.highlights.some((h) => h.id === selectedHighlightId);
+
+  // `opening`: the click unfolds it, so its rows enter and it goes to the top. Folding is instant
   const toggleSectionCollapsed = useCallback((key: string, opening: boolean) => {
-    setIsStaggering(false); // ends the drawer's own, slower entrance
-    setOpeningSection(opening ? key : null);
-    setCollapsedSections((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(key)) next.add(key);
-      return next;
+    const list = scrollContainerRef.current!;
+    const from = list.scrollTop;
+    flushSync(() => {
+      setIsStaggering(false); // ends the drawer's own, slower entrance
+      setOpeningSection(opening ? key : null);
+      setBottomRoom(0);
+      setCollapsedSections((prev) => {
+        const next = new Set(prev);
+        if (!next.delete(key)) next.add(key);
+        return next;
+      });
     });
+    if (!opening) return;
+    const section = list.querySelector(`[data-section="${CSS.escape(key)}"]`)!;
+    const top = section.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+    const short = list.clientHeight - (list.scrollHeight - top);
+    if (short > 0) flushSync(() => setBottomRoom(short));
+    list.scrollTop = top;
+    slideList(listRef.current!, list.scrollTop - from);
   }, []);
 
   // Whatever expands a page (opening from its mark, a new highlight) also
@@ -895,8 +932,8 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                   ref={listRef}
                   // kept off-scale: pb-[64px] is the room the floating export bar covers
                   className={`px-drawer-inset py-2 ${exportMode ? 'pb-[64px]' : ''} ${allHighlights.length === 0 && !isLoading ? 'h-full' : ''} ${styles.highlightList}`}
-                  data-has-expanded={selectedHighlightId ? '' : undefined}
-                  data-group-expanded={expandedGroupUrl ? '' : undefined}
+                  data-has-expanded={selectedShown ? '' : undefined}
+                  data-group-expanded={openShown ? '' : undefined}
                   data-export-mode={exportMode && !exportExiting ? '' : undefined}
                 >
                   {isLoading ? (
@@ -1121,6 +1158,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                         return (
                           <div
                             key={sectionKey}
+                            data-section={sectionKey}
                             data-folder-section={label !== null ? '' : undefined}
                             className={openingSection === sectionKey ? styles.sectionOpening : undefined}
                             onAnimationEnd={(e) => {
@@ -1148,6 +1186,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                         <>
                           <NewFolderRow filing={filing} onFiled={() => setFiling(null)} />
                           {list}
+                          {!folded && <div aria-hidden style={{ height: bottomRoom }} />}
                         </>
                       );
                     })()

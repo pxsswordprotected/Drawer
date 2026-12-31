@@ -3,12 +3,19 @@
 // so a click stays a click however long it is held, and a drag starts the moment it is meant.
 // Apple's guidance shows the drag image at about 3 points and Windows' default is 4px.
 import { background } from '@/design/tokens';
+import { scrollParent } from './scrollParent';
 import './dragPage.css';
 
 const DRAG_THRESHOLD = 4;
 const CARD_WIDTH = 248;
 const CARD_OFFSET = 16; // from the pointer, so the folder under it stays readable
 const EDGE = 8; // least distance the card keeps from the window's edges
+// Edge auto-scroll: the folder list moves while the pointer is held near its top or foot
+const SCROLL_ZONE = 32; // how far inside an edge it starts
+const SCROLL_REACH = 48; // and how far past the edge it goes on
+const SCROLL_DWELL_MS = 200; // held there this long first, so passing through moves nothing
+const SCROLL_SLOW = 100; // px a second on entering the zone,
+const SCROLL_FAST = 600; // rising to this at the edge and past it
 /** The drop target that makes a folder. Folder ids are UUIDs, so it cannot be one */
 export const NEW_FOLDER = 'new';
 
@@ -78,6 +85,45 @@ export function startPageDrag(
   let drag: ReturnType<typeof dragCard> | null = null;
   let over: HTMLElement | null = null;
   let cancelled = false;
+  let scroller: HTMLElement | null = null; // the folder list, if it scrolls
+  let frame = 0;
+  let heldSince = 0;
+  let lastTick = 0;
+  let unscrolled = 0; // fractions of a pixel carried to the next frame
+
+  /** px a second the folder list should be moving at, up being negative */
+  const scrollSpeed = () => {
+    // A target outside the list is being aimed at, not the list's edge
+    if (!scroller || cancelled || (over && !scroller.contains(over))) return 0;
+    const { left, right, top, bottom } = scroller.getBoundingClientRect();
+    const { clientX: x, clientY: y } = pointer;
+    if (x < left || x > right || y < top - SCROLL_REACH || y > bottom + SCROLL_REACH) return 0;
+    const depth = Math.min(0, y - top - SCROLL_ZONE) || Math.max(0, y - bottom + SCROLL_ZONE);
+    if (!depth) return 0;
+    const { scrollTop, scrollHeight, clientHeight } = scroller;
+    if (depth < 0 ? scrollTop <= 0 : scrollTop + clientHeight >= scrollHeight - 1) return 0;
+    const share = Math.min(1, Math.abs(depth) / SCROLL_ZONE);
+    return Math.sign(depth) * (SCROLL_SLOW + (SCROLL_FAST - SCROLL_SLOW) * share);
+  };
+
+  const tick = (now: number) => {
+    const speed = scrollSpeed();
+    frame = speed ? requestAnimationFrame(tick) : 0;
+    if (speed && now - heldSince >= SCROLL_DWELL_MS) {
+      unscrolled += (speed * Math.max(0, now - lastTick)) / 1000;
+      const step = Math.trunc(unscrolled);
+      unscrolled -= step;
+      if (step) scroller!.scrollTop += step;
+    }
+    lastTick = now;
+  };
+
+  const autoScroll = () => {
+    if (frame || !scrollSpeed()) return;
+    heldSince = lastTick = performance.now();
+    unscrolled = 0;
+    frame = requestAnimationFrame(tick);
+  };
 
   const aim = (target: HTMLElement | null) => {
     if (target === over || !drag) return;
@@ -99,6 +145,10 @@ export function startPageDrag(
       row.setAttribute('data-dragged', '');
       getSelection()?.removeAllRanges();
       onStart?.();
+      const folder = root.querySelector<HTMLElement>(
+        `[data-drop-folder]:not([data-drop-folder="${NEW_FOLDER}"])`
+      );
+      scroller = folder && scrollParent(folder);
     }
     const target = root
       .elementFromPoint(e.clientX, e.clientY)
@@ -112,9 +162,12 @@ export function startPageDrag(
     const below = e.clientY + CARD_OFFSET;
     const y = below + height <= innerHeight - EDGE ? below : e.clientY - CARD_OFFSET - height;
     drag.card.style.transform = `translate(${x}px, ${y}px)`;
+    autoScroll();
   };
 
   const putDown = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
     aim(null);
     drag?.card.remove();
     flagged.removeAttribute('data-page-drag');
