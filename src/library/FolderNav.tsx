@@ -6,7 +6,7 @@ import { SelectionFill } from '@/components/ui/SelectionFill';
 import { useDrawerStore } from '@/store/drawerStore';
 import type { Folder } from '@/shared/types';
 import type { PageRowDials } from './usePageRowDials';
-import { NEW_FOLDER } from './dragPage';
+import { NEW_FOLDER } from '@/shared/dragPage';
 
 /** The two views that are not folders. Folder ids are UUIDs, so neither can be one */
 export const ALL_PAGES = 'all';

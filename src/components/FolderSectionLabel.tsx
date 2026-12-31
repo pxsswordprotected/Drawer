@@ -33,9 +33,12 @@ export const FolderSectionLabel: React.FC<FolderSectionLabelProps> = ({
       role="button"
       aria-expanded={!collapsed}
       data-folder-label
+      data-drop-folder={folderId ?? ''}
+      data-drop-name={name}
       className={`${styles.folderLabel} text-muted hover:text-primary cursor-pointer text-compact transition-colors`}
       onClick={onToggle}
     >
+      <span data-drop-box aria-hidden className={styles.dropBox} />
       {/* Open or shut says whether the section is. It hangs in the gutter, so the name starts
           where the titles do */}
       <Icon size={16} strokeWidth={1.5} aria-hidden className="-ml-6 mr-2 shrink-0" />

@@ -55,7 +55,8 @@ export function usePageHint(
       });
     };
     const onMove = (e: PointerEvent) => {
-      if (shown) return; // once shown it stays put until the pointer leaves
+      // once shown it stays put until the pointer leaves; a held button is a drag, not a rest
+      if (shown || e.buttons) return;
       clearTimeout(timer);
       if ((e.target as HTMLElement).closest('textarea, input')) return;
       x = e.clientX;

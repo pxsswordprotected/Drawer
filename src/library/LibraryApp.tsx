@@ -29,7 +29,8 @@ import {
 import { markHits } from './searchMarks';
 import { usePageRowDials } from './usePageRowDials';
 import { ALL_PAGES, UNFILED, FolderNav } from './FolderNav';
-import { NEW_FOLDER, startPageDrag } from './dragPage';
+import { domainOf } from '@/shared/pageUrl';
+import { NEW_FOLDER, startPageDrag } from '@/shared/dragPage';
 import { SidebarToggle } from './SidebarToggle';
 import { useReadingSpacing, type ReadingSpacing } from './useReadingDials';
 import { size } from '@/design/tokens';
@@ -40,14 +41,6 @@ const formatDate = (timestamp: number) => {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
     .map((part) => String(part).padStart(2, '0'))
     .join(' / ');
-};
-
-const domainOf = (url: string) => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
 };
 
 /** Every page with highlights, most recently highlighted first */

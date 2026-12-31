@@ -15,8 +15,11 @@ import { generateMarkdown, downloadMarkdown, copyMarkdown } from '@/shared/expor
 import { DrawerSettings } from './DrawerSettings';
 import { PageTitle } from './PageTitle';
 import { NewFolderRow } from './NewFolderRow';
+import { NEW_FOLDER, startPageDrag } from '@/shared/dragPage';
+import { duration, ease } from '@/design/tokens';
+import { flushSync } from 'react-dom';
 import { FolderSectionLabel } from './FolderSectionLabel';
-import { isWebUrl, pageUrl } from '@/shared/pageUrl';
+import { domainOf, isWebUrl, pageUrl } from '@/shared/pageUrl';
 import { isLinkModifier, openSavedPage } from '@/shared/openPage';
 import { previewTargets, watchPageTitles } from './pagePreview';
 
@@ -25,6 +28,23 @@ const EDGE_MARGIN = DRAWER_CONFIG.EDGE_MARGIN;
 // A folder's name label sticks to the top of the list: 16 top padding + 20 line + 4 bottom (see .folderLabel)
 const FOLDER_LABEL_HEIGHT = 40;
 const UNFILED_LABEL = 'Unfiled';
+/**
+ * The folders have just closed up: each label slides from where it was, so it shows which way the
+ * list went. None travels further than the drawer is tall. Fades only under reduced motion.
+ */
+function slideLabels(before: Map<HTMLElement, number>) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const [label, top] of before) {
+    const far = DRAWER_CONFIG.HEIGHT;
+    const by = Math.max(-far, Math.min(far, top - label.getBoundingClientRect().top));
+    if (!by) continue;
+    label.animate(still ? [{ opacity: 0 }, {}] : [{ transform: `translateY(${by}px)` }, {}], {
+      duration: duration.fast,
+      easing: ease['out-expo'],
+    });
+  }
+}
+
 // Key of a section in collapsedSections: pages in no folder share one
 const UNFILED_KEY = 'no-folder';
 const sectionKeyOf = (folderId: string | null) => folderId ?? UNFILED_KEY;
@@ -130,15 +150,6 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
     return groups;
   }, [allHighlights, pageTitles, folders, siteFolders, currentUrl]);
 
-  // One section per folder, empty ones too, then the pages in none. Its name label sticks while they scroll
-  const sections = useMemo(() => {
-    const out: { folderId: string | null; name: string | null; groups: PageGroup[] }[] = folders.map(
-      (f) => ({ folderId: f.id, name: f.name, groups: pageGroups.filter((g) => g.folderId === f.id) })
-    );
-    const unfiled = pageGroups.filter((g) => g.folderId === null);
-    if (unfiled.length > 0) out.push({ folderId: null, name: null, groups: unfiled });
-    return out;
-  }, [pageGroups, folders]);
 
   // Global highlight index map (headers excluded) for itemRefs and stagger
   const highlightGlobalIndices = useMemo(() => {
@@ -151,6 +162,23 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
     }
     return { map, total: idx };
   }, [pageGroups]);
+
+  // The page being dragged onto a folder, and the one dropped on New folder waiting for its name
+  const [drag, setDrag] = useState<{ url: string; from: string | null } | null>(null);
+  const [filing, setFiling] = useState<string | null>(null);
+  const folded = drag !== null || filing !== null; // every folder closes up to be aimed at
+  const scrollBeforeDrag = useRef<number | null>(null);
+  const takesOut = !!drag?.from; // it is in a folder, so Unfiled is somewhere to put it
+
+  // One section per folder, empty ones too, then the pages in none. Its name label sticks while they scroll
+  const sections = useMemo(() => {
+    const out: { folderId: string | null; name: string | null; groups: PageGroup[] }[] = folders.map(
+      (f) => ({ folderId: f.id, name: f.name, groups: pageGroups.filter((g) => g.folderId === f.id) })
+    );
+    const unfiled = pageGroups.filter((g) => g.folderId === null);
+    if (unfiled.length > 0 || takesOut) out.push({ folderId: null, name: null, groups: unfiled });
+    return out;
+  }, [pageGroups, folders, takesOut]);
 
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
@@ -362,6 +390,8 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
         setExportIncludePageTitles(true);
         setExportBarHeight(undefined);
         setSettingsMode(false);
+        setDrag(null);
+        setFiling(null);
         // Deselect only now that the drawer is hidden, so nothing moves during the exit
         clearSelectedHighlight();
       }
@@ -393,6 +423,54 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
     },
     []
   );
+
+  // Back to where the list was once the drag, and any naming after it, is done
+  useLayoutEffect(() => {
+    const list = scrollContainerRef.current;
+    if (folded || !list || scrollBeforeDrag.current === null) return;
+    list.scrollTop = scrollBeforeDrag.current;
+    scrollBeforeDrag.current = null;
+  }, [folded]);
+
+  // A press on a page's title that travels is a drag, as on the library page
+  const pressTitle = (e: React.PointerEvent<HTMLElement>, group: PageGroup) => {
+    if (exportMode || e.button !== 0 || e.pointerType === 'touch') return;
+    if (isLinkModifier(e) || e.ctrlKey) return;
+    if ((e.target as Element).closest('[data-context-menu], textarea, input, button')) return;
+    const token = { url: group.url, from: group.folderId };
+    const count = group.highlights.length;
+    startPageDrag(
+      e,
+      e.currentTarget,
+      {
+        title: group.pageTitle || group.url,
+        summary: `${domainOf(group.url)} / ${count}`,
+        folderId: group.folderId,
+      },
+      (folderId) => {
+        if (folderId === NEW_FOLDER) setFiling(group.url);
+        else void useDrawerStore.getState().setSiteFolder(group.url, folderId);
+      },
+      {
+        host: drawerRef.current!.parentElement!,
+        onStart: () => {
+          const list = scrollContainerRef.current!;
+          scrollBeforeDrag.current = list.scrollTop;
+          const labels = list.querySelectorAll<HTMLElement>('[data-folder-label]');
+          const before = new Map([...labels].map((l) => [l, l.getBoundingClientRect().top]));
+          flushSync(() => {
+            setIsStaggering(false);
+            setOpeningSection(null);
+            setDrag(token);
+          });
+          list.scrollTop = 0;
+          slideLabels(before);
+        },
+        // Only its own drag: a new one may have begun during the blink
+        onEnd: () => setDrag((now) => (now === token ? null : now)),
+      }
+    );
+  };
 
   const toggleSectionCollapsed = useCallback((key: string, opening: boolean) => {
     setIsStaggering(false); // ends the drawer's own, slower entrance
@@ -905,6 +983,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                                     data-page-url={group.url}
                                     data-linkable={linkable ? '' : undefined}
                                     className={styles.pageHeader}
+                                    onPointerDown={(e) => pressTitle(e, group)}
                                     onClick={(e) => {
                                       // Cmd/Ctrl-click on a title opens that page instead of toggling the group
                                       if (linkable && isLinkModifier(e)) {
@@ -1034,10 +1113,11 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                       // so where one section ends and the next begins reads at a glance
                       const hasFolderSection = sections.some((s) => s.folderId);
                       const list = sections.map((section) => {
-                        const label = section.name ?? (hasFolderSection ? UNFILED_LABEL : null);
+                        const label = section.name ?? (hasFolderSection || folded ? UNFILED_LABEL : null);
                         const sectionKey = sectionKeyOf(section.folderId);
                         // Only labelled sections can collapse; without a label there is nothing to reopen it
-                        const isSectionCollapsed = label !== null && collapsedSections.has(sectionKey);
+                        const isSectionCollapsed =
+                          label !== null && (folded || collapsedSections.has(sectionKey));
                         return (
                           <div
                             key={sectionKey}
@@ -1066,7 +1146,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                       });
                       return (
                         <>
-                          <NewFolderRow />
+                          <NewFolderRow filing={filing} onFiled={() => setFiling(null)} />
                           {list}
                         </>
                       );

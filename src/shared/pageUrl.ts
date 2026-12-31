@@ -78,3 +78,12 @@ export function pageUrl(href: string = window.location.href): string {
   }
   return url.toString();
 }
+
+/** The site a page is on, as a row names it */
+export const domainOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+};

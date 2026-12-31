@@ -358,6 +358,36 @@
   overflow: visible;
 }
 
+/* What a dragged page's drop target fills (dragPage.css): a box round the label or the New folder
+   row, behind its text. kept off-scale: 32px tall as the library's folder rows, centred on the
+   20px line, and 6px in from the drawer's sides */
+.dropBox {
+  position: absolute;
+  top: 10px;
+  left: 6px;
+  right: 6px;
+  height: 32px;
+  z-index: -1;
+  border-radius: theme('borderRadius.control');
+  pointer-events: none;
+}
+
+.newFolderRow {
+  position: relative;
+  isolation: isolate;
+}
+
+.newFolderRow .dropBox {
+  top: 2px;
+  left: -32px;
+  right: -32px;
+}
+
+/* Never dimmed with the rows round it */
+.highlightList > * > * > .dropBox {
+  opacity: 1;
+}
+
 /* ─── Custom checkbox (Option 1: minimal border box) ─── */
 .checkbox {
   appearance: none;
