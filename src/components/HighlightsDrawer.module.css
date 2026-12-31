@@ -594,25 +594,6 @@
   }
 }
 
-/* Chevron on a folder label: hangs in the left margin so the label text keeps its column
-   (-24px margin + 16px icon + 8px gap = no net shift). Points down open, right collapsed. */
-.folderChevron {
-  flex-shrink: 0;
-  margin-left: -24px;
-  margin-right: 8px;
-  transition: transform theme('transitionDuration.fast') theme('transitionTimingFunction.out-expo');
-}
-
-.folderChevronCollapsed {
-  transform: rotate(-90deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .folderChevron {
-    transition: none;
-  }
-}
-
 /* Folders view: a page title firms up on hover to hint that clicking opens it in the list.
    A text stroke thickens the glyphs without changing their advance widths (a heavier font
    weight is wider), so the text never reflows or re-wraps on hover. Stays below an open

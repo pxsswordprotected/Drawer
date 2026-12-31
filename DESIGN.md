@@ -60,7 +60,7 @@ The one other case is a word a search matched: it looks two steps heavier (like 
 - Steps: 4, 8, 12, 16, 24, 32, 48. `drawer-inset` (38px) is the drawer list's side padding and nothing else.
 - **The library page: every corner is 2px** (`borderRadius.square`), put over the role classes by `src/library/corners.css`. No pills or circles there.
 - The drawer and the notes tooltip (`Panel`) are `rounded-drawer` (10px) and the logo `rounded-logo` (6px), 2px tighter than a panel and a control.
-- The rest of the overlay (toolbar, the drawer’s contents and views, selection `+`): `rounded-control` for controls, `rounded-panel` for the containers around them, `rounded-tight` for checkboxes and the search token, `rounded-full` for round things. Right-click menus close when their list scrolls. They are `rounded-square` (2px), rows too, on both surfaces, as are the settings’ buttons (`Button sharp`); the add-page dropdown sits one step tighter than a panel: `rounded-control` outside, `rounded-tight` rows.
+- The rest of the overlay (toolbar, the drawer’s contents and views, selection `+`): `rounded-control` for controls, `rounded-panel` for the containers around them, `rounded-tight` for checkboxes and the search token, `rounded-full` for round things. Right-click menus close when their list scrolls. They are `rounded-square` (2px), rows too, on both surfaces, as are the folders view’s add-page dropdown and the settings’ buttons (`Button sharp`).
 - Highlight strokes and color swatches keep their hand-drawn highlighter shape on both.
 - `shadow-bevel` for controls that sit in a surface; `shadow-bevel-raised` for controls that float on the page; `shadow-bevel-pressed` for their `:active` state.
 - `shadow-groove` for what is sunk into its surface (the checked switch, the scroll groove). `shadow-panel` for floating panels, `shadow-panel-footer` for the export bar. Pair floating ones with `ring-1 ring-edge`.
@@ -107,6 +107,7 @@ Components live in `src/components/ui/` and take no `className`. Parents own pla
 | TextAction | A line of text that acts, in search results. A link (underlined) or, with `pressed`, a toggle |
 | Highlights column | At most 800px, centred in the space right of the list. Docking the sidebar keeps its margins as they are with the sidebar away and narrows the column instead, down to a readable 560px (the `library-column` sizes) |
 | NoteField | The library and the drawer's list: add field on top reading “[+] note”, no indent, 24px between notes, no dividers, and each saved note has a `text-primary` dash (“-”) 8px to its left (`DashedNote`). The hover tooltip keeps its “Notes” label and divided rows |
+| Drawer folder label | Pinned over its pages: a 16px icon in the gutter, the library sidebar’s folder, open while the section is (`FolderOpen`) and shut while it is folded, 8px before the name, which starts at the titles’ left edge. No chevron. Unfiled too |
 | Drawer page title | The open page is `font-active`, with no fill; like every page after the first, it keeps the divider above it |
 | Panel | The drawer and notes tooltip surface |
 

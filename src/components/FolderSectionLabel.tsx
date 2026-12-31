@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
+import { Folder, FolderOpen } from 'lucide-react';
 import { useDrawerStore } from '@/store/drawerStore';
-import { ChevronDownIcon } from '@/shared/ChevronDownIcon';
 import { FolderOptions } from './FolderOptions';
 import { RenameField } from './ui/RenameField';
 import styles from './HighlightsDrawer.module.css';
@@ -24,6 +24,7 @@ export const FolderSectionLabel: React.FC<FolderSectionLabelProps> = ({
 }) => {
   const [renaming, setRenaming] = useState(false);
   const renameFolder = useDrawerStore((s) => s.renameFolder);
+  const Icon = collapsed ? Folder : FolderOpen;
 
   return (
     <div
@@ -33,10 +34,9 @@ export const FolderSectionLabel: React.FC<FolderSectionLabelProps> = ({
       className={`${styles.folderLabel} text-muted hover:text-primary cursor-pointer text-compact transition-colors`}
       onClick={onToggle}
     >
-      <ChevronDownIcon
-        size={16}
-        className={`${styles.folderChevron} ${collapsed ? styles.folderChevronCollapsed : ''}`}
-      />
+      {/* Open or shut says whether the section is. It hangs in the gutter, so the name starts
+          where the titles do */}
+      <Icon size={16} strokeWidth={1.5} aria-hidden className="-ml-6 mr-2 shrink-0" />
       {renaming && folderId ? (
         <RenameField
           title={name}
