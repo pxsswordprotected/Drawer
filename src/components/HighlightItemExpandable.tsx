@@ -96,7 +96,12 @@ export const HighlightItemExpandable = React.memo(function HighlightItemExpandab
       onPointerDown={hold.onPointerDown}
       style={isStaggering ? { animationDelay: `${staggerDelay}ms` } : undefined}
     >
-      <div className={styles.highlightVisual} style={{ position: 'relative' }}>
+      <div
+        className={styles.highlightVisual}
+        style={{ position: 'relative' }}
+        // no notes: Copy's wash covers the quote alone (HighlightsDrawer.module.css)
+        data-bare-quote={highlight.notes?.length ? undefined : ''}
+      >
         {checkboxSlot}
         <div ref={backingRef} aria-hidden className={styles.backing} />
         <p

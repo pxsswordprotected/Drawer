@@ -19,8 +19,9 @@ interface Options {
 /**
  * A row's right-click menu. It opens at the cursor without a fade (it is used at once), stays inside
  * the list (flipping above the cursor near the bottom), and takes keys itself: arrows move, Enter
- * picks, Escape closes only the menu. Right-clicking a link, or a field, keeps the browser's own
- * menu. `anchor` is any element inside the row; draw the menu there too, with `ContextMenu`.
+ * picks, Escape closes only the menu; so does scrolling the list, which would carry it away.
+ * Right-clicking a link, or a field, keeps the browser's own menu. `anchor` is any element inside
+ * the row; draw the menu there too, with `ContextMenu`.
  */
 export function useContextMenu(
   anchor: RefObject<HTMLElement>,
@@ -40,7 +41,8 @@ export function useContextMenu(
   const close = (restoreFocus = false) => {
     setPos(null);
     setKeyNav(false);
-    if (restoreFocus) returnFocusRef.current?.focus(); // keeps the drawer's own keys (Escape) working
+    // keeps the drawer's own keys (Escape) working
+    if (restoreFocus) returnFocusRef.current?.focus({ preventScroll: true });
   };
 
   useEffect(() => {
@@ -51,8 +53,13 @@ export function useContextMenu(
       if ((e.target as HTMLElement).closest('textarea, input, a')) return; // native menu
       e.preventDefault();
       e.stopPropagation();
-      const bounds = (scrollParent(element) ?? element).getBoundingClientRect();
+      const list = scrollParent(element);
+      const bounds = (list ?? element).getBoundingClientRect();
       const origin = element.getBoundingClientRect();
+      // A folder name pinned over the list's top covers a menu that flips up to there
+      const pinned = element.matches('[data-folder-label]')
+        ? 0
+        : (list?.querySelector<HTMLElement>('[data-folder-label]')?.offsetHeight ?? 0);
       const left = clamp(
         e.clientX + CURSOR_GAP,
         bounds.left + MENU_GAP,
@@ -65,7 +72,7 @@ export function useContextMenu(
         .activeElement as HTMLElement | null;
       setPos({
         left: left - origin.left,
-        top: Math.max(top, bounds.top + MENU_GAP) - origin.top,
+        top: Math.max(top, bounds.top + pinned + MENU_GAP) - origin.top,
       });
     };
     element.addEventListener('contextmenu', onContextMenu);
@@ -75,18 +82,24 @@ export function useContextMenu(
   const items = () =>
     Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
 
-  // Focus moves into the menu on open; a press anywhere outside it closes it
+  // Focus moves into the menu on open; a press anywhere outside it, or scrolling its list, closes it
   useEffect(() => {
     const menu = menuRef.current;
     if (!open || !menu) return;
-    items()[0]?.focus();
+    items()[0]?.focus({ preventScroll: true });
+    const list = anchor.current && scrollParent(anchor.current);
+    const closeOnScroll = () => close(menu.matches(':focus-within'));
+    list?.addEventListener('scroll', closeOnScroll, { passive: true });
     const root: EventTarget = menu.getRootNode();
     const closeOutside = (e: Event) => {
       if (!e.composedPath().includes(menu)) close();
     };
     root.addEventListener('pointerdown', closeOutside);
-    return () => root.removeEventListener('pointerdown', closeOutside);
-  }, [open]);
+    return () => {
+      root.removeEventListener('pointerdown', closeOutside);
+      list?.removeEventListener('scroll', closeOnScroll);
+    };
+  }, [open, anchor]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     // Escape closes the drawer and arrows move its selection: while the menu is open it takes them
