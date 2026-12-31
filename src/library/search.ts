@@ -9,14 +9,18 @@ import { UNSPACED, matchQuality, stem, words } from './searchText';
 export const SCOPES = ['highlights', 'notes', 'pages'] as const;
 
 /** The page list's orders, browsing and searching alike */
-export type SortOrder = 'recent' | 'oldest' | 'most' | 'title';
+export type SortOrder = 'recent' | 'oldest' | 'most' | 'least' | 'title' | 'title-desc';
 
 export function sortResults(results: PageMatch[], order: SortOrder): PageMatch[] {
   return [...results].sort(({ page: a }, { page: b }) => {
     if (order === 'oldest') return a.lastSaved - b.lastSaved;
-    if (order === 'title') return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
-    const most = order === 'most' ? b.highlights.length - a.highlights.length : 0;
-    return most || b.lastSaved - a.lastSaved;
+    if (order === 'title' || order === 'title-desc') {
+      const byTitle = a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
+      return order === 'title' ? byTitle : -byTitle;
+    }
+    const more = order === 'most' || order === 'least' ? b.highlights.length - a.highlights.length : 0;
+    // Pages with as many highlights as each other stay newest first, either way
+    return (order === 'least' ? -more : more) || b.lastSaved - a.lastSaved;
   });
 }
 
