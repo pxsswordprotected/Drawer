@@ -128,8 +128,9 @@ export const SearchRow: React.FC<Props> = ({
       }}
     >
       <label
-        className={`flex gap-3 pb-4 border-b border-muted text-body ${
-          drawer ? 'overflow-x-auto scrollbar-hide' : 'flex-wrap'
+        // kept off-scale: 14px above the drawer's hairline, 2px less than the library's
+        className={`flex gap-3 border-b border-muted text-body ${
+          drawer ? 'pb-[14px] overflow-x-auto scrollbar-hide' : 'pb-4 flex-wrap'
         }`}
       >
         {/* The filters, as chips one line tall so the rule below stays put (until there are too

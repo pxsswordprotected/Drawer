@@ -1288,8 +1288,9 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                     // and the page has shortcuts of its own. Escape closes the drawer once there is
                     // nothing left in the search to clear
                     <div
-                      // kept off-scale: 14px, where the folder icons start (38px inset less their 24)
-                      className="px-[14px] pt-4"
+                      // Within the list's margins, like the titles and their dividers.
+                      // kept off-scale: the 2px below keeps the list where it was under a higher hairline
+                      className="px-drawer-inset pt-4 pb-[2px]"
                       onKeyDown={(e) => {
                         if (e.key === 'Escape' && !search.typed && !search.scope && !search.colors.length) {
                           return;
