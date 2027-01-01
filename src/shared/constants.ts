@@ -38,16 +38,16 @@ export const isMetalColor = (color: string): boolean => color.toLowerCase() === 
 // How strong the strokes behind each saved quote in the drawer's list are, beside the ones on a
 // page. Uneven so they read alike on the dark surface: yellow is far brighter there than blue
 const QUOTE_LEVELS: Record<string, number> = {
-  [HIGHLIGHT_COLORS.yellow]: 0.35,
-  [HIGHLIGHT_COLORS.green]: 0.52,
-  [HIGHLIGHT_COLORS.orange]: 0.46,
-  [HIGHLIGHT_COLORS.blue]: 0.63,
-  [HIGHLIGHT_COLORS.pink]: 0.58,
-  [HIGHLIGHT_COLORS.purple]: 0.69,
-  [HIGHLIGHT_COLORS.metal]: 0.35,
+  [HIGHLIGHT_COLORS.yellow]: 0.42,
+  [HIGHLIGHT_COLORS.green]: 0.62,
+  [HIGHLIGHT_COLORS.orange]: 0.55,
+  [HIGHLIGHT_COLORS.blue]: 0.76,
+  [HIGHLIGHT_COLORS.pink]: 0.7,
+  [HIGHLIGHT_COLORS.purple]: 0.83,
+  [HIGHLIGHT_COLORS.metal]: 0.42,
 };
 
-export const quoteLevel = (color: string): number => QUOTE_LEVELS[color] ?? 0.52;
+export const quoteLevel = (color: string): number => QUOTE_LEVELS[color] ?? 0.62;
 
 export const DRAWER_CONFIG = {
   SHADOW_DOM_ID: 'drawer-extension-root',

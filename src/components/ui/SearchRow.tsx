@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Folder } from 'lucide-react';
 import {
   COLOR_NAMES,
@@ -119,6 +119,14 @@ export const SearchRow: React.FC<Props> = ({
   const what = searched ? `Search ${searched}` : 'Search';
   const placeholder = within ? `${what} in ${within}…` : `${what}…`;
 
+  // In the drawer the chips and the field are one line that scrolls sideways. It is kept at its
+  // end, so the field is in sight however many chips stand before it
+  const rowRef = useRef<HTMLLabelElement>(null);
+  const chipCount = chips.length;
+  useLayoutEffect(() => {
+    if (!inPage) rowRef.current!.scrollLeft = rowRef.current!.scrollWidth;
+  }, [inPage, query, placeholder, chipCount]);
+
   return (
     <div
       onFocus={() => setFocused(true)}
@@ -128,6 +136,7 @@ export const SearchRow: React.FC<Props> = ({
       }}
     >
       <label
+        ref={rowRef}
         // kept off-scale: 14px above the drawer's hairline, 2px less than the library's
         className={`flex gap-3 border-b border-muted text-body ${
           drawer ? 'pb-[14px] overflow-x-auto scrollbar-hide' : 'pb-4 flex-wrap'
@@ -149,7 +158,14 @@ export const SearchRow: React.FC<Props> = ({
             {label}
           </span>
         ))}
-        <span className="relative flex-1 min-w-12">
+        <span className={`relative flex-1 ${drawer ? 'max-w-full shrink-0' : 'min-w-12'}`}>
+          {drawer && (
+            // Unseen, it gives the field its least width: the placeholder and 16px after it. What is
+            // typed has no say, so typing never moves the chips: longer text scrolls in the field
+            <span aria-hidden data-field-size className="invisible block overflow-hidden whitespace-pre pr-4">
+              {placeholder}
+            </span>
+          )}
           {completion && (
             // Sits under the input's own text: the typed part holds the place, unseen
             <span aria-hidden className="absolute inset-0 overflow-hidden whitespace-pre">
@@ -205,14 +221,13 @@ export const SearchRow: React.FC<Props> = ({
             placeholder={placeholder}
             aria-label="Search"
             // In a folder the placeholder is still there for screen readers, unseen under the drawn one
-            className={`relative block w-full bg-transparent text-primary outline-none ${
+            className={`${drawer ? 'absolute inset-0' : 'relative block'} w-full bg-transparent text-primary outline-none ${
               within ? 'placeholder:text-transparent' : 'placeholder:text-muted'
             }`}
           />
         </span>
       </label>
-      {/* The chosen scope is held by a bracket: a fine rule under it with its ends turned up.
-          kept off-scale: 20px before the list */}
+      {/* kept off-scale: 20px before the list */}
       <div
         ref={barRef}
         // kept off-scale: 10px under the drawer's hairline, 2px less than the library's
@@ -237,18 +252,12 @@ export const SearchRow: React.FC<Props> = ({
                 inputRef.current?.focus();
               }}
               // kept off-scale: 6px between a label and its count
-              className={`relative flex cursor-pointer items-center gap-[6px] whitespace-nowrap text-compact tabular-nums transition-colors ${
+              className={`flex cursor-pointer items-center gap-[6px] whitespace-nowrap text-compact tabular-nums transition-colors ${
                 s === scope ? 'text-primary' : 'text-muted hover:text-primary'
               }`}
             >
               <span>{SCOPE_LABELS[s]}</span>
               <span className="text-muted">{counts[s]}</span>
-              {s === scope && (
-                <span
-                  aria-hidden
-                  className="absolute -inset-x-1 bottom-px h-1 border border-t-0 border-current"
-                />
-              )}
             </button>
           ))}
         </div>
