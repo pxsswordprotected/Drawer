@@ -68,6 +68,8 @@ export interface PageMatch {
   matches: number;
   /** How many of those matched only in the text around a highlight, which is not on screen */
   nearby: number;
+  /** Words were typed and none are in its quotes or notes: the title, site or folder found it */
+  pageOnly: boolean;
 }
 
 export interface SearchOutcome {
@@ -375,7 +377,13 @@ function matchPage(
   // Recency only separates pages that match about as well
   const days = (Date.now() - page.lastSaved) / 86_400_000;
   return {
-    match: { page, matches, nearby, highlights: shown.map((h) => page.highlights[h]) },
+    match: {
+      page,
+      matches,
+      nearby,
+      pageOnly: !hitting.length,
+      highlights: shown.map((h) => page.highlights[h]),
+    },
     score: score + 0.2 / (1 + days / 30),
     covered,
   };
@@ -475,7 +483,7 @@ export function searchPages(
       const highlights = colors.length ? page.highlights.filter(passes) : page.highlights;
       if (!highlights.length) continue;
       const matches = colors.length ? highlights.length : 0;
-      outcome.results.push({ page, highlights, matches, nearby: 0 });
+      outcome.results.push({ page, highlights, matches, nearby: 0, pageOnly: false });
       counts.highlights += highlights.length;
       for (const highlight of highlights) counts.notes += highlight.notes.length;
       counts.pages++;

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react';
+import { Folder } from 'lucide-react';
 import { useDrawerStore } from '@/store/drawerStore';
 import { useShallow } from 'zustand/react/shallow';
 import { Highlight, ExportScope } from '@/shared/types';
@@ -127,8 +128,12 @@ const ResultMeta: React.FC<{
       )}
       <span className="shrink-0">/ {summary}</span>
       {folder && (
-        <span data-hit="folder" className="ml-2 truncate">
-          {folder}
+        <span className="ml-2 flex min-w-0 items-center gap-1">
+          <Folder size={12} strokeWidth={1.5} aria-hidden className="shrink-0" />
+          <span className="sr-only">Folder: </span>
+          <span data-hit="folder" className="truncate">
+            {folder}
+          </span>
         </span>
       )}
     </p>
@@ -251,27 +256,32 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
   const contentRef = useRef<HTMLDivElement>(null); // the search box and what is under it
   const listScroll = useRef(0); // where the list was, for when a search ends
   const resultListRef = useRef<HTMLDivElement>(null);
-  // Results are all open; a click on a title folds that one until the search changes
-  const [foldedResults, setFoldedResults] = useState<ReadonlySet<string>>(new Set());
+  // The results whose title has been clicked since the search changed
+  const [toggledResults, setToggledResults] = useState<ReadonlySet<string>>(new Set());
   const [drawnRows, setDrawnRows] = useState(RESULT_ROWS);
   const searchKey = `${search.query}\n${search.scope}\n${search.colors}\n${[...search.cuesOff]}`;
   const [drawnKey, setDrawnKey] = useState(searchKey);
   if (drawnKey !== searchKey) {
     setDrawnKey(searchKey);
     setDrawnRows(RESULT_ROWS);
-    setFoldedResults(new Set());
+    setToggledResults(new Set());
   }
   const toggleResult = (url: string) =>
-    setFoldedResults((prev) => {
+    setToggledResults((prev) => {
       const next = new Set(prev);
       if (!next.delete(url)) next.add(url);
       return next;
     });
+  // A result shows its highlights, except one found by its page alone in a search with no operator:
+  // that is a title until it is clicked
+  const isResultFolded = ({ page, pageOnly }: PageMatch) =>
+    search.scope === 'pages' ||
+    (pageOnly && search.scope === null && !search.colors.length) !== toggledResults.has(page.url);
   // A broad search matches hundreds of highlights: they are drawn a few pages at a time
   const results = search.outcome?.results ?? [];
   let drawn = 0;
   for (let rows = 0; drawn < results.length && rows < drawnRows; drawn++) {
-    rows += search.scope === 'pages' ? 1 : results[drawn].highlights.length;
+    rows += isResultFolded(results[drawn]) ? 1 : results[drawn].highlights.length;
   }
   const drawMore = () => {
     const list = scrollContainerRef.current!;
@@ -997,7 +1007,7 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                         found?: PageMatch
                       ) => {
                         const isCollapsed = found
-                          ? search.scope === 'pages' || foldedResults.has(group.url)
+                          ? isResultFolded(found)
                           : expandedGroupUrl !== group.url;
                         // A result shows what matched; its page's menu still acts on the whole page
                         const rows = found
@@ -1385,7 +1395,9 @@ export const HighlightsDrawer = React.memo(function HighlightsDrawer() {
                     // kept off-scale: pb-[64px] is the room the floating export bar covers
                     className={`px-drawer-inset pb-4 ${exportMode ? 'pb-[64px]' : ''} ${styles.highlightList} ${styles.results}`}
                     data-has-expanded={
-                      results.some((r) => r.highlights.some((h) => h.id === selectedHighlightId))
+                      results.some(
+                        (r) => !isResultFolded(r) && r.highlights.some((h) => h.id === selectedHighlightId)
+                      )
                         ? ''
                         : undefined
                     }
